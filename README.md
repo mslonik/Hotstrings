@@ -103,6 +103,99 @@ The same from command line, in the folder *v2*:
 
 <br />
 
+# User interface
+
+<details>
+<summary>Main window and its parts</summary>
+
+See also [the picture](docs/pictures/main.png).
+
+```
++----------------------------------------------------+
+|                        MENU                        |
++--------------------+----+--------------------------+
+|                    |    |                          |
+|                    |    |     LIBRARY CONTENT      |
+|     DEFINITION     | F4 |                          |
+|                    |    +--------------------------+
+|                    |    | SANDBOX                  |
++--------------------+----+--------------------------+
+```
+
+| Part | Purpose | If size of the window is changed |
+| :--- | :--- | :--- |
+| Menu | All functions of the application. | |
+| Definition | Triggerstring, options, output function, hotstring, comment and library of one definition. | Size is constant. |
+| Button *F4* | Hides or shows library content. | Height is adjusted. |
+| Library content | Table with all definitions of the selected library. | Width and height are adjusted. |
+| Sandbox | Place where you can try your hotstrings. | Width is adjusted to the table. If the window is high enough, sandbox moves under the definition, so there is more space for the table. |
+
+</details>
+
+---
+
+<details>
+<summary>Two sizes of the main window (F4)</summary>
+
+| Window | Content | Size |
+| :--- | :--- | :--- |
+| Main (default) | All parts. | Can be changed. |
+| Small | Menu, definition and sandbox, without library content. | Constant. |
+
+Menu is the same in both windows. The key *F4* switches between them and keeps the entered triggerstring, hotstring and library.
+
+</details>
+
+---
+
+<details>
+<summary>Sandbox (Ctrl + F6)</summary>
+
+*Ctrl + F6* hides or shows the sandbox. Its label is always visible. If the sandbox is hidden, the table uses the free space. *F6* moves cursor to the sandbox.
+
+</details>
+
+---
+
+<details>
+<summary>Context menu of library content</summary>
+
+Click with the right mouse button on the table:
+
+- show or edit library header,
+- move definition to another library,
+- delete selected definition (also *F8* or *Del*),
+- enable or disable selected definition.
+
+</details>
+
+---
+
+<details>
+<summary>Position and size of the window (Ctrl + S)</summary>
+
+*Ctrl + S* saves position and size of the window, information if it is the main or the small one, and state of the sandbox. They are used when the window is opened after the next start. They are kept in *Config.ini*, section *GraphicalUserInterface*.
+
+</details>
+
+---
+
+<details>
+<summary>For developers</summary>
+
+- Short names of windows in the source code: *HS3* is the main window, *HS4* the small one.
+- Parameters in *Config.ini*: `WhichGui` (HS3 or HS4), `Sandbox` (1: visible, 0: hidden), `MainWindowPosX`, `MainWindowPosY`, `MainWindowPosW`, `MainWindowPosH`, `GuiMaximized`.
+- After each change of size AutoHotkey calls `HS3GuiSize`. It only decides which layout is necessary, drawing is done by separate functions:
+
+| | Low window: sandbox under the table | High window: sandbox under the definition |
+| :--- | :--- | :--- |
+| Sandbox is visible | `F_GuiHS3_Resize2` | `F_GuiHS3_Resize4` |
+| Sandbox is hidden, only its label is displayed | `F_GuiHS3_Resize6` | `F_GuiHS3_Resize8` |
+
+</details>
+
+<br />
+
 # Import and export of libraries (database)
 
 Libraries (.csv) can be kept in a [SQLite](https://www.sqlite.org/) database. It is a part of Windows, so nothing has to be installed.
