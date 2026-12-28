@@ -9308,9 +9308,9 @@ F_ChangeExistingDef(OldOptions, NewOptions, FoundTriggerstring, Library, SendFun
 		if (InStr(OldOptions, "*") and !InStr(NewOptions,"*"))
 			OldOptions := StrReplace(OldOptions, "*", "*0")
 		if (InStr(OldOptions, "B0") and !InStr(NewOptions, "B0"))
-			NewOptions := StrReplace(OldOptions, "B0", "B")
+			OldOptions := StrReplace(OldOptions, "B0", "B")
 		if (InStr(OldOptions, "Z") and !InStr(NewOptions, "Z"))
-			NewOptions := StrReplace(OldOptions, "Z", "Z0")
+			OldOptions := StrReplace(OldOptions, "Z", "Z0")
 		if (InStr(OldOptions, "C2")) 	;actually "C2" isn't allowed / existing argument of "Hotstring" function can understand so just before this function is called the "NewOptions" string is checked if there is "C2" available. If it does, "C2" is replaced with "".
 			OldOptions := StrReplace(OldOptions, "C2", "")
 
@@ -15736,25 +15736,18 @@ F_LoadEndChars() ;Load from Config.ini
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_SortArrayByLength(a_array)
-{
-	local a_TempArray, v_Length, v_ActLen
-	a_TempArray := []
-	v_Length := 0
-	Loop, % a_array.MaxIndex()
+{	;single pass: strings are grouped by length; integer keys of an object are always enumerated in ascending order. Previously the whole array was scanned once per each possible length (about 133 s for 7 696 definitions).
+	local a_TempArray := [], o_Groups := {}, key := 0, value := "", a_Group := "", v_Length := 0
+	for key, value in a_array
 	{
-		v_Length := Max(StrLen(a_array[A_Index]), v_Length)
+		v_Length := StrLen(value)
+		if (!o_Groups.HasKey(v_Length))
+			o_Groups[v_Length] := []
+		o_Groups[v_Length].Push(value)
 	}
-	Loop, % v_Length
-	{
-		v_ActLen := A_Index
-		Loop, % a_array.MaxIndex()
-		{
-			if StrLen(a_array[A_Index]) == v_ActLen
-			{
-				a_TempArray.Push(a_array[A_Index])
-			}
-		}
-	}
+	for v_Length, a_Group in o_Groups
+		for key, value in a_Group
+			a_TempArray.Push(value)
 	return a_TempArray
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
