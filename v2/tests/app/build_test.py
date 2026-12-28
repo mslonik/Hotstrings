@@ -1,0 +1,114 @@
+"""Makes an isolated copy of HotstringsV2 for functional tests.
+
+The copy cannot disturb work: it has its own settings folder, hotstrings are suspended, there is no
+InputHook, windows are displayed outside of the screen, message boxes and sent text are only logged.
+
+Usage: python build_test.py <folder v2> <folder with libraries> <output folder> <file with steps>
+"""
+import glob
+import os
+import re
+import shutil
+import sys
+
+SOURCE, LIBRARIES, OUT, STEPS = sys.argv[1:5]
+USED_LIBRARIES = ["AcademicDegrees", "CircledNumbers", "AbbreviationsPolish"]
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+HELPERS = r'''
+global T_Sent := "", T_File := ""
+T_Log(Text) => FileAppend(Text "`n", "*", "UTF-8")
+T_OnError(e, *)
+{
+	global T_Errors += 1
+	T_Log("EVENT ERROR " Type(e) ": " e.Message " | " e.Extra " | " RegExReplace(e.File, ".*\\") ":" e.Line "`n" RegExReplace(e.Stack, "m)^.*\\"))
+	return 1
+}
+T_MsgBox(Text, Title, Options)	;answer is always Yes or OK
+{
+	global T_Messages .= Text "`n"
+	T_Log("MSGBOX [" Options "] " Title " | " StrReplace(StrReplace(Text, "`r"), "`n", " / "))
+	return (Options + 0 & 7) = 4 ? "Yes" : "OK"
+}
+T_Send(Text)
+{
+	global T_Sent .= "<" A_SendLevel ">" Text
+}
+T_Exit(Code := 0) => T_Log("EXIT " Code)
+T_Show(Obj, Options)	;far outside of the screen, without activation
+{
+	if (InStr(Options, "Hide"))
+		return Obj.Gui.Show(Options)
+	Options := RegExReplace(Options, "i)\b(x-?\d+|y-?\d+|center|maximize|restore|noactivate|na)\b")
+	Obj.Gui.Show(Options " x-20000 y0 NoActivate")
+}
+'''
+
+
+def read(name):
+    with open(name, encoding="utf-8-sig", newline="") as f:
+        return f.read().replace("\r\n", "\n")
+
+
+def write(name, text):
+    with open(name, "w", encoding="utf-8-sig", newline="") as f:
+        f.write(text.replace("\n", "\r\n"))
+
+
+def replace(text, old, new):
+    """Each replacement has to be found, otherwise the copy would not be isolated."""
+    if old not in text:
+        sys.exit(f"not found: {old}")
+    return text.replace(old, new)
+
+
+def isolate_main(text, steps):
+    text = replace(text, "#Include lib\\GuiV1.ahk",
+                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
+    text, count = re.subn(r"c_AppDataLocal(\s*):=[^\n]*", r'c_AppDataLocal\1:= A_ScriptDir . "\\AppData"', text, count=1)
+    if count != 1:
+        sys.exit("settings folder not found")
+    return replace(text, "#Include src\\Config.ahk", steps + "\n#Include src\\Config.ahk") + HELPERS
+
+
+def isolate_commands(text):
+    text = replace(text, 'MsgBox(Text, Title = "" ? A_ScriptName : Title, (Options = "" ? 0 : Options) (Timeout = "" ? "" : " T" Timeout))',
+                   'T_MsgBox(Text, Title, Options = "" ? 0 : Options)')
+    text = replace(text, '	TrayTip(Text = ""', '	;TrayTip(Text = ""')
+    text = replace(text, "V1_Try(() => WinActivate(Title))", "0")
+    text = replace(text, "		Run(Target, Dir, Options, &Pid)", '		T_Log("RUN " Target)')
+    return replace(text, 'V1_Try(() => FileSelect(Options, Root, Title, V1_Filter(Filter)), "")', "T_File")
+
+
+def isolate_source(text):
+    text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("Suspend(false)", "Sleep(0)")
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        if not line.strip().startswith(";"):
+            line = re.sub(r'(?<![\w."`])(Send|SendInput|SendEvent|SendPlay)\(', "T_Send(", line)
+            line = re.sub(r'(?<![\w."`])ExitApp\(', "T_Exit(", line)
+            lines[i] = re.sub(r'(?<![\w."`])Reload\(\)', 'T_Exit("reload")', line)
+    return "\n".join(lines)
+
+
+# Only files of the program. Config.ini of the user must never be copied: it points to the real libraries, which would be changed by the test.
+os.makedirs(OUT)
+for name in ["HotstringsV2.ahk", "hotstrings.ico"]:
+    shutil.copyfile(os.path.join(SOURCE, name), os.path.join(OUT, name))
+for name in ["lib", "src"]:
+    shutil.copytree(os.path.join(SOURCE, name), os.path.join(OUT, name))
+shutil.copyfile(STEPS, os.path.join(OUT, "steps_list.ahk"))
+main = os.path.join(OUT, "HotstringsV2.ahk")
+write(main, isolate_main(read(main), read(os.path.join(HERE, "steps.ahk"))))
+commands = os.path.join(OUT, "lib", "CmdV1.ahk")
+write(commands, isolate_commands(read(commands)))
+windows = os.path.join(OUT, "lib", "GuiV1.ahk")
+write(windows, replace(read(windows), "Obj.Gui.Show(V1_ShowOptions(P2))", "T_Show(Obj, V1_ShowOptions(P2))"))
+for name in glob.glob(os.path.join(OUT, "src", "*.ahk")):
+    write(name, isolate_source(read(name)))
+variables = os.path.join(OUT, "src", "Globals.ahk")  # the real ShiftFunctions must not be restarted by a test
+write(variables, replace(read(variables), 'c_ShiftFunctions := "ShiftFunctions"', 'c_ShiftFunctions := "HotstringsTestDummy"'))
+folder = os.path.join(OUT, "AppData", "HotstringsV2", "Libraries")
+os.makedirs(folder)
+for name in USED_LIBRARIES:
+    shutil.copyfile(os.path.join(LIBRARIES, name + ".csv"), os.path.join(folder, name + ".csv"))

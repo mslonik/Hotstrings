@@ -1,0 +1,28 @@
+Shot(Name, Hwnd)
+{
+	local X, Y, W, H, hdc, mdc, bmp, pTok := 0, pBmp := 0, si := Buffer(24, 0), clsid := Buffer(16)
+	WinGetPos(&X, &Y, &W, &H, Hwnd)
+	hdc := DllCall("GetDC", "Ptr", 0, "Ptr"), mdc := DllCall("CreateCompatibleDC", "Ptr", hdc, "Ptr"), bmp := DllCall("CreateCompatibleBitmap", "Ptr", hdc, "Int", W, "Int", H, "Ptr")
+	DllCall("SelectObject", "Ptr", mdc, "Ptr", bmp), DllCall("RedrawWindow", "Ptr", Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x185), Sleep(150), DllCall("PrintWindow", "Ptr", Hwnd, "Ptr", mdc, "UInt", 0)
+	DllCall("LoadLibrary", "Str", "gdiplus"), NumPut("UInt", 1, si), DllCall("gdiplus\GdiplusStartup", "Ptr*", &pTok, "Ptr", si, "Ptr", 0)
+	DllCall("gdiplus\GdipCreateBitmapFromHBITMAP", "Ptr", bmp, "Ptr", 0, "Ptr*", &pBmp)
+	DllCall("ole32\CLSIDFromString", "WStr", "{557CF406-1A04-11D3-9A73-0000F81EF32E}", "Ptr", clsid)
+	DllCall("gdiplus\GdipSaveImageToFile", "Ptr", pBmp, "WStr", A_ScriptDir "\" Name ".png", "Ptr", clsid, "Ptr", 0)
+	DllCall("gdiplus\GdipDisposeImage", "Ptr", pBmp), DllCall("gdiplus\GdiplusShutdown", "Ptr", pTok), DllCall("DeleteObject", "Ptr", bmp), DllCall("DeleteDC", "Ptr", mdc), DllCall("ReleaseDC", "Ptr", 0, "Ptr", hdc)
+	T_Log(Name " " W "x" H)
+}
+F_GUIInit()
+V1_GuiControl("ChooseString", IdDDL2, "AcademicDegrees.csv"), F_SelectLibrary(), V1_Gui("HS3: Default"), V1_LV_Modify(2, "+Select +Focus"), F_LV1_CopyContentToHS3(), Sleep(300)
+Shot("main", HS3GuiHwnd)
+for c in T_V1.Guis["HS3"].Controls
+{
+	c.GetPos(&cx, &cy, &cw, &ch)
+	if (A_Index <= 12)
+		T_Log(c.Type " " SubStr(StrReplace(c.Text, "`n", " "), 1, 25) " " cx "," cy " " cw "x" ch " visible " c.Visible)
+}
+F_Searching(), V1_GuiControl("", IdSearchE1, "ma"), F_SearchPhrase(), Sleep(200), Shot("search", HS3SearchHwnd), HS3SearchGuiEscape()
+F_GuiEvents(), Sleep(200), Shot("events", GuiEventsHwnd), GuiEventsGuiClose()
+F_EventsStyling("x", 1, "Configuration"), Sleep(200), Shot("styling", EvStylingHwnd), EventsStylingGuiClose()
+F_GuiAbout(), Sleep(200), Shot("about", MyAboutGuiHwnd), MyAboutGuiClose()
+V1_SetVar("ini_TTCn", 3), F_PTTT("ak"), F_ShowTriggerstringTips2(a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS, 3), V1_Gui("TT_C3: Show"), Sleep(200), Shot("tips", TT_C3Hwnd)
+F_ToggleRightColumn(), Sleep(300), Shot("small", HS4GuiHwnd)

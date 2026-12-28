@@ -31,6 +31,87 @@ There are dedicated repositiories where you can find more information:
 
 <br />
 
+# Requirements
+
+- Microsoft Windows 10 or newer.
+- To run scripts: [AutoHotkey](https://www.autohotkey.com/).
+  - *v2\HotstringsV2.ahk*: AutoHotkey 2.0 or newer. This version is [under test](docs/ActionPlan.md).
+  - *Hotstrings.ahk*: AutoHotkey 1.1.34 or newer from line 1.1.
+- The executable (*Hotstrings.exe*) does not need AutoHotkey.
+
+<br />
+
+# How to make executable out of the script
+
+1. Install AutoHotkey v2 together with its compiler *Ahk2Exe* (AutoHotkey Dash → *Compile*).
+2. Download the whole folder *v2*.
+3. Run *Ahk2Exe*, choose *HotstringsV2.ahk* as *Source* and press *Convert*. Icon, version and base file are already defined inside of the script.
+
+The same from command line, in the folder *v2*:
+
+`"C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in HotstringsV2.ahk`
+
+<br />
+
+# Screenshots
+
+<details>
+<summary>Main window</summary>
+
+![Main window](docs/pictures/main.png)
+</details>
+
+---
+
+<details>
+<summary>Main window without library content (F4)</summary>
+
+![Small main window](docs/pictures/small.png)
+</details>
+
+---
+
+<details>
+<summary>Search (F3)</summary>
+
+![Search window](docs/pictures/search.png)
+</details>
+
+---
+
+<details>
+<summary>Events: signalling</summary>
+
+![Events window](docs/pictures/events.png)
+</details>
+
+---
+
+<details>
+<summary>Events: styling</summary>
+
+![Styling window](docs/pictures/styling.png)
+</details>
+
+---
+
+<details>
+<summary>About</summary>
+
+![About window](docs/pictures/about.png)
+</details>
+
+<br />
+
+# Import and export of libraries (database)
+
+Libraries (.csv) can be kept in a [SQLite](https://www.sqlite.org/) database. It is a part of Windows, so nothing has to be installed.
+
+- import of the whole folder: `v2\HotstringsDb.ahk import hotstrings.db Libraries`
+- export of all libraries: `v2\HotstringsDb.ahk export hotstrings.db ExportFolder`
+
+<br />
+
 # How to install
 
 ## 1. Recommended: installer file (*HotstringsInstaller.exe*). 
