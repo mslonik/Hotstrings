@@ -25,11 +25,11 @@ T_OnError(e, *)
 	T_Log("EVENT ERROR " Type(e) ": " e.Message " | " e.Extra " | " RegExReplace(e.File, ".*\\") ":" e.Line "`n" RegExReplace(e.Stack, "m)^.*\\"))
 	return 1
 }
-T_MsgBox(Text, Title, Options, Timeout)	;answer is always Yes or OK
+T_MsgBox(Text, Title, Options, Timeout)	;answer is always T_Answer (Yes or No) or OK
 {
 	global T_Messages .= Text (Timeout = "" ? "" : "`n[closes after " Timeout " s]") "`n"
 	T_Log("MSGBOX [" Options "] " Title " | " StrReplace(StrReplace(Text, "`r"), "`n", " / "))
-	return (Options + 0 & 7) = 4 ? "Yes" : "OK"
+	return (Options + 0 & 7) = 4 or (Options + 0 & 7) = 3 ? T_Answer : "OK"
 }
 T_Send(Text)
 {
@@ -81,7 +81,7 @@ def replace(text, old, new):
 
 def isolate_main(text, steps):
     text = replace(text, "#Include lib\\GuiV1.ahk",
-                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_Keys := Map(), T_EndChar := \"\", T_ThisHotkey := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
+                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_Keys := Map(), T_EndChar := \"\", T_ThisHotkey := \"\", T_Answer := \"Yes\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
     text, count = re.subn(r"c_AppDataLocal(\s*):=[^\n]*", r'c_AppDataLocal\1:= A_ScriptDir . "\\AppData"', text, count=1)
     if count != 1:
         sys.exit("settings folder not found")
@@ -95,11 +95,12 @@ def isolate_commands(text):
     text = replace(text, "V1_Try(() => WinActivate(Title))", "0")
     text = replace(text, "	Hotkey(Key, Wrapped[Action], Options)", "	T_Hotkey(Key, Wrapped[Action], Options)")
     text = replace(text, "		Run(Target, Dir, Options, &Pid)", '		T_RunProgram(Target)')
+    text = replace(text, "	SoundBeep(", "	;SoundBeep(")
     return replace(text, 'V1_Try(() => FileSelect(Options, Root, Title, V1_Filter(Filter)), "")', "T_File")
 
 
 def isolate_source(text):
-    text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("Suspend(false)", "Sleep(0)")
+    text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("ToolTip(StrReplace", "StrLen(StrReplace").replace("Suspend(false)", "Sleep(0)")
     text = text.replace("ClipboardAll()", "T_Clipboard").replace("A_Clipboard", "T_Clipboard").replace("V1_ClipWait()", "Sleep(0)")
     text = text.replace('Hotstring(":" . HC2SubstOpt', 'T_Hotstring(":" . HC2SubstOpt').replace("A_EndChar", "T_EndChar").replace("A_ThisHotkey", "T_ThisHotkey")
     lines = text.split("\n")

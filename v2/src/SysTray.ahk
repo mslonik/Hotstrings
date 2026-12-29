@@ -224,7 +224,7 @@ F_InitiateTrayMenus(v_SilentMode)
 			V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Information"], TransA["The icon file"] . ":" . "`n`n" . AppIcon . "`n`n" . TransA["doesn't exist in application folder"] . "." . A_Space . TransA["Would you like to download the icon file?"] . "`n`n" . TransA["If you answer `"Yes`", the icon file will be downloaded. If you answer `"No`", the default AutoHotkey icon will be used."])
 			if (V1_MsgResult = "Yes")
 			{
-				V1_URLDownloadToFile("https://raw.githubusercontent.com/mslonik/Hotstrings/master/hotstrings.ico", AppIcon)
+				V1_URLDownloadToFile("https://raw.githubusercontent.com/mslonik/Hotstrings/HEAD/hotstrings.ico", AppIcon)
 				V1_Menu("Tray", "Icon", AppIcon)	;GUI window uses the tray icon that was in effect at the time the window was created. FlatIcon: https://www.flaticon.com/ Cloud Convert: https://www.cloudconvert.com/
 			}	
 			if (V1_MsgResult = "No")
@@ -252,7 +252,7 @@ F_InitiateTrayMenus(v_SilentMode)
 				if (V1_MsgResult = "Yes")
 				{
 					; OutputDebug, % "AppIcon:" . A_Tab . AppIcon
-					V1_URLDownloadToFile("https://raw.githubusercontent.com/mslonik/Hotstrings/master/hotstrings.ico", AppIcon)
+					V1_URLDownloadToFile("https://raw.githubusercontent.com/mslonik/Hotstrings/HEAD/hotstrings.ico", AppIcon)
 					V1_Menu("Tray", "Icon", AppIcon)	;GUI window uses the tray icon that was in effect at the time the window was created. FlatIcon: https://www.flaticon.com/ Cloud Convert: https://www.cloudconvert.com/
 				}
 				if (V1_MsgResult = "No")

@@ -738,7 +738,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 
@@ -766,6 +766,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - *F10* suspends hotstrings, but does not activate them again,
 - EndChar is doubled after exceptions, e.g. `file.ahk,,`,
+- statistics do not count hotstrings if the log is switched off,
 - public libraries cannot be downloaded,
 - **do not use the button *Download repository version***: it damages the application, because the address of the file is out of date.
 

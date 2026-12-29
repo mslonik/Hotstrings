@@ -63,11 +63,6 @@ AddOne(Trigger, Text, Comment := "")
 	V1_GuiControl("", IdCheckBox1, 1)
 	F_AddHotstring()
 }
-Set(Pairs*)	;global variables cannot be changed inside of a short function
-{
-	loop Pairs.Length // 2
-		V1_SetVar(Pairs[A_Index * 2 - 1], Pairs[A_Index * 2])
-}
 Line(Trigger, Library := "AcademicDegrees")	;content of the database in format of .csv
 {
 	loop parse, o_Store.LibraryToCsv(Library), "`n", "`r"
@@ -143,18 +138,6 @@ MoveIt()	;the same triggerstring exists in the destination, so it is replaced
 	Expect(a_Library[F_KeyOfId(Id)], "CircledNumbers"), Expect(V1_GuiControlGet("", IdDDL2), "CircledNumbers.csv"), Expect(V1_LV_GetText(V1_LV_GetNext(), 2), "jd2/"), Expect(a_Id.Length, v_TotalHotstringCnt)
 }
 Step("move definition", MoveIt)
-Told(Text, Fn, Phrases*)	;message boxes displayed by the function contain (or with "!" do not contain) the phrases
-{
-	global T_Messages
-	local Phrase, All
-	T_Messages := "", Fn(), All := T_Messages
-	if (Text != "" and !InStr(All, Text))
-		throw Error("no message [" Text "] in [" All "]", -1)
-	for Phrase in Phrases
-		if (SubStr(Phrase, 1, 1) = "!" ? InStr(All, SubStr(Phrase, 2)) : !InStr(All, Phrase))
-			throw Error("message: [" Phrase "] in [" All "]", -1)
-	return StrReplace(Trim(All, "`n"), "`n", " / ")
-}
 MoveTo(Trigger, Name)
 {
 	SelectRow(Trigger), F_MoveList(), V1_Gui("MoveLibs: Default")

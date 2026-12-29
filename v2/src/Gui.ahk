@@ -307,8 +307,8 @@ F_Tt_ULH()
 
 	V1_Gui("Tt_ULH: New", "-Caption +ToolWindow HwndTt_ULHHwnd	+AlwaysOnTop")	;Tt_ULH = Tooltip_Undid the Last Hotstring
 	V1_Gui("Tt_ULH: Margin", "0", "0")
-	V1_Gui("Tt_ULH: Color", "", ini_UHBgrCol)
-	V1_Gui("Tt_ULH: Font", "s" . ini_UHTySize . A_Space . "c" . ini_UHTyFaceCol, ini_UHTyFaceFont)
+	V1_Gui("Tt_ULH: Color", "", ini_UHBgrCol = "custom" ? ini_UHBgrColCus : ini_UHBgrCol)
+	V1_Gui("Tt_ULH: Font", "s" . ini_UHTySize . A_Space . "c" . (ini_UHTyFaceCol = "custom" ? ini_UHTyFaceColCus : ini_UHTyFaceCol), ini_UHTyFaceFont)
 	V1_Gui("Tt_ULH: Add", "Text", "HwndIdTt_ULH_T1", TempText)
 	V1_P := V1_ControlPos("Pos", IdTt_ULH_T1), OutputVarTempX := V1_P.X, OutputVarTempY := V1_P.Y, OutputVarTempW := V1_P.W, OutputVarTempH := V1_P.H
 	V1_GuiControl("Hide", IdTt_ULH_T1)
@@ -323,8 +323,8 @@ F_Tt_HWT()	;Tt_HWT = Tooltip_Hostring Was Triggered
 
 	V1_Gui("Tt_HWT: New", "-Caption +ToolWindow HwndTt_HWTHwnd	+AlwaysOnTop")	;Tt_HWT = Tooltip_Hostring Was Triggered
 	V1_Gui("Tt_HWT: Margin", "0", "0")
-	V1_Gui("Tt_HWT: Color", "", ini_HTBgrCol)
-	V1_Gui("Tt_HWT: Font", "s" . ini_HTTySize . A_Space . "c" . ini_HTTyFaceCol, ini_HTTyFaceFont)
+	V1_Gui("Tt_HWT: Color", "", ini_HTBgrCol = "custom" ? ini_HTBgrColCus : ini_HTBgrCol)
+	V1_Gui("Tt_HWT: Font", "s" . ini_HTTySize . A_Space . "c" . (ini_HTTyFaceCol = "custom" ? ini_HTTyFaceColCus : ini_HTTyFaceCol), ini_HTTyFaceFont)
 	V1_Gui("Tt_HWT: Add", "Text", "HwndIdTt_HWT_T1", TempText)
 	V1_P := V1_ControlPos("Pos", IdTt_HWT_T1), OutputVarTempX := V1_P.X, OutputVarTempY := V1_P.Y, OutputVarTempW := V1_P.W, OutputVarTempH := V1_P.H
 	V1_GuiControl("Hide", IdTt_HWT_T1)
@@ -1114,7 +1114,7 @@ F_GuiTrigTipsMenuDefC3(AmountOfRows, LongestTriggerstring, LongestHotstring)
 			V1_Gui("TT_C3: Color", "", ini_ATBgrColCus)	;background of listbox
 		else
 			V1_Gui("TT_C3: Color", "", ini_ATBgrCol)	;background of listbox
-		if (ini_TTTyFaceCol = "custom")		
+		if (ini_ATTyFaceCol = "custom")		
 			V1_Gui("TT_C3: Font", "s" . ini_ATTySize . A_Space . "c" . ini_ATTyFaceColCus, ini_ATTyFaceFont)
 		else
 			V1_Gui("TT_C3: Font", "s" . ini_ATTySize . A_Space . "c" . ini_ATTyFaceCol, ini_ATTyFaceFont)
@@ -1161,7 +1161,7 @@ F_GuiTrigTipsMenuDefC3(AmountOfRows, LongestTriggerstring, LongestHotstring)
 			V1_Gui("TT_C3: Color", "", ini_ATBgrColCus)	;background of listbox
 		else
 			V1_Gui("TT_C3: Color", "", ini_ATBgrCol)	;background of listbox
-		if (ini_TTTyFaceCol = "custom")		
+		if (ini_ATTyFaceCol = "custom")		
 			V1_Gui("TT_C3: Font", "s" . ini_ATTySize . A_Space . "c" . ini_ATTyFaceColCus, ini_ATTyFaceFont)
 		else
 			V1_Gui("TT_C3: Font", "s" . ini_ATTySize . A_Space . "c" . ini_ATTyFaceCol, ini_ATTyFaceFont)
@@ -1203,7 +1203,7 @@ F_GuiTrigTipsMenuDefC2(AmountOfRows, LongestString)
 			V1_Gui("TT_C2: Color", "", ini_ATBgrColCus)	;background of listbox
 		else
 			V1_Gui("TT_C2: Color", "", ini_ATBgrCol)	;background of listbox
-		if (ini_TTTyFaceCol = "custom")		
+		if (ini_ATTyFaceCol = "custom")		
 			V1_Gui("TT_C2: Font", "s" . ini_ATTySize . A_Space . "c" . ini_ATTyFaceColCus, ini_ATTyFaceFont)
 		else
 			V1_Gui("TT_C2: Font", "s" . ini_ATTySize . A_Space . "c" . ini_ATTyFaceCol, ini_ATTyFaceFont)
@@ -2725,7 +2725,7 @@ F_EvMH_B4()	;Menu Hotstring (is triggered) Button Cancel
 {
 	global ;assume-global mode
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	V1_Gui("V1_A_GuiEvent: Hide")
+	V1_Gui("GuiEvents: Hide")
 	F_GuiMain("Enabled")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -3957,7 +3957,7 @@ F_EventsStyling_B5()	;button: Test styling
 			else
 				V1_Gui("HMDemo: Color", "", HMS_DDL1)
 			if (HMS_DDL2 = "custom")		
-				V1_Gui("HMDemo: Font", "s" . HMS_DDL4 . A_Space . "c" . HMS_TTBgrColCus, HMS_DDL3)
+				V1_Gui("HMDemo: Font", "s" . HMS_DDL4 . A_Space . "c" . HMS_TTTyFaceColCus, HMS_DDL3)
 			else
 				V1_Gui("HMDemo: Font", "s" . HMS_DDL4 . A_Space . "c" . HMS_DDL2, HMS_DDL3)
 			V1_Gui("HMDemo: Add", "Listbox", "HwndIdHDemo r5", TransA["Row"] . " 1|" . TransA["Row"] . " 2|" . TransA["Row"] . " 3|" . TransA["Row"] . " 4|" . TransA["Row"] . " 5")
@@ -4077,7 +4077,7 @@ F_EventsStyling_B5()	;button: Test styling
 				V1_Gui("UHDemo: Color", "", UHS_TTBgrColCus)
 			else
 				V1_Gui("UHDemo: Color", "", UHS_DDL1)
-			if (HTS_DDL2 = "custom")		
+			if (UHS_DDL2 = "custom")		
 				V1_Gui("UHDemo: Font", "s" . UHS_DDL4 . A_Space . "c" . UHS_TTTyFaceColCus, UHS_DDL3)
 			else
 				V1_Gui("UHDemo: Font", "s" . UHS_DDL4 . A_Space . "c" . UHS_DDL2, UHS_DDL3)
@@ -4395,25 +4395,29 @@ F_EventsStylingTab3_Update(WhichItem, OneTime*)
 	{
 		V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 		if (V1_MsgResult = "Yes")	;here MsgBox threadis over
-			F_EventsStyling_B6(TransA["Triggerstring tips styling"])	;button: Apply 
+			F_EventsStyling_Apply(WhichItem), F_EventsStylingTab3_Update(WhichItem, true)	;button: Apply
 		if (V1_MsgResult = "No")	;restore previous values to each GuiControl
 		{
 			if (%DynVarRef1% != %DynVarRef2%)	;if (TTS_DDL1 != PreviousTTS_DDL1)
 			{
+				DynVarRef1 := "Id" . WhichItem . "styling_DDL1"
 				V1_GuiControl("ChooseString", %DynVarRef1%, %DynVarRef2%)
+				F_EventsStyling_DDL_BackgCol(WhichItem)
 				if (%DynVarRef2% = "custom")
 				{
-					DynVarRef1 := "Id" . WhichItem . "styling_E1"
-					V1_GuiControl("", %DynVarRef1%, TransA["HTML color RGB value, e.g. 00FF00"])
+					DynVarRef1 := "Id" . WhichItem . "styling_E1", DynVarRef2 := "ini_" . WhichItem . "BgrColCus"
+					V1_GuiControl("", %DynVarRef1%, %DynVarRef2%)
 				}
 			}
 			if (%DynVarRef3% != %DynVarRef4%)	;if (TTS_DDL2 != PreviousTTS_DDL2)
 			{
+				DynVarRef3 := "Id" . WhichItem . "styling_DDL2"
 				V1_GuiControl("ChooseString", %DynVarRef3%, %DynVarRef4%)
+				F_EventsStyling_DDL_TypefaceCol(WhichItem)
 				if (%DynVarRef4% = "custom")
 				{
-					DynVarRef3 := "Id" . WhichItem . "styling_E2"
-					V1_GuiControl("", %DynVarRef3%, TransA["HTML color RGB value, e.g. 00FF00"])
+					DynVarRef3 := "Id" . WhichItem . "styling_E2", DynVarRef4 := "ini_" . WhichItem . "TyFaceColCus"
+					V1_GuiControl("", %DynVarRef3%, %DynVarRef4%)
 				}
 			}
 			if (%DynVarRef5% != %DynVarRef6%) ;if (TTS_DDL3 != PreviousTTS_DDL3)
@@ -4455,9 +4459,9 @@ F_EventsStylingTab3(OneTime*)
 		V1_Gui("HMDemo: 		Destroy")
 	if (WinExist("ahk_id" ATDemoHwnd))
 		V1_Gui("ATDemo: 		Destroy")
-	if (WinExist("ahk_id" ATDemoHwnd))
+	if (WinExist("ahk_id" HTDemoHwnd))
 		V1_Gui("HTDemo: 		Destroy")
-	if (WinExist("ahk_id" ATDemoHwnd))
+	if (WinExist("ahk_id" UHDemoHwnd))
 		V1_Gui("UHDemo: 		Destroy")
 	
 	V1_Gui("EventsStyling: Submit", "NoHide")
@@ -4643,7 +4647,7 @@ F_GS_LV_Dynamic(TabId)
 ,	DynVarRef3 := "Id" .  	TabId . "styling_E1"
 ,	DynVarRef4 := "ini_" . 	TabId . "BgrColCus"
 	V1_GuiControl("ChooseString", %DynVarRef1%, %DynVarRef2%)
-	if (DynVarRef2 = "custom")
+	if (%DynVarRef2% = "custom")
 	{
 		V1_GuiControl("", %DynVarRef3%, %DynVarRef4%)
 		V1_GuiControl("Enable", %DynVarRef3%)
@@ -4654,7 +4658,7 @@ F_GS_LV_Dynamic(TabId)
 ,	DynVarRef3 := "Id" .  	TabId . "styling_E2"
 ,	DynVarRef4 := "ini_" . 	TabId . "TyFaceColCus"
 	V1_GuiControl("ChooseString", %DynVarRef1%, %DynVarRef2%)
-	if (DynVarRef2 = "custom")
+	if (%DynVarRef2% = "custom")
 	{
 		V1_GuiControl("", %DynVarRef3%, %DynVarRef4%)
 		V1_GuiControl("Enable", %DynVarRef3%)

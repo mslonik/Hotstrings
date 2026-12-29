@@ -1,0 +1,121 @@
+;Buttons, lists and tabs of all windows are used by messages, so the same functions start as after a click of the user. Errors in events are reported by T_OnError.
+Step("main window", F_GUIInit)
+Texts()	;all texts of the program are in the language file
+{
+	local File, Source, Pos := 1, M, Missing := "", n := 0, Key
+	loop files, A_ScriptDir "\src\*.ahk"
+	{
+		Source := RegExReplace(FileRead(A_LoopFileFullPath, "UTF-8"), "m)^\s*;.*$"), Pos := 1
+		while (Pos := RegExMatch(Source, '(?:TransA\[\s*|F_Text\()"((?:[^"``]|``.)*)"', &M, Pos))
+		{
+			Key := StrReplace(StrReplace(M[1], '``"', '"'), "``;", ";"), Pos += M.Len, n++
+			if (!TransA.Has(Key))
+				Missing .= "[" Key "] "
+		}
+	}
+	Expect(Missing, ""), Expect(n > 400, 1)
+	return n " texts"
+}
+Step("texts are in the language file", Texts)
+OldLanguageFile()	;texts which did not exist in an older version must not be empty
+{
+	global
+	FileAppend("Exit application = Koniec`r`n", ini_HADL "\..\Languages\Old.txt", "UTF-8")
+	ini_Language := "Old.txt", F_LoadCreateTranslationTxt("load", ini_HADL "\..\Languages"), Expect(TransA["Exit application"], "Koniec"), Expect(TransA["Exiting."], "Exiting.")
+	ini_Language := "English.txt", F_LoadCreateTranslationTxt("load", ini_HADL "\..\Languages"), Expect(TransA["Exit application"], "Exit application")
+}
+Step("language file of an older version", OldLanguageFile)
+
+;- - - - - - - - - - - - - - window Signaling of events - - - - - - - - - - - - - -
+Events(Tab, Prefix, On, Off, Tests, First, Section, Key, SavedOn := 1, SavedOff := 0)	;First: number of the button Apply; Close and Cancel are the next ones
+{
+	global
+	local n := 0, Other := Tab = 1 ? 2 : 1, Id := "IdEv" Prefix "_"
+	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", Tab)
+	loop Tests
+		Press(%Id "B" A_Index%)
+	Press(%Id Off%), Press(%Id "B" First%), Expect(Saved(Section, Key), SavedOff, "Apply, off")
+	loop Tests
+		Press(%Id "B" A_Index%)
+	Press(%Id On%), Press(%Id "B" First%), Expect(Saved(Section, Key), SavedOn, "Apply, on")
+	Press(%Id Off%), ChooseTab("GuiEvents", "EvTab3", Other), Expect(Saved(Section, Key), SavedOn, "not applied")
+	ChooseTab("GuiEvents", "EvTab3", Tab), Press(%Id "B" (First + 1)%), Expect(Saved(Section, Key), SavedOff, "Close"), Expect(IsShown(GuiEventsHwnd), 0, "Close")
+	F_GuiEvents(), Expect(IsShown(GuiEventsHwnd), 1), Press(%Id On%), Press(%Id "B" First%), Press(%Id "B" (First + 2)%), Expect(IsShown(GuiEventsHwnd), 0, "Cancel"), Expect(Saved(Section, Key), SavedOn, "Cancel")
+	Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1, "main window")
+}
+Step("events: basic hotstring", () => Events(1, "BH", "R1", "R2", 2, 3, "Event_BasicHotstring", "OHTtEn"))
+Step("events: menu", () => Events(2, "MH", "R3", "R4", 1, 2, "Event_MenuHotstring", "MHSEn"))
+Step("events: undo", () => Events(3, "UH", "R1", "R2", 2, 3, "Event_UndoHotstring", "UHTtEn"))
+Step("events: tips", () => Events(4, "Tt", "R1", "R2", 1, 2, "Event_TriggerstringTips", "TTTtEn"))
+Step("events: active tips", () => Events(5, "AT", "R1", "R2", 1, 2, "Event_ActiveTriggerstringTips", "ATEn"))
+Step("events: static menus", () => Events(6, "SM", "R2", "R1", 1, 2, "Event_TriggerstringTips", "TTCn", 2, 4))
+TypeAk(Composition)
+{
+	global
+	Expect(ini_TTCn, Composition), F_DestroyTriggerstringTips(ini_TTCn), v_InputString := "", F_OneCharPressed(v_InputH, "a"), F_OneCharPressed(v_InputH, "k"), Sleep(120)
+	Expect(IsObject(a_Tips) and a_Tips.Length > 0, 1, "tips"), F_DestroyTriggerstringTips(ini_TTCn), v_InputString := ""
+}
+Compositions()	;1: tips, 2: tips + triggers, 3: tips + triggers + hotstrings, 4: static window
+{
+	global
+	loop 3
+		F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", 4), Choose(IdEvTt_DDL2, A_Index), Press(IdEvTt_B1), Press(IdEvTt_B2), Press(IdEvTt_B4), TypeAk(A_Index)
+	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", 6), Press(IdEvSM_R1), Press(IdEvSM_B2), Press(IdEvSM_B1), Press(IdEvSM_B4), TypeAk(4)
+	F_RecreateGuiStatic(), Told("Position of this window is saved", F_TT_C4_B1), HK93_Down(), HK94_Control_UP(), HK95_Esc(), HK96_BS(), HK97_Del(), HK78_Down()
+	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", 6), Press(IdEvSM_R2), Press(IdEvSM_B3), Expect(ini_TTCn, 2), TypeAk(2)
+}
+Step("events: compositions of tips", Compositions)
+
+;- - - - - - - - - - - - - - keys of the main window and of the other windows - - - - - - - - - - - - - -
+Step("F1, Ctrl+F1", () => (Told("RUN https://github.com/mslonik/Hotstrings", HK28_F1), Told("RUN https://www.autohotkey.com/docs/v2/Hotstrings.htm", HK29_F1)))
+Step("Ctrl+S, Shift+Ctrl+S", () => (HK31_s(), Told("Application statistics", HK43_s)))
+SearchWindow()
+{
+	global
+	HK33_F3(), V1_GuiControl("", IdSearchE1, "msc"), F_SearchPhrase(), Sleep(80)
+	V1_GuiControl("Focus", IdSearchE1), HK22_Down(), Sleep(50), HK22_Down(), HK23_Up(), HK23_Up()
+	Press(IdSearchR2), Press(IdSearchR3), Press(IdSearchR1), HK21_F3(), Sleep(50), Expect(IsShown(HS3SearchHwnd), 0), Expect(IsShown(HS3GuiHwnd), 1)
+	HK33_F3(), HS3SearchGuiClose(), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1)
+}
+Step("F3: search", SearchWindow)
+Step("F4: small window", () => (HK34_F4(), Sleep(80), Expect(F_WhichGui(), "HS4"), Press(IdCheckBox1b), Press(IdCheckBox1b), Press(IdRadioCaseCSb), Press(IdRadioCaseC1b), Press(IdRadioCaseC2b), Press(IdRadioCaseCCb), HS4GuiClose(), Expect(IsShown(HS4GuiHwnd), 0), F_GUIInit(), HK34_F4(), Sleep(80), Expect(F_WhichGui(), "HS3")))
+Step("F6, Ctrl+F6", () => (HK36_F6(), HK42_F6(), HK42_F6()))
+Step("F7: delay", () => (HK37_F7(), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 0), F_HSdelay(), HK27_F7(), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1), HK37_F7(), HSDelGuiClose(), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1)))
+Step("F12, Tab", () => (HK44_F12(), HK26_Tab()))
+Step("options", () => (Press(IdCheckBox1), Press(IdCheckBox1), Press(IdCheckBox3), Press(IdCheckBox3), Press(IdCheckBox4), Press(IdCheckBox4), Press(IdCheckBox5), Press(IdCheckBox5), Press(IdCheckBox8), Press(IdCheckBox8), Press(IdRadioCaseCS), Press(IdRadioCaseC1), Press(IdRadioCaseC2), Press(IdRadioCaseCC)))
+Step("keys which close tips", () => (HK60_RShift(), HK62_Del(), HK63_Control(), HK64_Esc()))
+Step("Shift+Ctrl+R", () => HK41_r())
+MenuKeysDirectly()
+{
+	global
+	local Hwnd
+	T_Sent := "", v_InputString := "x/", F_HMenu_Output.Bind("one¦two", false, "MSI")(":*Z:x/"), Hwnd := HMenuAHKHwnd, Told("Shortcuts available for hotstring menu", HK18_)
+	T_Sent := "", HK1_Esc(), Expect(DllCall("IsWindow", "Ptr", Hwnd), 0), Expect(T_Sent, "<0>{Raw}x/"), v_InputString := ""
+}
+Step("menu: MButton or F1, Esc", MenuKeysDirectly)
+Step("window is closed and opened", () => (HS3GuiClose(), Expect(IsShown(HS3GuiHwnd), 0), F_GUIInit(), Expect(IsShown(HS3GuiHwnd), 1)))
+
+;- - - - - - - - - - - - - - menus - - - - - - - - - - - - - -
+FromMenu(Item, Fn, Position := 1, Menu := "") => (Set("V1_A_ThisMenuItem", Item, "V1_A_ThisMenuItemPos", Position, "V1_A_ThisMenu", Menu), Fn())
+Step("menu: levels", () => (FromMenu("2", F_SetSendLevel), Expect(Saved("Configuration", "SendLevel"), 2), FromMenu("0", F_SetSendLevel), Expect(Saved("Configuration", "SendLevel"), 0), FromMenu("1", F_SetMinSendLevel), Expect(Saved("Configuration", "MinSendLevel"), 1), FromMenu("0", F_SetMinSendLevel), Expect(Saved("Configuration", "MinSendLevel"), 0)))
+Step("menu: margins", () => (FromMenu("5", F_SizeOfMargin, , "SizeOfMX"), FromMenu("5", F_SizeOfMargin, , "SizeOfMY"), Expect(Saved("GraphicalUserInterface", "GuiSizeOfMarginX"), 5), Expect(Saved("GraphicalUserInterface", "GuiSizeOfMarginY"), 5)))
+Step("menu: font", () => (FromMenu("Verdana", F_FontType), Expect(Saved("GraphicalUserInterface", "GuiFontType"), "Verdana"), FromMenu("Calibri", F_FontType)))
+Step("menu: dark and light style", () => (FromMenu(TransA["Dark"], F_StyleOfGUI, 2), Expect(Saved("GraphicalUserInterface", "GuiFontColor"), "White"), FromMenu(TransA["Light (default)"], F_StyleOfGUI, 1), Expect(Saved("GraphicalUserInterface", "GuiFontColor"), "Black")))
+Step("menu: introduction", () => (F_MenuShowIntro(), F_MenuShowIntro()))
+Step("introduction: checkbox", () => (F_GuiShowIntro(), Press(IdIntroCheckbox), Expect(Saved("Configuration", "ShowIntro"), V1_GuiControlGet("", IdIntroCheckbox)), ShowIntroGuiClose()))
+Step("menu: folders", () => (Told("Config.ini", F_OpenConfigIniInEditor), Told("explore", F_OpenConfigIniLocation), Told("explore", F_OpenLibrariesFolderInExplorer), Told("Log", F_OpenLogFolder), Told("Hotstrings-Libraries", F_PublicLibraries)))
+Step("menu: paths to the clipboard", () => (FromMenu(TransA["Copy Libraries folder path to Clipboard"], F_PathtoClipboard), Expect(T_Clipboard, ini_HADL), FromMenu(TransA["Copy Log folder path to Clipboard"], F_PathtoClipboard), Expect(SubStr(T_Clipboard, -4), "\Log"), FromMenu(TransA["Copy Config.ini folder path to Clipboard"], F_PathtoClipboard), Expect(T_Clipboard . "Config.ini", ini_HADConfig)))
+Step("update: checkboxes", () => (F_GuiVersionUpdate(), F_CheckUpdOnStart(), Expect(Saved("Configuration", "CheckRepo"), ini_CheckRepo), F_CheckUpdOnStart(), F_DwnlUpdOnStart(), Expect(Saved("Configuration", "DownloadRepo"), ini_DownloadRepo), F_DwnlUpdOnStart(), VersionUpdateGuiClose()))
+FromClipboard()
+{
+	global
+	WinExist("ahk_id" HS3GuiHwnd), T_Clipboard := "one`r`ntwo", T_Answer := "No", F_PasteFromClipboard(), Expect(V1_GuiControlGet("", IdEdit2), "one``ntwo", "answer No")
+	T_Answer := "Yes", WinExist("ahk_id" HS3GuiHwnd), F_PasteFromClipboard(), Expect(V1_GuiControlGet("", IdEdit2), "one two", "answer Yes"), F_Clear()
+}
+Step("clipboard into the field", FromClipboard)
+Step("question about characters with a special meaning", () => (Expect(F_MessageAboutEscapedCharacter("{"), 0), Set("T_Answer", "No"), Expect(F_MessageAboutEscapedCharacter("{"), 1)))
+Step("undo: braces", () => (Expect(F_PrepareUndo("a{Backspace 2}b"), "ab"), Expect(F_PrepareUndo("a{!}b"), "a!b")))
+Step("question mark option", () => (F_PTTTQ("xmsc"), a_Tips.Length))
+Step("right Windows key", () => (Set("v_InputString", "abc", "ini_RWin_EndChar", true, "T_Sent", ""), F_ProcessRWin(), Expect(T_Sent, "<0>{Space}"), F_RWinEndChar(), Expect(T_Sent, "<0>{Space}<0>{BS}"), Set("v_InputString", "", "ini_RWin_EndChar", false)))
+Step("silent mode from the menu", () => (FromMenu(TransA["Reload in silent mode"], F_ReloadApplication), FromMenu(TransA["Reload in default mode"], F_ReloadApplication)))
+Step("default configuration", () => (F_RestoreDefaultConfig(), Expect(FileExist(ini_HADConfig) != "", 1)))

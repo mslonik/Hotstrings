@@ -8,8 +8,8 @@ Step(Name, Fn)	;each step in its own thread without a default window, as events,
 }
 T_RunStep(Name, Fn)
 {
-	global T_Errors, T_IsRunning
-	T_V1.Default := "1"
+	global T_Errors, T_IsRunning, T_Answer
+	T_V1.Default := "1", T_Answer := "Yes"
 	T_Try(Name, Fn), T_IsRunning := false
 }
 T_Try(Name, Fn)
@@ -17,8 +17,8 @@ T_Try(Name, Fn)
 	global T_Errors
 	try
 	{
-		local r := Fn()
-		T_Log("ok    " Name (r = "" ? "" : "  -> " r))
+		local t := A_TickCount, r := Fn()
+		t := A_TickCount - t, T_Log("ok    " Name (r = "" ? "" : "  -> " r) (t > 1000 ? "  (" Round(t / 1000, 1) " s)" : ""))
 	}
 	catch as e
 		T_Errors++, T_Log("FAIL  " Name ": " e.Message " | " e.Extra " | " RegExReplace(e.File, ".*\\") ":" e.Line " " RegExReplace(StrReplace(RegExReplace(e.Stack, "m)^.*\\"), "`n", " <- "), "\s+", " "))
@@ -28,6 +28,28 @@ Expect(Actual, Expected, What := "")
 	if (!(String(Actual) == String(Expected)))
 		throw Error((What = "" ? "" : What ": ") "expected [" Expected "], got [" Actual "]", -1)
 }
+Press(Hwnd) => (SendMessage(0xF5, 0, 0, Hwnd), Sleep(20))	;BM_CLICK
+Choose(Hwnd, Position) => (ControlChooseIndex(Position, Hwnd), Sleep(20))
+ChooseTab(Window, Variable, Position) => (SendMessage(0x1330, Position - 1, 0, T_V1.Guis[Window].Vars[Variable]), Sleep(20))	;TCM_SETCURFOCUS
+IsShown(Hwnd) => DllCall("IsWindowVisible", "Ptr", Hwnd)
+Set(Pairs*)
+{
+	loop Pairs.Length // 2
+		V1_SetVar(Pairs[A_Index * 2 - 1], Pairs[A_Index * 2])
+}
+Told(Text, Fn, Phrases*)	;message boxes displayed by the function contain (or with "!" do not contain) the phrases
+{
+	global T_Messages
+	local Phrase, All
+	T_Messages := "", Fn(), All := T_Messages
+	if (Text != "" and !InStr(All, Text))
+		throw Error("no message [" Text "] in [" All "]", -1)
+	for Phrase in Phrases
+		if (SubStr(Phrase, 1, 1) = "!" ? InStr(All, SubStr(Phrase, 2)) : !InStr(All, Phrase))
+			throw Error("message: [" Phrase "] in [" All "]", -1)
+	return StrReplace(Trim(All, "`n"), "`n", " / ")
+}
+Saved(Section, Key) => V1_IniRead(ini_HADConfig, Section, Key)
 global T_Steps := 0
 T_Log("started, definitions: " v_TotalHotstringCnt)
 Critical("Off")

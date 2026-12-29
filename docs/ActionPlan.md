@@ -15,12 +15,17 @@ State on 2026-12-29, branch `v2-upgrade` (based on `free`).
 | 7 | Conversion of *Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; nearly everything confirmed in manual tests, see section 7 |
 | 8 | ReadMe | done: text expander, hotstrings, options, requirements, installation tested from the beginning |
 | 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
-| 10 | Counter of menu positions | planned, see section 8 |
-| 11 | Manager of instances, connected to the pipeline | not started, see section 8 |
+| 10 | Comparison of version 2 with version 1 | done, see section 7; waits for confirmation by the author |
+| 11 | Main branch called `master` instead of `free` | one step in settings of GitHub, see section 2 |
+| 12 | Release of version 2 | after confirmation, see section 8 |
+| 13 | Language review of all message boxes | planned, see section 8 |
+| 14 | Counter of menu positions | planned, see section 8 |
+| 15 | Manager of instances, connected to the pipeline | not started, see section 8 |
 
 ## 2. Repositories
 
-- *Hotstrings*: `free` is equal to `origin/free`. Local `master` follows `origin/master`, which does not exist any more.
+- *Hotstrings*: `free` is the main branch, `v2-upgrade` is the branch for work, both are equal to GitHub. Local `master` is old (2026-03-24) and completely contained in `free`.
+- `free` has to be renamed to `master`: GitHub, *Settings*, *General*, *Default branch*, pencil icon. GitHub redirects old links, and addresses in the program do not depend on the name of the branch. Name `master` and not `main`, because version 1 downloads its files from `master`.
 - *Hotstrings-Libraries*: equal to `origin/main`; *zapp.yaml* is not tracked.
 - *Hotstrings-Powershell*: has no remote; *HotstringsStartup.ps1* has a not committed change (sleep 10 s → 15 s).
 - *Hotstrings2*, *Hotstrings-Libraries2*, *Hotstrings-Libraries3*, *Hotstrings-Documentation*, *Hotstrings-Releases* are not Git repositories, so there is no history or copy on GitHub.
@@ -124,13 +129,16 @@ Confirmed by tests: `api. cat` → `Application Programming Interface. Cat`, `np
 | *v2/lib/GuiV1.ahk*, *CmdV1.ahk* | commands which work in a different way in v2, translated one to one | 1 004 |
 
 - The name is *HotstringsV2*, so it has its own folder *AppData\Local\HotstringsV2* and does not touch the present configuration.
-- Tested automatically: 113 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all windows) and layout compared with pictures of v1.
+- Compared with v1: the same menus (two positions more: load and save .csv files), 66 hotkeys, 12 built-in commands (`hsstats/` etc.), settings in *Config.ini* and controls in windows.
+- Tested automatically: 83 unit tests and 167 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call 374 of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
+- Tested with real keys: *F9*, *F10*, *F11* in the main window and typing in another window after each of them.
 - Tested by simulated typing with 7 700 definitions: correct down to 30 ms between keys.
 - Text functions of v1 and v2 (capital letters, escape sequences, gain) compared on 7 618 definitions, each typed as `abc`, `Abc` and `ABC`: no differences.
 - Hotstring menus (MSI, MCL) tested with real keys and mouse; examples 1 to 26 of *Examples_TestLib.csv* typed with real keys.
 - Installation from the .zip file tested as by a new user: first start, download of 57 public libraries (10 568 definitions, about 6 s), typing, Autostart, exit, second start. Memory 28 MB without libraries, 59 MB with them.
 - Known limit: at 45 ms between keys (more than 20 keys per second) 1 of 8 texts was damaged, because the key was pressed at the moment when the window with tips was created. At 70 and 100 ms all texts were correct.
-- Not tested: configurable hotkeys, pictures (P), more monitors.
+- Not tested: pictures (P), more monitors.
+- Keyboard shortcuts of *Active triggerstring tips* are switched off in the source code of v1 (comment), so the tab with the same name in *Events: signalling* does not change anything in both versions. To be decided: restore or remove.
 - Export to .ahk creates scripts for AutoHotkey 2 (*v2/lib/AhkScript.ahk*). Tested with all 49 libraries, static and dynamic: AutoHotkey 2 loads the scripts without errors, import gives the same definitions.
 
 With 48 libraries (7 569 definitions): start-up about 8 s, selection of the biggest library 0.55 s (measured while other tests were running).
@@ -163,20 +171,40 @@ With 48 libraries (7 569 definitions): start-up about 8 s, selection of the bigg
 | Error message after a click with the middle mouse button on a menu, or after a number typed in other window when the static window shows a menu (found by new tests). | Corrected. |
 | *Enter* could choose the position selected in the previous menu instead of the highlighted one (also in v1, found by new tests). | Position is read from the menu. |
 
+### Found in the second manual test on 2026-12-29, and by new tests of all buttons
+
+| Problem | Solution |
+| :--- | :--- |
+| *F10* still did not switch hotstrings off. *F10* is a hotkey limited to the main window, and AutoHotkey 2 passes this limit to `Hotstring()`: definitions valid everywhere were not found, and thousands of new ones, limited to the main window, were created. Tests called the function without the real key, so they did not show it. | Definitions are always valid in all windows. Tested with the real key and simulated in automatic tests. |
+| For the same reason a definition added with *F9* worked only in the main window until the next start. | As above. |
+| Ticks in the menu of the system tray could differ from the real state, if *F10*, *F11*, `hsdisable/`, `hstoggle/` and the configuration window were used one after another. | One common state. The test checks ticks in both menus after each combination. |
+| *F10* pressed again before the message appeared (3 to 5 s with 10 000 definitions) left a part of definitions in the opposite state. | The second key is ignored until all definitions are switched. |
+| Statistics: number of fired hotstrings was 0 if the log was switched off (also in v1), error in the text. | Each hotstring is counted. Text: *Application has been running for 0 h and 5 min.* |
+| Windows for change of keyboard shortcuts did not open. | Corrected, all four shortcuts are tested. |
+| *Events: signalling*: error after *Tooltip test* in the tab *Active triggerstring tips*; *Cancel* in the tab *Menu hotstring* did nothing (also in v1). | Corrected. |
+| *Events: styling*: error after a choice of a custom color for two tooltips (in v1 the color was ignored); custom colors were not displayed after opening of the window; after a change of the tab the answer *Yes* saved always the first tab, and *No* did not restore colors (also in v1). | Corrected, each tab is tested. |
+| 9 texts were missing in *English.txt*, so parts of messages were empty (also in v1), and 31 new texts could not be translated. | All texts are in the file. Texts missing in a file of an older version are displayed in English. |
+
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. **Counter of menu positions** (requested on 2026-12-29).
+2. **Release** of version 2, after confirmation that it works as version 1: version number, tag, release notes, .zip and .exe on GitHub; *HotstringsStartup.ps1* reduced to one program.
+3. **Language review of all message boxes** (requested on 2026-12-29).
+   - All 159 message boxes: natural English, grammar, spelling. Examples to correct: *udno*, *necesssary*, *aplly*, *befor reload takes place*, *susscessful*, *on time of processint*.
+   - Texts which are written directly in the source code (about 10 message boxes, e.g. the question about *ShiftFunctions*) go to the language file.
+   - The user can have an older *English.txt* with old texts. Corrected texts have to reach also this user, but own translations must stay.
+   - A test checks that each text exists in the language file (ready).
+4. **Counter of menu positions** (requested on 2026-12-29).
    - Above the table, next to the present counters: `0 / 7701 / 7706`, that is definitions in the selected library / all definitions / all definitions together with menu positions.
    - Third number = all definitions + number of positions of all menus. Example: 7701 definitions, one of them is a menu with 5 positions: 7706.
    - All counters are updated after selection of a library, adding, changing, moving, deleting, and switching of libraries.
    - Description under ⓘ explains all three numbers.
    - Present libraries of the author: 7 700 definitions, 831 menus with 2 459 positions, so the third number would be 10 159.
-3. **Manager**: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances. It solves `api. cat` → *Application Programming Interface. Cat*.
-4. **Release**: version number, tag, *HotstringsStartup.ps1* reduced to one program.
+5. **Manager**: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances. It solves `api. cat` → *Application Programming Interface. Cat*.
 
 Ideas, not decided yet:
 
+- Faster *F10*: now 3 to 5 s with 10 000 definitions.
 - Sounds in the background. Now the application waits until a sound ends (250 ms by default), and a hotstring menu appears after the sound.
 - One question about the location of files at the first start instead of three.
 - Automatic update instead of unpacking the .zip file.
@@ -185,6 +213,6 @@ Ideas, not decided yet:
 ## 9. Tests
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: libraries, database, import and export of .ahk, pipeline, order of programs.
-- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
+- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk` and `steps_styling.ahk` it presses all buttons and keys, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
 
 They do not use the keyboard and only read the libraries.
