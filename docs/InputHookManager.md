@@ -221,7 +221,21 @@ Results of tests on 2026-12-29:
 | Very fast typing, 12 ms between keys, 3 times | *InputHookManager* 3 correct, AutoHotkey 2 correct |
 | Everything with the switch off | the same as in 4.0.1 |
 
-Not tested yet: together with *ShiftFunctions*, function *Picture (P)*, everyday work.
+Not tested yet: function *Picture (P)*, everyday work.
+
+### Together with ShiftFunctions
+
+Found by the author: `jest. `, *Shift* tapped, `s`, *Shift* tapped gave `jest. świeca` instead of `jest. Świeca`. There were two reasons:
+
+1. *ShiftFunctions* forgot the tapped *Shift* if the previous key (here: space) was released after it, which is usual in fast typing. Corrected in *ShiftFunctions* 2.1.1.
+2. Then the letter became a capital because of the library *S2_FirstCapital*, but *ShiftFunctions* was not informed about it and still remembered the small `s`. In version 1 it was informed, because *Hotstrings2* had *SendLevel* = 2. Now it does not depend on this setting:
+
+| *InputHookManager* | How *ShiftFunctions* is informed about the last letter |
+| :--- | :--- |
+| off | As in version 1: the last letter is sent with level 2. New: it works also for *ShiftFunctions.ahk*, not only for *ShiftFunctions.exe*. |
+| on | By a Windows message, nothing is sent twice. Requires *ShiftFunctions* 2.1.1. It will be replaced by the connection in step 3. |
+
+Known limit: if the letter was changed into a capital automatically and *Shift* is tapped in less than about 0.08 s after it, the result can still be wrong, because two programs write at the same time. Step 3 removes it.
 
 Differences in step 1:
 

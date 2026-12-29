@@ -634,3 +634,17 @@ Resizing()
 	F_ToggleSandbox(), Low := Layout(900, 580), Expect(V1_GuiControlGet("Visible", IdEdit10), 0), Expect(Low.Label, 1), Expect(Low.IsLeft, 0), F_ToggleSandbox()
 }
 Step("window: resizing", Resizing)
+LastLetter()	;it is sent through ShiftFunctions (level 2), so Shift can change it into a diacritic. T_Sent: <level>text
+{
+	global c_ShiftFunctions, T_Sent, v_Options
+	local Old := c_ShiftFunctions, OldOptions := v_Options, T
+	Sent(Text, Fun) => (T_Sent := "", F_SendIsOflag(Text, false, Fun), T_Sent)
+	v_Options := "*", Expect(ini_SendLevel, 1)
+	try
+		for T in [["{BS}{U+0053}", "S2", "<1>{BS}{U+0053}", "<1>{BS}<2>{U+0053}"], ["by the way", "SI", "<0>by the way", "<0>by the wa<2>y"], ["USA", "SI", "<0>USA", "<0>US<2>{U+0041}"], ["M" Chr(0x15A), "SI", "<0>M" Chr(0x15A), "<0>M" Chr(0x15A)]
+			, ["S", "SI", "<0>S", "<2>{U+0053}"], ["end", "S1", "<0>en<1>d", "<0>en<2>d"], ["{U+0021}", "S2", "<1>{U+0021}", "<1>{U+0021}"], ["^v", "SI", "<0>^v[" T_Clipboard "]", "<0>^v[" T_Clipboard "]"], ["<b></b>{left 4}", "SI", "<0><b></b>{left 4}", "<0><b></b>{left 4}"], ["abc", "SR", "<0>{Raw}abc", "<0>{Raw}abc"]]
+			c_ShiftFunctions := Old, Expect(Sent(T[1], T[2]), T[3], "without ShiftFunctions"), c_ShiftFunctions := SubStr(A_ScriptName, 1, -4), Expect(Sent(T[1], T[2]), T[4], "with ShiftFunctions.ahk")
+	finally
+		c_ShiftFunctions := Old, v_Options := OldOptions
+}
+Step("last letter for ShiftFunctions", LastLetter)

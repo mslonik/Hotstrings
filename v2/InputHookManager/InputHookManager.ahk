@@ -9,11 +9,11 @@
 
 class T_InputHookManager
 {
-	static EchoTime := 300, KeyTime := 40	;ms
+	static KeyTime := 40	;ms
 
 	__New(OnForget)	;OnForget(): position of the cursor is not known any more
 	{
-		this.OnForget := OnForget, this.Holder := "", this.Window := 0, this.Echo := "", this.EchoEnd := 0, this.MinSendLevel := 1, this.IsCollecting := false, this.Visible := "", this.LastKey := 0
+		this.OnForget := OnForget, this.Holder := "", this.Window := 0, this.MinSendLevel := 1, this.IsCollecting := false, this.Visible := "", this.LastKey := 0
 	}
 
 	; - - - - - - - - - - - - - - when the key is on the screen - - - - - - - - - - - - - -
@@ -84,17 +84,5 @@ class T_InputHookManager
 		local Now := DllCall("GetForegroundWindow", "Ptr")
 		if (Now != this.Window)
 			this.Window := Now, this.Forget()
-	}
-
-	; - - - - - - - - - - - - - - ShiftFunctions is not connected yet - - - - - - - - - - - - - -
-	;The last letter of a hotstring is sent through ShiftFunctions, so it can be changed into a diacritic. ShiftFunctions sends it again, and it must not be counted twice.
-	ExpectEcho(Char) => (this.Echo := Char, this.EchoEnd := A_TickCount + T_InputHookManager.EchoTime)
-
-	IsEcho(Char)
-	{
-		local Result := this.Echo != "" and this.Echo == Char and A_TickCount <= this.EchoEnd
-		if (Result or A_TickCount > this.EchoEnd)
-			this.Echo := ""
-		return Result
 	}
 }

@@ -127,11 +127,22 @@ KeysBeforeHolding()	;pressed after EndChar, before the manager started to hold k
 		T_InputHookManager.Prototype.DefineProp("CollectVisible", Old)
 }
 Step("keys typed before holding", KeysBeforeHolding)
-Echo()	;the last letter of a hotstring returns from ShiftFunctions
+LastCharacter()	;ShiftFunctions has to know which character is the last one on the screen: ". s" gives ". S", and then Shift gives the capital diacritic. T_Posted: new character, the last typed character
 {
-	Types("btw/", "by the way"), o_Manager.ExpectEcho("y"), Screen .= "", F_OneCharPressed(v_InputH, "y"), Expect(o_Sequences.Text, "by the way"), F_OneCharPressed(v_InputH, "y"), Expect(o_Sequences.Text, "by the wayy")
+	global c_ShiftFunctions, T_Posted, T_Sent
+	local Old := c_ShiftFunctions, T
+	T_Posted := "", Types("btw/", "by the way"), Expect(T_Posted, "", "without ShiftFunctions")
+	c_ShiftFunctions := SubStr(A_ScriptName, 1, -4)	;this script is running for sure
+	try
+	{
+		for T in [["btw/", "by the way", "y/ "], ["ok. s", "ok. S", "Ss "], ["api ", "Application Programming Interface ", ""], ["tag/", "<b></b>", ""], ["pas ", "", ""]]
+			T_Posted := "", T_Sent := "", T[2] = "" ? Type(T[1]) : Types(T[1], T[2]), Expect(T_Posted, T[3], T[1]), Expect(InStr(T_Sent, "<2>"), 0, "nothing is sent twice")
+		F_HMenu_Keyboard("MCL", "1"), Expect(T_Posted, "", "EndChar is the last one")
+	}
+	finally
+		c_ShiftFunctions := Old
 }
-Step("echo of ShiftFunctions", Echo)
+Step("last character for ShiftFunctions", LastCharacter)
 Suspending()
 {
 	global T_Suspended

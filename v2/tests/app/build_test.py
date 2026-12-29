@@ -17,7 +17,7 @@ USED_LIBRARIES = ["AcademicDegrees", "CircledNumbers", "AbbreviationsPolish"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 HELPERS = r'''
-global T_Sent := "", T_File := ""
+global T_Sent := "", T_File := "", T_Posted := ""
 T_Log(Text) => FileAppend(Text "`n", "*", "UTF-8")
 T_OnError(e, *)
 {
@@ -37,6 +37,10 @@ T_Send(Text)
 	T_Sent .= "<" A_SendLevel ">" Text (Text = "^v" ? "[" T_Clipboard "]" : "")
 	if (T_OnSend)	;simulated screen, see steps_sequences.ahk
 		T_OnSend(Text)
+}
+T_Post(Type1, Hwnd, Type2, Message, Type3, New, Type4, Old)
+{
+	global T_Posted .= Chr(New) (Old ? Chr(Old) : "*") " "
 }
 T_Exit(Code := 0) => T_Log("EXIT " Code)
 T_RunProgram(Target)
@@ -132,7 +136,7 @@ for name in glob.glob(os.path.join(OUT, "src", "*.ahk")):
 manager = os.path.join(OUT, "InputHookManager", "InputHookManager.ahk")  # keys of the user must not be held back, change of the active window must not disturb the test
 write(manager, replace(replace(read(manager), "this.Holder.Start()", "Sleep(0)"), 'DllCall("GetForegroundWindow", "Ptr")', "T_Window"))
 connection = os.path.join(OUT, "src", "Manager.ahk")
-write(connection, replace(read(connection), "A_IsSuspended", "T_Suspended"))
+write(connection, replace(replace(read(connection), "A_IsSuspended", "T_Suspended"), 'DllCall("PostMessage", ', "T_Post("))  # messages for ShiftFunctions are only recorded
 if STEPS.endswith("steps_sequences.ahk"):  # the switch in the menu Configuration, Sequences
     write(connection, replace(read(connection), '"UseInputHookManager", "0"', '"UseInputHookManager", "1"'))
 variables = os.path.join(OUT, "src", "Globals.ahk")  # the real ShiftFunctions must not be restarted by a test

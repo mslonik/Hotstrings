@@ -20,7 +20,8 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 12 | Releases 4.0.0 and 4.0.1 | done on 2026-12-29 |
 | 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
 | 14 | Counter of menu positions | done, will be released in 4.1.0 |
-| 15 | InputHookManager and sequences *Hotstrings1*, *2*, *3* | design approved, **step 1 waits for the manual test**: *docs/InputHookManager.md* |
+| 15 | InputHookManager and sequences *Hotstrings1*, *2*, *3* | design approved, **step 1 is being tested by the author**: *docs/InputHookManager.md* |
+| 16 | *Shift* tapped after an automatic capital letter gives a capital diacritic (`Ś`) | done here; the second part is in *ShiftFunctions* 2.1.1 (branch *shift-tap-order*), waits for acceptance |
 
 ## 2. Repositories
 

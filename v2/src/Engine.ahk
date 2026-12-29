@@ -605,8 +605,6 @@ F_OneCharPressed(ih, Char)
 		o_Manager.Visible .= Char
 		return
 	}
-	if (ini_UseManager) and (o_Manager.IsEcho(Char))	;the last letter of a hotstring, sent again by ShiftFunctions
-		return
 	if (WinActive("ahk_id" TT_C4Hwnd)) or (WinExist("ahk_id" HMenuCLIHwnd)) or (WinExist("ahk_id" HMenuAHKHwnd))	;to quickly exit default / higher priority part of script processing next pressed character. just after that part the hotkeys are processed.
 		return
 
@@ -1755,12 +1753,30 @@ F_DetermineOptions(Triggerstring)	;
 	return a_Options[key]
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_IsShiftFunctions()	;list of processes is checked not more often than every 5 s, because it is needed for each hotstring
+F_FindShiftFunctions()	;.exe or .ahk, "" if it is not running. It is checked not more often than every 5 s, because it is needed for each hotstring
 {
-	static	Time := -10000, Answer := 0
-	if (A_TickCount - Time > 5000)
-		Answer := ProcessExist(c_ShiftFunctions . ".exe"), Time := A_TickCount
-	return Answer
+	static	Time := -10000, Script := "", Name := ""
+	if (A_TickCount - Time > 5000) or (Name != c_ShiftFunctions)
+		Script := F_FindScript(c_ShiftFunctions), Time := A_TickCount, Name := c_ShiftFunctions
+	return Script
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_SendWithLastLetter(Text, Level)	;the last letter is sent through ShiftFunctions, so Shift pressed after the hotstring can change it into a diacritic. Returns false if nothing was sent. Not used with InputHookManager, see F_TellShiftFunctions
+{
+	global	ini_UseManager
+	local	Last := SubStr(Text, -1), Rest := SubStr(Text, 1, -1), c_LevelSF := 2	;ShiftFunctions reads only what is sent with this level or higher (its MinSendLevel)
+
+	if (Last = "}") and (SubStr(Text, -8, 3) = "{U+") and (IsXDigit(SubStr(Text, -5, 4)))	;e.g. {U+0053}
+		Last := Chr("0x" . SubStr(Text, -5, 4)), Rest := SubStr(Text, 1, -8)
+	if (ini_UseManager) or (!IsAlpha(Last)) or (Rest != "" and InStr("^!+#", SubStr(Rest, -1))) or (!F_FindShiftFunctions())	;e.g. ^v is a shortcut, it cannot be divided
+		return false
+	SendLevel(Level)
+	if (Rest != "")
+		SendInput(Rest)
+	SendLevel(Max(Level, c_LevelSF))
+	SendInput(IsUpper(Last) ? Format("{{}U+{:04X}{}}", Ord(Last)) : Last)	;capital letter as a code, otherwise ShiftFunctions would receive Shift and a small letter
+	SendLevel(0)
+	return true
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_DetermineEndChar(ThisHotkey, v_Options, EndChar)
@@ -1804,11 +1820,7 @@ F_EndCharToSend()	;EndChar is sent again, because AutoHotkey erased it together 
 F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; F_HMenu_Mouse -> F_SendIsOflag; F_SimpleOutput -> F_SendIsOflag
 {
 	global	;assume-global mode of operation
-	local	LastChar 	:= ""
-		, 	IsLCalpha := false
-		, 	IsLowerCase 	:= false
-		,	ini_OutSF := 2	;Output for ShiftFunctions, used to be 2
-		,	EndChar := F_EndCharToSend()
+	local	EndChar := F_EndCharToSend()
 
 	if (OutputString = "") and (Oflag or EndChar = "")	;exception, e.g. option B0 and empty hotstring
 		return
@@ -1828,69 +1840,7 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 				}
 				else	;immediate definitions (*) option:
 				{
-					if (F_IsShiftFunctions())	;detects if ShiftFunctions.exe exists. Answer to this question is available in V1_ErrorLevel. If it exists, send out the last character with SendLevel high enough to get to ShiftFunctions. Caveat: also second instance of Hotstrings will get it.
-					{
-						LastChar 		:= SubStr(OutputString, -1)		;only last character is copied
-						if (ini_UseManager) and (isAlpha(LastChar))
-							o_Manager.ExpectEcho(LastChar)
-						if isAlpha(LastChar)
-							IsLCalpha := true
-						if (IsLCalpha)
-						{
-							if isLower(LastChar)
-								IsLowerCase := true
-							if (IsLowerCase)
-							{
-								OutputString 	:= SubStr(OutputString, 1, -1)	;all but last characters are copied back to OutputString
-								; OutputDebug, % "A_SendLevel:" . A_SendLevel . "|" . A_Space . "LastChar:" . LastChar . "|" . A_Space . "OutputString:" . OutputString . "|" . "`n"
-								SendInput(OutputString)
-								SendLevel(ini_OutSF)	;only for ShiftFunctions for which InputLevel MinSendLevel used to be set to 2.
-								OutputDebug("A_SendLevel:" . A_SendLevel . "|" . A_Space . "LastChar:" . LastChar . "|" . A_Space . "OutputString:" . OutputString . "|" . "`n")
-								SendInput(LastChar)	;only last character of definition is send with different level of SendLevel; thanks to that ShiftFunctions can alter it into diacritics.
-								SendLevel(0)
-							}
-							else
-							{	
-								OutputString 	:= SubStr(OutputString, 1, -1)	;all but last characters are copied back to OutputString
-								OutputDebug("A_SendLevel:" . A_SendLevel . "|" . A_Space . "LastChar:" . LastChar . "|" . A_Space . "OutputString:" . OutputString . "|" . "`n")
-								SendInput(OutputString)
-								SendLevel(ini_OutSF)	;only for ShiftFunctions for which InputLevel MinSendLevel used to be set to 2.
-								Switch LastChar, false				
-								{
-									Case "A":	Send("{U+0041}")	;A
-									Case "B":	Send("{U+0042}")	;B
-									Case "C":	Send("{U+0043}")	;C
-									Case "D":	Send("{U+0044}")	;D
-									Case "E":	Send("{U+0045}")	;E
-									Case "F":	Send("{U+0046}")	;F
-									Case "G":	Send("{U+0047}")	;G
-									Case "H":	Send("{U+0048}")	;H
-									Case "I":	Send("{U+0049}")	;I
-									Case "J":	Send("{U+004a}")	;J
-									Case "K":	Send("{U+004b}")	;K
-									Case "L":	Send("{U+004c}")	;L
-									Case "M":	Send("{U+004d}")	;M
-									Case "N":	Send("{U+004e}")	;N
-									Case "O":	Send("{U+004f}")	;O
-									Case "P":	Send("{U+0050}")	;P
-									Case "Q":	Send("{U+0051}")	;Q
-									Case "R":	Send("{U+0052}")	;R
-									Case "S":	Send("{U+0053}")	;S
-									Case "T":	Send("{U+0054}")	;T
-									Case "U":	Send("{U+0055}")	;U
-									Case "V":	Send("{U+0056}")	;V
-									Case "W":	Send("{U+0057}")	;W
-									Case "X":	Send("{U+0058}")	;X
-									Case "Y":	Send("{U+0059}")	;Y
-									Case "Z":	Send("{U+005a}")	;Z
-								}
-								SendLevel(0)
-							}
-						}
-						else
-							SendInput(OutputString)
-					}
-					else
+					if (!F_SendWithLastLetter(OutputString, 0))
 						SendInput(OutputString)
 				}
 				if (ini_RWin_EndChar)
@@ -1947,7 +1897,8 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			SendLevel(F_OutputLevel())
 			if (Oflag = false)
 			{
-				SendInput(SecondPart)
+				if (EndChar != "") or (!F_SendWithLastLetter(SecondPart, F_OutputLevel()))
+					SendInput(SecondPart)
 				if (EndChar)
 					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				if (ini_RWin_EndChar)
@@ -1979,7 +1930,8 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			SendLevel(F_OutputLevel())
 			if (Oflag = false)
 			{
-				SendInput(OutputString)
+				if (EndChar != "") or (!F_SendWithLastLetter(OutputString, F_OutputLevel()))	;e.g. automatic capital letter: Shift after ". s" has to give a capital diacritic
+					SendInput(OutputString)
 				if (EndChar)
 					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				if (ini_RWin_EndChar)

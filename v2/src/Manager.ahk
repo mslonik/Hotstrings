@@ -90,7 +90,18 @@ F_WriteHotstring(M, Back, EndChar, Tail)	;the same functions as called by AutoHo
 	Out := T_Sequence.Render(v_Written, Def.Fun)
 	if (IsRWin)	;EndChar was erased by F_RWinEndChar
 		Out.Known := false
+	if (Out.Known and EndChar = "" and Tail = "")
+		F_TellShiftFunctions(Out.Text, M.Typed . M.EndChar)
 	return Out
+}
+
+F_TellShiftFunctions(Text, Typed := "")	;Text: written by a hotstring. Its last character is on the screen now, so Shift has to change this one into a diacritic, not the one which was typed
+{
+	global	c_ShiftFunctions
+	static	Message := DllCall("RegisterWindowMessage", "Str", "ShiftFunctions_LastCharacter", "UInt")	;the same name in ShiftFunctions, version 2.1.1 or later
+	local	Script := Text = "" ? "" : F_FindShiftFunctions()
+	if (Script)
+		DllCall("PostMessage", "Ptr", Script.Hwnd, "UInt", Message, "Ptr", Ord(SubStr(Text, -1)), "Ptr", Typed = "" ? 0 : Ord(SubStr(Typed, -1)))
 }
 
 F_WriteHeldKeys()	;keys pressed during the replacement
@@ -130,7 +141,10 @@ F_MenuWritten(Text, SendFun)	;position of the menu was chosen and written
 		return
 	if (o_Sequences.Waiting.Tail != "")
 		Send("{Raw}" . o_Sequences.Waiting.Tail)
-	Out := T_Sequence.Render(Text, SendFun), o_Sequences.MenuWritten(Out.Text, Out.Known)
+	Out := T_Sequence.Render(Text, SendFun)
+	if (Out.Known and o_Sequences.Waiting.EndChar = "" and o_Sequences.Waiting.Tail = "")
+		F_TellShiftFunctions(Out.Text)
+	o_Sequences.MenuWritten(Out.Text, Out.Known)
 	F_WriteHeldKeys()
 }
 
