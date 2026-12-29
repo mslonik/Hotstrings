@@ -51,7 +51,20 @@ TipsWindow()
 	Expect(T_V1.Guis.Has("TT_C2"), 0, "cancelled by hotstring")
 }
 Step("tips window appears after a break", TipsWindow)
+CounterRule()	;definitions in the selected library (rows of the table) / all definitions / all definitions + positions of all menus
+{
+	local key, Fun, Positions := 0, Id, Rows := ""
+	T_V1.Default := "HS3", Rows := V1_LV_GetCount()
+	for key, Fun in a_OutputFunction
+		if (Fun = "MSI" or Fun = "MCL")
+			Positions += StrSplit(a_Hotstring[key], "¦").Length
+	for Id in [IdText12, IdText12b]
+		Expect(Trim(V1_GuiControlGet("", Id)), Rows " / " a_Id.Length " / " a_Id.Length + Positions, "counter")
+	if (InStr(V1_GuiControlGet("", F_WhichGui() = "HS3" ? IdDDL2 : IdDDL2b), "↓"))
+		Expect(Rows, 0, "no library is selected")
+}
 Step("main window", F_GUIInit)
+T_Always := CounterRule
 Step("select library", () => (V1_GuiControl("ChooseString", IdDDL2, "AcademicDegrees.csv"), F_SelectLibrary(), V1_Gui("HS3: Default"), V1_LV_GetCount()))
 Step("copy row to fields", () => (V1_Gui("HS3: Default"), V1_LV_Modify(1, "+Select +Focus"), F_LV1_CopyContentToHS3(), V1_GuiControlGet("", IdEdit1) "|" V1_GuiControlGet("", IdEdit2)))
 Step("clear", F_Clear)
@@ -101,6 +114,21 @@ SameInTwoLibraries()	;in v1 a change created the second copy if the triggerstrin
 	SelectLibrary("AcademicDegrees"), AddOne("jd2/", "changed again", "note")
 	Expect(o_Store.Find("jd2/").Length, 2), Expect(Line("jd2/"), "*‖jd2/‖SI‖En‖changed again‖note"), Expect(Line("jd2/", "CircledNumbers"), "*‖jd2/‖SI‖En‖second‖")
 }
+Counters() => StrSplit(Trim(V1_GuiControlGet("", IdText12)), " / ")
+MenuCounter()	;as requested: menu with 5 positions adds 1 to the first and the second number, and 1 + 5 to the third one
+{
+	global
+	local Old := Counters(), New, i, Id
+	V1_GuiControl("ChooseString", IdDDL1, "Menu & SendInput (MSI)"), F_SelectFunction()
+	for i, Id in [IdEdit3, IdEdit4, IdEdit5, IdEdit6]
+		V1_GuiControl("", Id, "position " i + 1)
+	AddOne("zzmenu/", "position 1"), Expect(Line("zzmenu/"), "*‖zzmenu/‖MSI‖En‖position 1¦position 2¦position 3¦position 4¦position 5‖"), New := Counters()
+	Expect(New[1] - Old[1], 1), Expect(New[2] - Old[2], 1), Expect(New[3] - Old[3], 6), CounterRule()
+	V1_GuiControl("", IdEdit7, "position 6"), AddOne("zzmenu/", "position 1"), Expect(Counters()[3] - Old[3], 7, "position added"), Expect(Counters()[2], New[2])
+	V1_GuiControl("ChooseString", IdDDL1, "SendInput (SI)"), F_SelectFunction(), AddOne("zzmenu/", "text"), Expect(Counters()[3] - Old[3], 1, "menu changed into a text"), CounterRule()
+	SelectRow("zzmenu/"), F_DeleteHotstring(), Expect(Trim(V1_GuiControlGet("", IdText12)), Old[1] " / " Old[2] " / " Old[3], "deleted")
+}
+Step("counter of menu positions", MenuCounter)
 Step("the same triggerstring in two libraries", SameInTwoLibraries)
 CaseVariants()
 {
@@ -286,6 +314,7 @@ Statistics()
 Step("statistics", Statistics)
 Step("built-in list", F_InternalHot)
 Step("small window", F_ToggleRightColumn), Step("full window", F_ToggleRightColumn)
+Step("clear in the small window", () => (SelectLibrary("AcademicDegrees"), Expect(Counters()[1] > 0, 1), F_ToggleRightColumn(), CounterRule(), F_Clear(), CounterRule(), F_ToggleRightColumn(), CounterRule(), SelectLibrary("AcademicDegrees")))
 Step("sandbox", F_ToggleSandbox), Step("sandbox back", F_ToggleSandbox)
 Step("save position", F_SaveGUIPos)
 

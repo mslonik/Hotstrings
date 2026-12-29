@@ -5448,11 +5448,22 @@ F_ShowLongTooltip(string, *)
 	ToolTip(StrReplace(string, "``n", "`n"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)
+UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)	;definitions in the selected library / all definitions / all definitions together with positions of hotstring menus
 {
 	global	;assume-global mode of operation
-	V1_GuiControl("", IdText12, Format("{:11}", v_LibHotstringCnt . " / " . v_TotalHotstringCnt))	;Text: Puts new contents into the control.
-	V1_GuiControl("", IdText12b, Format("{:11}", v_LibHotstringCnt . " / " . v_TotalHotstringCnt))	;Text: Puts new contents into the control.
+	local	Counter := v_LibHotstringCnt . " / " . v_TotalHotstringCnt . " / " . v_TotalHotstringCnt + F_CountMenuPositions()
+	V1_GuiControl("", IdText12, Counter)	;Text: Puts new contents into the control.
+	V1_GuiControl("", IdText12b, Counter)	;Text: Puts new contents into the control.
+}
+
+F_CountMenuPositions()	;of all definitions loaded into memory
+{
+	global	;assume-global mode of operation
+	local	Count := 0, key := 0, value := ""
+	for key, value in a_OutputFunction
+		if (value = "MSI") or (value = "MCL")
+			Count += StrSplit(a_Hotstring[key], c_MHDelimiter).Length
+	return Count
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ReadUserInputs(&TextInsert, &NewOptions, &SendFun) ;return true (1) in case of any problem. 
@@ -5758,8 +5769,9 @@ F_Clear()
 	V1_GuiControl("HS3:", IdEdit9, "")	;Comment
 	V1_GuiControl("HS3:", IdEdit10, "")	;Sandbox
 	V1_GuiControl("HS3: ChooseString", IdDDL2, TransA["↓ Click here to select hotstring library ↓"])
-	if (F_WhichGui() = "HS3")
-		V1_LV_Delete()
+	V1_Gui("HS3: Default")	;no library is selected, so the table is empty and the first number of the counter is 0, also if the small window is displayed
+	V1_LV_Delete()
+	UpdateLibraryCounter(v_LibHotstringCnt := 0, v_TotalHotstringCnt)
 	
 	V1_Gui("HS4: Font", "c" . c_FontColor)
 	V1_GuiControl("HS4:", IdEdit1b, "")	;v_Triggerstring
@@ -7296,7 +7308,7 @@ F_GuiHS4_Create()
 	V1_GuiControl("+g", IdTextInfo15b, TI_SelectHotstringLib)
 
 	V1_Gui("HS4: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
-	V1_Gui("HS4: Add", "Text", "x0 y0 HwndIdText12b", "0000 / 0000")	;0000 are placeholders
+	V1_Gui("HS4: Add", "Text", "x0 y0 HwndIdText12b Right", "00000 / 00000 / 00000")	;0000 are placeholders
 	V1_Gui("HS4: Font", "s" . c_FontSize + 2)
 	V1_Gui("HS4: Add", "Text", "x0 y0 HwndIdText2b", " ⓘ")
 	TI_LibStats		:= F_ShowLongTooltip.bind(TransA["TI_LibStats"])
@@ -7529,7 +7541,7 @@ F_GuiHS3_Create()
 	V1_GuiControl("+g", IdTextInfo15, TI_SelectHotstringLib)
 
 	V1_Gui("HS3: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
-	V1_Gui("HS3: Add", "Text", "x0 y0 HwndIdText12", "0000 / 0000")	;0000 just to occupy some space / reserve it for future use
+	V1_Gui("HS3: Add", "Text", "x0 y0 HwndIdText12 Right", "00000 / 00000 / 00000")	;0000 just to occupy some space / reserve it for future use
 	V1_Gui("HS3: Font", "s" . c_FontSize + 2)
 	V1_Gui("HS3: Add", "Text", "x0 y0 HwndIdText2", " ⓘ")
 	TI_LibStats		:= F_ShowLongTooltip.bind(TransA["TI_LibStats"])

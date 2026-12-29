@@ -19,8 +19,8 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 11 | Main branch `master` instead of `free` | done |
 | 12 | Releases 4.0.0 and 4.0.1 | done on 2026-12-29 |
 | 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
-| 14 | Counter of menu positions | **next step**, see section 8 |
-| 15 | Manager of instances, connected to the pipeline | planned, see section 8 |
+| 14 | Counter of menu positions | done, for the next version |
+| 15 | Manager of instances, connected to the pipeline | **next step**, see section 8 |
 
 ## 2. Repositories
 
@@ -129,7 +129,7 @@ Confirmed by tests: `api. cat` → `Application Programming Interface. Cat`, `np
 
 - The name is *HotstringsV2*, so it has its own folder *AppData\Local\HotstringsV2* and does not touch the present configuration.
 - Compared with v1: the same menus (two positions more: load and save .csv files), 66 hotkeys, 12 built-in commands (`hsstats/` etc.), settings in *Config.ini* and controls in windows.
-- Tested automatically: 83 unit tests and 173 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call about 90 % of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
+- Tested automatically: 83 unit tests and 176 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call about 90 % of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
 - Tested with real keys: *F9*, *F10*, *F11* in the main window and typing in another window after each of them.
 - Tested by simulated typing with 7 700 definitions: correct down to 30 ms between keys.
 - Text functions of v1 and v2 (capital letters, escape sequences, gain) compared on 7 618 definitions, each typed as `abc`, `Abc` and `ABC`: no differences.
@@ -202,16 +202,18 @@ All 159 message boxes, menus, labels and descriptions under ⓘ were read; 234 t
 - 174 texts which were not used any more (license keys, moving of folders etc.) were removed from the language file. A test keeps it clean.
 - Texts in columns are aligned in each language and on each scale of the screen.
 
+### Counter of menu positions
+
+Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the selected library / all loaded definitions / all loaded definitions together with positions of all menus. The third number grows by 6 after adding a menu with 5 positions: 1 definition and 5 positions.
+
+- All numbers are updated after selection of a library, adding, changing, moving, deleting, import, and switching of libraries. A test checks them after each of 119 steps in the application.
+- After *Clear (F5)* the first number is 0. Before, it kept the value of the previous library, and in the small window the old library stayed in the table of the large one (also in v1).
+- The longest numbers fit in both windows with each font and size (5 combinations were tested).
+
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. **Counter of menu positions** (requested on 2026-12-29).
-   - Above the table, next to the present counters: `0 / 7701 / 7706`, that is definitions in the selected library / all definitions / all definitions together with menu positions.
-   - Third number = all definitions + number of positions of all menus. Example: 7701 definitions, one of them is a menu with 5 positions: 7706.
-   - All counters are updated after selection of a library, adding, changing, moving, deleting, and switching of libraries.
-   - Description under ⓘ explains all three numbers.
-   - Present libraries of the author: 7 700 definitions, 831 menus with 2 459 positions, so the third number would be 10 159.
-3. **Manager**: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances. It solves `api. cat` → *Application Programming Interface. Cat*. Then *HotstringsStartup.ps1* is reduced to one program.
+2. **Manager**: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances. It solves `api. cat` → *Application Programming Interface. Cat*. Then *HotstringsStartup.ps1* is reduced to one program.
 
 Ideas, not decided yet:
 

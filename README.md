@@ -499,6 +499,12 @@ See also [the picture](docs/pictures/main.png).
 | Library content | Table with all definitions of the selected library. | Width and height are adjusted. |
 | Sandbox | Place where you can try your hotstrings. | Width is adjusted to the table. If the window is high enough, sandbox moves under the definition, so there is more space for the table. |
 
+Three numbers next to *Select hotstring library*, e.g. `18 / 7701 / 10160`:
+
+1. definitions in the selected library,
+2. all loaded definitions,
+3. all loaded definitions together with all positions of hotstring menus. A menu with 5 texts counts as 1 definition and 5 positions.
+
 </details>
 
 ---

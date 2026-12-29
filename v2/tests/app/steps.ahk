@@ -18,6 +18,8 @@ T_Try(Name, Fn)
 	try
 	{
 		local t := A_TickCount, r := Fn()
+		if (T_Always)	;rule which has to be true after each step
+			T_Always()
 		t := A_TickCount - t, T_Log("ok    " Name (r = "" ? "" : "  -> " r) (t > 1000 ? "  (" Round(t / 1000, 1) " s)" : ""))
 	}
 	catch as e
@@ -50,7 +52,7 @@ Told(Text, Fn, Phrases*)	;message boxes displayed by the function contain (or wi
 	return StrReplace(Trim(All, "`n"), "`n", " / ")
 }
 Saved(Section, Key) => V1_IniRead(ini_HADConfig, Section, Key)
-global T_Steps := 0
+global T_Steps := 0, T_Always := ""
 T_Log("started, definitions: " v_TotalHotstringCnt)
 Critical("Off")
 if (InStr(ini_HADL, A_ScriptDir "\") != 1 or InStr(ini_HADConfig, "\..") or InStr(ini_HADConfig, A_ScriptDir "\") != 1)	;the second protection of the real libraries

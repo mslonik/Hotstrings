@@ -131,6 +131,17 @@ SearchWindow()
 }
 Step("F3: search", SearchWindow)
 Step("F4: small window", () => (HK34_F4(), Sleep(80), Expect(F_WhichGui(), "HS4"), Press(IdCheckBox1b), Press(IdCheckBox1b), Press(IdRadioCaseCSb), Press(IdRadioCaseC1b), Press(IdRadioCaseC2b), Press(IdRadioCaseCCb), HS4GuiClose(), Expect(IsShown(HS4GuiHwnd), 0), F_GUIInit(), HK34_F4(), Sleep(80), Expect(F_WhichGui(), "HS3")))
+CounterFits()	;between ⓘ of the library and ⓘ of the counter, in both windows, also with the longest numbers
+{
+	local Ids, i, C, Left, Right, Text
+	for Ids in [[IdTextInfo15, IdText12, IdText2], [IdTextInfo15b, IdText12b, IdText2b]]
+	{
+		Left := V1_ControlPos("Pos", Ids[1]), C := V1_ControlPos("Pos", Ids[2]), Right := V1_ControlPos("Pos", Ids[3])
+		Expect(C.X >= Left.X + Left.W, 1, "left side " C.X " " Left.X + Left.W), Expect(C.X + C.W <= Right.X, 1, "right side"), Expect(C.Y, Left.Y), Expect(C.H < 1.6 * Left.H, 1, "one line")
+	}
+	return c_FontType " " c_FontSize ": free space " C.X - Left.X - Left.W
+}
+Step("counter fits into the window", CounterFits)
 Step("F6, Ctrl+F6", () => (HK36_F6(), HK42_F6(), HK42_F6()))
 Step("F7: delay", () => (HK37_F7(), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 0), F_HSdelay(), HK27_F7(), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1), HK37_F7(), HSDelGuiClose(), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1)))
 Step("F12, Tab", () => (HK44_F12(), HK26_Tab()))

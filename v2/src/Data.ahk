@@ -548,6 +548,7 @@ F_AddHotstring()	;adds a new definition or changes the existing one
 		o_Store.Update(Same.Id, NewOptions, Same.Trigger, SendFun, vHotstring, v_Comment, Same.Enabled)
 		if (key := F_KeyOfId(Same.Id))
 			a_Options[key] := NewOptions, a_OutputFunction[key] := SendFun, a_Hotstring[key] := vHotstring, a_Comment[key] := v_Comment
+		UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)	;number of menu positions
 		if (Row := F_RowOfId(Same.Id))
 			V1_LV_Modify(Row, "Col3", NewOptions, SendFun, vHotstring, v_Comment)
 		V1_Gui("HS3Search: Destroy")
@@ -736,6 +737,7 @@ F_LoadHotstringsFromLibraries()
 		if (value)
 			F_LoadDefinitionsFromFile(key)
 	f_StoreIsLoaded := true
+	UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------
 F_ToggleLibrary()	;load / unload d(t, o, h)
@@ -804,7 +806,8 @@ F_LoadDefinitionsFromFile(nameoffile)	;loads definitions d(t, o, h) of the libra
 			F_ModifyHDef(Item.Trigger, Item.Options, Item.Hotstring, Item.Function, true, nameoffile)
 		F_AddToTables(Item.Id, Name, Item.Options, Item.Trigger, Item.Function, Item.Enabled ? "En" : "Dis", Item.Hotstring, Item.Comment)
 	}
-	UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)
+	if (f_StoreIsLoaded)	;at the start the counter is updated once, after the last library
+		UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_CheckCreateLibraryFolder()
