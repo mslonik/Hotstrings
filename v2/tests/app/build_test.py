@@ -133,12 +133,10 @@ windows = os.path.join(OUT, "lib", "GuiV1.ahk")
 write(windows, replace(read(windows), "Obj.Gui.Show(V1_ShowOptions(P2))", "T_Show(Obj, V1_ShowOptions(P2))"))
 for name in glob.glob(os.path.join(OUT, "src", "*.ahk")):
     write(name, isolate_source(read(name)))
-manager = os.path.join(OUT, "InputHookManager", "InputHookManager.ahk")  # keys of the user must not be held back, change of the active window must not disturb the test
-write(manager, replace(replace(read(manager), "this.Holder.Start()", "Sleep(0)"), 'DllCall("GetForegroundWindow", "Ptr")', "T_Window"))
-connection = os.path.join(OUT, "src", "Manager.ahk")
+connection = os.path.join(OUT, "src", "Manager.ahk")  # InputHookManager is not started, see T_Client in steps_sequences.ahk
 write(connection, replace(replace(read(connection), "A_IsSuspended", "T_Suspended"), 'DllCall("PostMessage", ', "T_Post("))  # messages for ShiftFunctions are only recorded
 if STEPS.endswith("steps_sequences.ahk"):  # the switch in the menu Configuration, Sequences
-    write(connection, replace(read(connection), '"UseInputHookManager", "0"', '"UseInputHookManager", "1"'))
+    write(connection, replace(replace(read(connection), '"UseInputHookManager", "0"', '"UseInputHookManager", "1"'), "T_InputHookClient(", "T_Client("))
 variables = os.path.join(OUT, "src", "Globals.ahk")  # the real ShiftFunctions must not be restarted by a test
 write(variables, replace(read(variables), 'c_ShiftFunctions := "ShiftFunctions"', 'c_ShiftFunctions := "HotstringsTestDummy"'))
 folder = os.path.join(OUT, "AppData", "HotstringsV2", "Libraries")

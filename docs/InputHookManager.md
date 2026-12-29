@@ -1,6 +1,6 @@
 # Design: InputHookManager and sequences of Hotstrings
 
-State: **approved by the author on 2026-12-29**. Step 1 (section 9) is ready for the manual test, the other steps are not started. Planned version: 4.1.0.
+State: **approved by the author on 2026-12-29**. Step 1 is accepted. Step 2 is ready for the manual test (section 13). Planned version: 4.1.0.
 
 ## 1. What it solves
 
@@ -142,7 +142,7 @@ Time of recognition of one key in all three sequences: 0.1 to 0.25 ms.
 | *Hotstrings*, folder *v2/InputHookManager* | Copy of both files. A test checks that it is the same as in the repository. |
 | *ShiftFunctions*, folder *InputHookManager* | The same. |
 
-A copy is necessary, because a .zip file from GitHub does not contain files of other repositories. An executable file contains the manager as well: *Hotstrings.exe* starts itself once more with the parameter `/manager`.
+A copy is necessary, because a .zip file from GitHub does not contain files of other repositories. An executable file contains the manager as well: *HotstringsV2.exe* starts itself once more with the parameter `/script *INPUTHOOKMANAGER.AHK`.
 
 License: MIT allows the use in *Hotstrings* (MIT) and in *ShiftFunctions* (GPL). Code from *ShiftFunctions* cannot be copied to the manager.
 
@@ -242,3 +242,50 @@ Differences in step 1:
 - Exceptions without a text, e.g. `np.`, do not display the tooltip *Hotstring was triggered!* and are not counted.
 - *F10* switches immediately, because definitions do not have to be registered in AutoHotkey one by one.
 - The sequence is not displayed in the list of libraries yet, only in the menu.
+
+## 13. Step 2: InputHookManager as a separate program
+
+Repository: [InputHookManager](https://github.com/mslonik/InputHookManager). *Hotstrings* contains a copy of its two files in the folder *v2/InputHookManager*.
+
+### What is different from the design
+
+| Design | Now | Why |
+| :--- | :--- | :--- |
+| The manager remembers the last 200 characters. | It keeps only keys which are not handled yet. *Hotstrings* remembers the text. | Less data in the program which reads the keyboard. |
+| A program which does not answer 3 times is disconnected and a message is displayed. | It still gets all keys. If a triggerstring is recognized late, everything typed after it is erased and written again. The program is disconnected after 5 s, and it is connected again when it answers. | Computers stop for a moment sometimes. A hotstring must not be lost because of it. |
+| Keys for a menu are held until the menu is closed. | *Hotstrings* has to confirm every second that the menu is still displayed, otherwise keys are released after 3 s. | Found with real keys: a fault left text blocked without a time limit. |
+| - | A connected program closes a manager which hangs. | A gap in the design: nobody would release held keys. |
+| *Hotstrings* does not use any keyboard hook. | It still has one for its shortcuts (*F1* to *F12*, `hsstats/` etc.). It does not block or change letters. | They are standard hotkeys of AutoHotkey. |
+| *ShiftFunctions* may be started at any time. | From step 3. Until then it has to be started after the manager, so *Hotstrings* restarts it if necessary. | It still has its own hook. |
+
+### Results of tests on 2026-12-30
+
+| Test | Result |
+| :--- | :--- |
+| Automatic tests of the manager | 34 of logic, 19 of connection between two programs: all passed |
+| Time from the key to the program | 0.1 ms typical |
+| 27 texts with all options and output functions, real keys | the same as AutoHotkey (1 difference is intended) |
+| 9 texts with sequences, menus and exceptions, real keys, 40 ms between keys | all correct |
+| *Hotstrings* stops for 0.15 s, 0.4 s, 1.2 s during typing | all texts correct |
+| Very fast typing, 12 ms between keys, 3 times | *InputHookManager* 3 correct, AutoHotkey 0 correct |
+| *Hotstrings* hangs | typing works at normal speed, message after 5 s, everything works again when it answers |
+| *Hotstrings* hangs or is closed in the middle of a replacement | held keys appear after 3 s or at once, none is lost |
+| Manager is closed during typing | no key is lost, replacement works again after 1 s |
+| Manager hangs when it holds keys | replaced after 6 s; keys pressed in this time can be lost |
+| Together with *ShiftFunctions* 2.1.1 | all correct, also `. s` + *Shift* at 60 ms per key: the former limit of 80 ms does not exist any more |
+| Text with 6 000 characters | written once and completely, also if it takes 18 s |
+| Executable file | the manager is started from the same file |
+
+Known limit until step 3: *ShiftFunctions* sends each letter again. If you type during the writing of a long text, it can release *Shift* in the middle of it, so one character may be wrong, e.g. `.` instead of `>`.
+
+Not tested yet: sleep of the computer, function *Picture (P)*, everyday work.
+
+### How to test it
+
+1. Reload *Hotstrings* (tray menu → *Reload*). *Use InputHookManager* stays switched on. *ShiftFunctions* is restarted automatically.
+2. Open the *Task Manager* → *Details*: there is one more *AutoHotkey64.exe*. In the tab *Processes* it is called *AutoHotkey*.
+3. Type as usual: `api. cat`, `np. cat`, `yes[ cat] dog`, `Ala. s` + *Shift*, menus, undo, *F10*.
+4. Type a long text quickly.
+5. Lock Windows (*Win + L*), unlock it, type `api. cat`. The same after sleep of the computer.
+6. Exit *Hotstrings*. After 5 s the additional *AutoHotkey64.exe* disappears.
+7. For the curious: close the additional *AutoHotkey64.exe* in the *Task Manager*. Typing works, and about 1 s later hotstrings work again.

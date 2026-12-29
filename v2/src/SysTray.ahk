@@ -9,7 +9,8 @@
 			V1_Menu("MinSendLevelSubm", "Check", A_Index - 1)
 			ini_MinSendLevel 		:= A_Index - 1
 		,	v_InputH.MinSendLevel 	:= ini_MinSendLevel
-			o_Manager.MinSendLevel := ini_MinSendLevel
+			if (ini_UseManager)
+				o_Client.SetLevel(ini_MinSendLevel)
 			V1_IniWrite(ini_MinSendLevel, ini_HADConfig, "Configuration", "MinSendLevel")
 		}
 		else
@@ -152,7 +153,7 @@ F_SuspendTipsAndHotkeys(parameter*)	;F10; parameter: "enable", "disable" or anyt
 	f_HotstringsSuspended := parameter[1] = "enable" ? false : parameter[1] = "disable" ? true : !f_HotstringsSuspended
 	if (f_HotstringsSuspended)
 	{
-		v_InputH.Stop()
+		F_StopInput()
 		F_SuspendAllTips(false, false)	;disable all triggerstring tips
 		F_DestroyTriggerstringTips(ini_TTCn)
 		F_SwitchHotstrings("disabled")
@@ -164,7 +165,7 @@ F_SuspendTipsAndHotkeys(parameter*)	;F10; parameter: "enable", "disable" or anyt
 	}
 	else
 	{
-		v_InputH.Start()
+		F_StartInput()
 		F_SuspendAllTips(true, false)	;enable all triggerstring tips
 		F_SwitchHotstrings("enabled")
 		if (Before)
@@ -187,7 +188,7 @@ F_SuspendAllTips(AllTipsState, MsgBoxState)	;F11; AllTipsState: true = tips on, 
 
 	if (IsNumber(AllTipsState) ? AllTipsState : !ini_TTTtEn)	;enable previously disabled tooltips
 	{
-		v_InputH.Start()	;stopped by F10
+		F_StartInput()	;stopped by F10
 		if (f_TipsSuspended)
 		{
 			if (temp_ini_OHTtEn)

@@ -79,7 +79,8 @@ global AppVersion		:= "4.0.1"	;AutoHotkey 2, definitions in a database
 #Include lib\HotstringStore.ahk
 #Include lib\AhkScript.ahk
 #Include lib\Sequences.ahk
-#Include InputHookManager\InputHookManager.ahk
+#Include InputHookManager\InputHookClient.ahk
+;@Ahk2Exe-AddResource InputHookManager\InputHookManager.ahk, INPUTHOOKMANAGER.AHK
 #Include src\Globals.ahk
 ; - - - - - - - - - - - - - - - - - - - - - - - S E C T I O N    O F    G L O B A L     V A R I A B L E S - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 global	v_SilentMode 			:= ""	 	; the only one parameter of Hotstrings app available to user: l like "siLent mode"
@@ -483,7 +484,9 @@ F_EvAT_R1R2()
 
 AppStartTime := A_Now	;Date and time math can be performed with EnvAdd and EnvSub. Also, FormatTime can format the date and/or time according to your locale or preferences.
 Critical("Off")
+F_ConnectManager()
 F_CheckShiftFunctions()	;at the end, when hotstrings are already active
+f_IsLoaded := true
 
 #Include src\Config.ahk
 #Include src\SysTray.ahk

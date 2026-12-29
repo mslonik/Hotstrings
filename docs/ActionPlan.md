@@ -20,8 +20,8 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 12 | Releases 4.0.0 and 4.0.1 | done on 2026-12-29 |
 | 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
 | 14 | Counter of menu positions | done, will be released in 4.1.0 |
-| 15 | InputHookManager and sequences *Hotstrings1*, *2*, *3* | design approved, **step 1 is being tested by the author**: *docs/InputHookManager.md* |
-| 16 | *Shift* tapped after an automatic capital letter gives a capital diacritic (`Ś`) | done here; the second part is in *ShiftFunctions* 2.1.1 (branch *shift-tap-order*), waits for acceptance |
+| 15 | InputHookManager and sequences *Hotstrings1*, *2*, *3* | step 1 accepted; **step 2 (separate program) waits for the manual test**: *docs/InputHookManager.md*, section 13 |
+| 16 | *Shift* tapped after an automatic capital letter gives a capital diacritic (`Ś`) | done, *ShiftFunctions* 2.1.1 |
 
 ## 2. Repositories
 
@@ -207,7 +207,7 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. **InputHookManager and sequences**, version 4.1.0. Steps are described in *docs/InputHookManager.md*. Step 1 (sequences inside of *Hotstrings*, switched off by default) waits for the manual test.
+2. **InputHookManager and sequences**, version 4.1.0. Steps are described in *docs/InputHookManager.md*. Step 1 (sequences) is accepted, step 2 (separate program) waits for the manual test, next: step 3 (*ShiftFunctions* connected).
 
 Ideas, not decided yet:
 

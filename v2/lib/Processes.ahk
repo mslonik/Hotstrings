@@ -29,6 +29,20 @@ F_FindScript(Name)	;Name without extension, .exe or .ahk. Returns {PID, Hwnd, Fo
 	}
 }
 
+F_IsAnotherExe(Name)	;Name with .exe. InputHookManager which was started from the same executable file does not count
+{
+	return T_Hidden(Find)
+	Find()
+	{
+		local Hwnd
+		for Hwnd in WinGetList("ahk_class AutoHotkey ahk_exe " Name)
+			try
+				if (WinGetPID(Hwnd) != DllCall("GetCurrentProcessId") and !InStr(WinGetTitle(Hwnd), "InputHookManager"))
+					return true
+		return false
+	}
+}
+
 F_ProcessStarted(PID)	;time of start, 0 if unknown
 {
 	local h := DllCall("OpenProcess", "UInt", 0x1000, "Int", 0, "UInt", PID, "Ptr"), Started := 0, x := 0

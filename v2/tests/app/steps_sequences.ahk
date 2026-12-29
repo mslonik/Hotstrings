@@ -1,4 +1,56 @@
-﻿;InputHookManager is switched on. Characters are typed into a simulated screen, and everything what the application sends is written there, too.
+﻿;InputHookManager is switched on, but it is simulated here: characters are typed into a simulated screen, and everything what the application sends is written there, too.
+class T_Client	;stands for T_InputHookClient and for the manager; keys typed during a replacement are in Early (already on the screen) and During (blocked)
+{
+	__New(Name, Position, On, Level) => (this.On := On, this.Level := Level, this.IsWriting := false, this.IsMenu := false, this.IsPaused := false, this.HookTime := 1, this.Early := "", this.During := "", this.Held := "", this.Log := "", this.Result := 1, this.Answers := 0, this.IsConnected := false)
+	Prepare() => 0
+	Connect(Time := 0) => this.IsConnected := true
+	Close() => this.IsConnected := false
+	Answer() => this.Answers++
+	SetLevel(Level) => this.Level := Level
+	Begin(Back := 0)
+	{
+		if (this.IsWriting)
+			return Back ? this.Write("{BackSpace " Back "}") : 1
+		this.Log .= "begin ", this.IsMenu := false
+		if (this.Result != 1)
+			return this.Result
+		this.IsWriting := true, Back += StrLen(this.Early), this.Held := this.Early . this.Held . this.During, this.Early := "", this.During := ""
+		if (Back)
+			this.Write("{BackSpace " Back "}")
+		return 1
+	}
+	Write(Text, Mode := "Input", Level := 0)
+	{
+		if (this.Result = 0)
+			return 0
+		this.Log .= Mode = "Input" ? "" : Mode " ", T_Send(Text)
+		return 1
+	}
+	Menu(IsOpen) => (this.Log .= "menu ", this.IsMenu := true, this.IsWriting := false)
+	End()
+	{
+		if (!this.IsWriting and !this.IsMenu)
+			return
+		this.IsWriting := false, this.IsMenu := false, this.Log .= "end "
+	}
+	Key(Char, Early := "")	;held keys come later, one after another. Early: keys pressed just after Char
+	{
+		global Screen
+		static IsReplay := false
+		local IsMenu := this.IsMenu
+		if (!IsMenu)
+			Screen .= Char Early
+		if (this.IsPaused)
+			return
+		this.Early := Early, this.On.Char.Call(Char, IsMenu)
+		if (IsReplay)
+			return
+		IsReplay := true
+		while (this.Held != "")
+			Char := SubStr(this.Held, 1, 1), this.Held := SubStr(this.Held, 2), this.Key(Char)
+		IsReplay := false
+	}
+}
 global Screen := "", T_Clipboard := "before"
 T_OnSend := ScreenSend
 ScreenSend(Text)
@@ -18,12 +70,9 @@ Type(Text)	;returns the screen; ← = Backspace, ↖ = mouse click
 	loop parse, Text
 		switch A_LoopField
 		{
-			case "←": Screen := T_Sequence.CutChars(Screen, 1), F_OnKeyDown(v_InputH, 8, 14), F_BackspaceProcessing(v_InputH, 8, 14)
-			case "↖": o_Manager.Forget()
-			default:
-				if (v_InputH.VisibleText)	;InputHook blocks characters while a menu is displayed
-					Screen .= A_LoopField
-				F_OneCharPressed(v_InputH, A_LoopField)
+			case "←": Screen := T_Sequence.CutChars(Screen, 1), o_Client.On.KeyDown.Call(8, 14, 1), o_Client.On.KeyUp.Call(8, 14)
+			case "↖": o_Client.On.Forget.Call()
+			default: o_Client.Key(A_LoopField)
 		}
 	return Screen
 }
@@ -72,10 +121,9 @@ Step("emoji", () => Types("🙂. cat", "🤦. Cat"))
 Step("backspace and mouse", () => Types("apx←i. cat", "Application Programming Interface. Cat", "ap↖i. ", "api. ", "api.← cat", "Application Programming Interface cat"))
 MoveOfCursor()
 {
-	global T_Window
 	Types("tag/", "<b></b>"), Expect(o_Sequences.Text, "", "position of the cursor is not known")
-	Types("ap", "ap"), F_OnKeyDown(v_InputH, 0x25, 0x14B), Expect(Type("i. "), "api. ", "after the key Left")
-	Types("ap", "ap"), T_Window := 2, Expect(Type("i. "), "api. ", "after a change of the window")
+	Types("ap", "ap"), o_Client.On.KeyDown.Call(0x25, 0x14B, 1), Expect(Type("i. "), "api. ", "after the key Left")
+	Types("ap", "ap"), o_Client.On.Lost.Call(), Expect(Type("i. "), "api. ", "after the manager was closed")
 	Types("ap", "ap"), HK63_Control(), Expect(Type("i. "), "api. ", "after Control"), Types("ap", "ap"), HK64_Esc(), Expect(Type("i. "), "api. ", "after Esc")
 }
 Step("text is forgotten", MoveOfCursor)
@@ -87,7 +135,7 @@ MenuInSequence()	;the next sequences continue after the choice
 	Types("deg.", ""), F_HMenu_Keyboard("MSI", "3"), Expect(Type(" cat"), "np. cat", "exception in a text from the menu")
 	Types("deg.", ""), F_HMenu_Keyboard("MSI", "Down"), Sleep(80), Expect(o_Sequences.IsWaiting(), 1), F_HMenu_Keyboard("MSI", "Enter"), Expect(Screen, "Master of Science.")
 	Types("x deg.", "x "), HK1_Esc(), Expect(Screen, "x deg"), Expect(o_Sequences.IsWaiting(), 0), Expect(Type("x"), "x degx")
-	Types("pas,", ""), F_HMenu_Keyboard("MCL", "1"), Expect(Type(" x"), "one, x"), Expect(v_InputH.VisibleText, 1)
+	Types("pas,", ""), F_HMenu_Keyboard("MCL", "1"), Expect(Type(" x"), "one, x"), Expect(o_Client.IsMenu, 0), Expect(v_InputH.InProgress, 0, "own InputHook is not used")
 }
 Step("menus", MenuInSequence)
 Undo()
@@ -97,36 +145,52 @@ Undo()
 	Types("api.", "Application Programming Interface."), F_Undo(), Expect(Screen, "api")
 }
 Step("undo", Undo)
+MenuKeys()	;they come from the manager, because it blocks them
+{
+	global Screen, T_Messages
+	Types("deg.", ""), Type("9x"), Expect(o_Sequences.IsWaiting(), 1), Type("2 c"), Expect(Screen, "Master of Science. C"), Expect(DllCall("IsWindow", "Ptr", HMenuAHKHwnd), 0)
+	Types("deg.", ""), Type("`t"), Sleep(80), Type("`n"), Expect(Screen, "Master of Science.")
+	Types("x deg.", "x "), Type(Chr(27)), Expect(Screen, "x deg"), Expect(o_Client.IsMenu, 0), Expect(Type("y"), "x degy")
+	T_Messages := "", Types("deg.", ""), Type("?"), Sleep(60), Expect(InStr(T_Messages, "Shift + Tab") > 0, 1), Type("1"), Expect(Screen, "MSc.")
+}
+Step("keys of a menu", MenuKeys)
 HeldKeys()	;typed during the replacement
 {
-	global Screen
-	local Held := ["", " c", "at. d", ""], Old := T_InputHookManager.Prototype.GetOwnPropDesc("Drain")
-	T_InputHookManager.Prototype.DefineProp("Drain", {Call: (*) => Held.RemoveAt(1)}), T_InputHookManager.Prototype.DefineProp("Release", {Call: (*) => ""}), Held.RemoveAt(1)
-	Types("api.", "Application Programming Interface. Cat. D")
-	Held := ["2", " c", ""], Types("deg.", "Master of Science. C")
-	T_InputHookManager.Prototype.DefineProp("Drain", Old)
+	o_Client.Log := "", o_Client.During := " cat. d", Types("api.", "Application Programming Interface. Cat. D"), Expect(o_Client.Log, "begin end begin end begin end ")
+	o_Client.During := "2 c", Types("deg.", "Master of Science. C")
 }
 Step("keys typed during the replacement", HeldKeys)
 KeysBeforeHolding()	;pressed after EndChar, before the manager started to hold keys back: they are on the screen already
 {
 	global Screen
-	local Typed := [" c", ""], Old := T_InputHookManager.Prototype.GetOwnPropDesc("CollectVisible")
-	Collect(this)
+	loop 2
 	{
-		local Text := Typed.Length ? Typed.RemoveAt(1) : "", c
-		this.IsCollecting := true
-		loop parse, Text
-			Screen .= A_LoopField, F_OneCharPressed(v_InputH, A_LoopField)
-		this.IsCollecting := false
-		return Text
+		Screen := "", o_Sequences.Reset(), v_InputString := "", Type(A_Index = 1 ? "api" : "deg"), o_Client.Key(".", A_Index = 1 ? " c" : "2"), Expect(Screen, A_Index = 1 ? "Application Programming Interface. C" : "Master of Science.")
 	}
-	T_InputHookManager.Prototype.DefineProp("CollectVisible", {Call: Collect})
-	try
-		Types("api.", "Application Programming Interface. C"), Typed := ["2"], Types("deg.", "Master of Science.")
-	finally
-		T_InputHookManager.Prototype.DefineProp("CollectVisible", Old)
 }
 Step("keys typed before holding", KeysBeforeHolding)
+Refused()	;the manager says that it is too late, or it is not running
+{
+	global T_Sent
+	o_Client.Result := 2, Types("btw/", "btw/"), Expect(o_Sequences.Text, ""), o_Client.Result := 1, Types("btw/", "by the way")
+	o_Client.Result := 0, T_Sent := "", Types("btw/ x", "by the way x"), Expect(SubStr(T_Sent, 1, 30), "<0>{BackSpace 4}<0>by the way", "written by the application itself"), o_Client.Result := 1
+}
+Step("manager refuses or is not running", Refused)
+AnswerIsQuick()	;before tips are searched
+{
+	local Before := o_Client.Answers
+	Types("ab", "ab"), Expect(o_Client.Answers >= Before + 2, 1)
+}
+Step("answer before tips", AnswerIsQuick)
+OtherOutput()	;undo, choice from tips, Caps Lock, program
+{
+	global Screen, T_Messages, T_Sent, v_InputString, v_Qinput
+	Types("btw/", "by the way"), o_Client.Log := "", F_Undo(), Expect(o_Client.Log, "begin end ")
+	T_Messages := "", NewLibrary("Other", 1, "*Z‖run/‖R‖En‖C:\Windows\notepad.exe‖", "*Z‖cl/‖S2‖En‖{CapsLock}‖"), Types("run/", ""), Sleep(60), Expect(InStr(T_Messages, "RUN C:\Windows\notepad.exe") > 0, 1), Expect(o_Client.IsWriting, 0)
+	o_Client.Log := "", Screen := "", o_Sequences.Reset(), Type("cl/"), Expect(o_Client.Log, "begin CapsLock end ")
+	Screen := "", o_Sequences.Reset(), v_InputString := "", v_Qinput := "", Type("x bt"), T_Sent := "", F_BackFeed("btw/"), Expect(o_Sequences.Text, "", "the full triggerstring is typed from the beginning")
+}
+Step("other output", OtherOutput)
 LastCharacter()	;ShiftFunctions has to know which character is the last one on the screen: ". s" gives ". S", and then Shift gives the capital diacritic. T_Posted: new character, the last typed character
 {
 	global c_ShiftFunctions, T_Posted, T_Sent
@@ -147,7 +211,7 @@ Suspending()
 {
 	global T_Suspended
 	local t := A_TickCount
-	F_SuspendTipsAndHotkeys(), Types("api. cat", "api. cat"), F_SuspendTipsAndHotkeys(), Types("api. cat", "Application Programming Interface. Cat")
+	F_SuspendTipsAndHotkeys(), Expect(o_Client.IsPaused, 1), Types("api. cat", "api. cat"), F_SuspendTipsAndHotkeys(), Expect(o_Client.IsPaused, 0), Expect(v_InputH.InProgress, 0), Types("api. cat", "Application Programming Interface. Cat")
 	T_Suspended := true, Types("api. ", "api. "), T_Suspended := false
 }
 Step("F10 and the search window", Suspending)

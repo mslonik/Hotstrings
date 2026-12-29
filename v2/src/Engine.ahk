@@ -506,7 +506,7 @@ F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 	if (ini_TTCn = 4)
 		V1_WinActivate("ahk_id" PreviousWindowID)
 	V1_Gui(GuiName . ": Destroy")
-	v_InputH.VisibleText 	:= true
+	F_BlockText(false)
 	F_BeginOutput()
 	Switch SendFun, false
 	{
@@ -600,11 +600,6 @@ F_OneCharPressed(ih, Char)
 		; . "f_EC:" . f_EndCharDetected . A_Space 
 		; . "Char:" . Char . "|" 
 		; . "`n"
-	if (ini_UseManager) and (o_Manager.IsCollecting)	;pressed at the moment when a hotstring was recognized
-	{
-		o_Manager.Visible .= Char
-		return
-	}
 	if (WinActive("ahk_id" TT_C4Hwnd)) or (WinExist("ahk_id" HMenuCLIHwnd)) or (WinExist("ahk_id" HMenuAHKHwnd))	;to quickly exit default / higher priority part of script processing next pressed character. just after that part the hotkeys are processed.
 		return
 
@@ -614,10 +609,14 @@ F_OneCharPressed(ih, Char)
  	v_InputString .= Char
 	if (v_Qinput)
 		v_Qinput .= Char
-	if (ini_UseManager) and (F_RecognizeHotstring(Char))
+	if (ini_UseManager)
 	{
-		Critical("Off")
-		return
+		if (F_RecognizeHotstring(Char))
+		{
+			Critical("Off")
+			return
+		}
+		o_Client.Answer()	;InputHookManager does not have to wait for tips
 	}
 
 	if (StrLen(v_InputString) > 1)
@@ -675,9 +674,10 @@ F_InitiateInputHook()	;why InputHook: to process triggerstring tips.
 ,	v_InputH.OnKeyUp 		:= F_BackspaceProcessing	;this function is run whenever Backspace key or LShift or RShift is up 
 ,	v_InputH.OnEnd			:= F_InputHookOnEnd
 	v_InputH.KeyOpt("{Backspace}{LShift}{RShift}", "N")				;Backspace is not Char ;N: Notify. Causes the OnKeyDown and OnKeyUp callbacks to be called each time the key is pressed.
-	if (ini_UseManager)
-		v_InputH.KeyOpt("{All}", "N")	;see F_OnKeyDown
-	v_InputH.Start()
+	if (!ini_UseManager)	;otherwise keys are read by InputHookManager, see F_ConnectManager
+	{
+		v_InputH.Start()
+	}
 	; OutputDebug, % A_ThisFunc . A_Space . "ini_MinSendLevel:" . ini_MinSendLevel . "|" . A_Space . v_InputH.MinSendLevel . "`n"
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -688,35 +688,31 @@ F_OnKeyDown(ih, VK, SC)	;On Key Down
 	local 	WhatWasDown := GetKeyName(Format("vk{:x}sc{:x}", VK, SC))
 		,	KeyIsDownPhysically := 0
 	
-	if (ini_UseManager)
-	{
-		o_Manager.KeyDown(VK)
-		F_ManagerKeyDown(WhatWasDown)
-		if (WhatWasDown != "Backspace") and (WhatWasDown != "LShift") and (WhatWasDown != "RShift")
-		{
-			Critical("Off")
-			return
-		}
-	}
 	Sleep(1)	;sequence of events: function F_OnKeyDown is run automatically (like interruption), next we need to read-out physical state of key, so some time is necessary (sleep) to set keyboard state before it can be read. Interestingly 1 ms seems to be enough. It looks like any sleep (delay) is required.
 	KeyIsDownPhysically := GetKeyState(WhatWasDown, "P")	;it is necessary to recognize if key was pressed physically or logically as 3x scripts run on the same time and ShiftFunctions sends out many Shift key presses.
 	; OutputDebug, % A_ThisFunc . A_Space . "B" . "`n"
 	; OutputDebug, % A_ThisFunc . A_Space . "WhatWasDown:" . WhatWasDown . A_Space . "KeyIsDownPhysically:" . KeyIsDownPhysically . A_Space .  "B" . "`n"
 	if (KeyIsDownPhysically)
-		Switch WhatWasDown, false
-		{
-			Case "LShift":
-				f_LShiftDown := true
-				F_CheckIf100ms()
-			Case "RShift":
-				f_RShiftDown := true
-				F_CheckIf100ms()
-			Default:
-				f_LShiftDown := false
-			,	f_RShiftDown := false	
-		}
+		F_PhysicalKeyDown(WhatWasDown)
 	; OutputDebug, % A_ThisFunc . A_Space . "E" . "`n"
 	Critical("Off")
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_PhysicalKeyDown(WhatWasDown)	;Backspace or Shift; both Shifts pressed at once reset recognition
+{
+	global		;assume-global mode of operation
+	Switch WhatWasDown, false
+	{
+		Case "LShift":
+			f_LShiftDown := true
+			F_CheckIf100ms()
+		Case "RShift":
+			f_RShiftDown := true
+			F_CheckIf100ms()
+		Default:
+			f_LShiftDown := false
+		,	f_RShiftDown := false	
+	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_100msTimeout()
@@ -838,7 +834,7 @@ F_BackFeed(MyInput)
 		SendInput("{BackSpace" . A_Space . StrLen(v_Qinput) . "}")
 	else
 		SendInput("{BackSpace" . A_Space . StrLen(v_InputString) . "}")
-	Hotstring("Reset")
+	F_ResetRecognition()
 	MyInput 		:= F_ConvertEscapeSequences(MyInput)
 ,	MyInput 		:= F_ConvertEscapeSequences2(MyInput)
 ,	v_InputString 	:= ""
@@ -877,17 +873,19 @@ F_Undo()	;turning off of * option requires special conditions.
 	; OutputDebug, % "v_UndoTriggerstring:" . v_UndoTriggerstring . "|" . A_Space . "v_UndoHotstring:" . v_UndoHotstring . "|" . "`n"
 	if (v_UndoTriggerstring)
 	{	
+		if (ini_UseManager)
+			o_Client.Begin()
 		if (!(InStr(v_Options, "*", A_StringCaseSense)) and !(InStr(v_Options, "O", A_StringCaseSense)))
-			Send("{BackSpace}")
+			F_Send("{BackSpace}")
 		if (v_UndoHotstring)
 		{
 			HowManySpecials := F_CountSpecialChar("{left}", &v_UndoHotstring)	;counts special characters and filters them out of v_UndoHotstring
 			if (HowManySpecials)
-				Send("{right" . A_Space . HowManySpecials . "}")
+				F_Send("{right" . A_Space . HowManySpecials . "}")
 
 			HowManySpecials := F_CountSpecialChar("{right}", &v_UndoHotstring)	;counts special characters and filters them out of v_UndoHotstring
 			if (HowManySpecials)
-				Send("{left" . A_Space . HowManySpecials . "}")
+				F_Send("{left" . A_Space . HowManySpecials . "}")
 
 			HowManyBackSpaces += F_CountSpecialChar("{enter}", 	&v_UndoHotstring)	;counts special characters and filters them out of v_UndoHotstring
 			 			   +  F_CountSpecialChar("{tab}", 		&v_UndoHotstring)	;counts special characters and filters them out of v_UndoHotstring
@@ -906,6 +904,8 @@ F_Undo()	;turning off of * option requires special conditions.
 			or (F_CountSpecialChar("{PgUp}", 	&v_UndoHotstring))
 			or (F_CountSpecialChar("{PgDown}", &v_UndoHotstring))
 			{
+				if (ini_UseManager)
+					o_Client.End()
 				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Your hotstring definition contain one of the following characters:"] . "`n`n" . TransA["{Up} or {Down} or {Home} or {End} or {PgUp} or {PgDown}"] . "`n`n" . TransA["Last hotstring undo function is currently unsuported for those characters, sorry."])
 				return
 			}
@@ -952,21 +952,21 @@ F_Undo()	;turning off of * option requires special conditions.
 			,	v_UndoHotstring 	:= RegExReplace(v_UndoHotstring, "{U+.*}", " ")
 			}
 			HowManyBackSpaces 	+= StrLenUnicode(v_UndoHotstring)
-			Send("{BackSpace " . HowManyBackSpaces . "}")
+			F_Send("{BackSpace " . HowManyBackSpaces . "}")
 			Loop Parse, v_UndoTriggerstring
 				Switch A_LoopField, false
 				{
-					Case "^", "+", "!", "#", "{", "}":	Send("{Raw}" A_LoopField)
+					Case "^", "+", "!", "#", "{", "}":	F_Send("{Raw}" A_LoopField)
 					Case "l":						if isLower(A_LoopField)	; This is dirty trick to block Win + l behavior. Nothing else worked. `Switch` is not case sensitive, but if I turn on / off case sentitiveness temporarily it didn't work either. Hotkeys using the "reg" method are incapable of distinguishing physical and artificial input, so are not affected by SendLevel. However, hotkeys above level 0 always use the keyboard or mouse hook.
-													Send("{U+006C}")	; small latin letter 'l'
+													F_Send("{U+006C}")	; small latin letter 'l'
 												else if isUpper(A_LoopField)
-													Send("{U+004C}") ; capital latin letter 'L'
-					Default:						Send(A_LoopField)
+													F_Send("{U+004C}") ; capital latin letter 'L'
+					Default:						F_Send(A_LoopField)
 				}
 		}
 		v_UndoTriggerstring := ""
 		if (ini_UseManager)
-			o_Sequences.Reset()
+			o_Sequences.Reset(), o_Client.End()
 		F_UndoSignalling()
 	}
 }
@@ -1156,7 +1156,7 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 		,	OutputVarPID := 0
 		,	pToken := "", pBitmap := ""
 
-	v_InputH.VisibleText 	:= false
+	F_BlockText(true, true)
 ,	v_UndoHotstring		:= PHotstring	;important for F_Undo	
 ,	v_Options 			:= F_DetermineOptions(Triggerstring := SubStr(ThisHotkey, (InStr(ThisHotkey, ":", true, 2, 1) + 1)<1 ? (InStr(ThisHotkey, ":", true, 2, 1) + 1)-1 : (InStr(ThisHotkey, ":", true, 2, 1) + 1)))
 ,	v_EndChar 			:= F_DetermineEndChar(ThisHotkey, v_Options, EndChar)
@@ -1219,9 +1219,9 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 			if (WhatWasPressed = "Escape")
 			{
 				V1_Gui("HMenuP: Destroy")
-				Send("{Raw}" v_InputString)	;SendRaw in order to correctly produce escape sequences from v_InputString ({}^!+#)
+				F_Send("{Raw}" v_InputString)	;SendRaw in order to correctly produce escape sequences from v_InputString ({}^!+#)
 				v_InputString 			:= ""
-			,	v_InputH.VisibleText 	:= true
+			,	F_BlockText(false, true)
 				break
 			}
 
@@ -1237,7 +1237,7 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 				; Gdip_DisposeImage(pBitmap)
 				; Gdip_Shutdown(pToken)
 				; Gui, HMenuP: Destroy
-				v_InputH.VisibleText 	:= true
+				F_BlockText(false, true)
 				break
 			}	
 
@@ -1249,7 +1249,7 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 				; Gdip_Shutdown(pToken)
 				; Gui, HMenuP: Destroy
 				; Gui, HMenuP: Destroy
-				v_InputH.VisibleText 	:= true
+				F_BlockText(false, true)
 				break
 			}	
 
@@ -1257,7 +1257,7 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 			{
 				A_Clipboard := PHotstring
 				V1_Gui("HMenuP: Destroy")
-				v_InputH.VisibleText 	:= true
+				F_BlockText(false, true)
 				break
 			}	
 		}
@@ -1616,7 +1616,7 @@ F_HMenu_Mouse(SendFun, *) ; Handling of mouse events for F_HMenu_Output;The subr
 	,	OutputVarTemp 			:= F_ReplaceAHKconstants(OutputVarTemp)
 	,	OutputVarTemp 			:= F_FollowCaseConformity(OutputVarTemp, v_InputString, v_Options)
 	,	OutputVarTemp 			:= F_ConvertEscapeSequences(OutputVarTemp)
-	,	v_InputH.VisibleText 	:= true
+	,	F_BlockText(false)
 		F_BeginOutput()
 		Switch SendFun, false
 		{
@@ -1671,7 +1671,7 @@ F_HMenu_Output(ReplacementString, Oflag, SendFun, *)
 		,	WindowRef		:= ""
 	
 	; OutputDebug, % A_ThisFunc . A_Space . "v_InputString:" . v_InputString . "|" . "`n"
-	v_InputH.VisibleText 	:= false
+	F_BlockText(true)
 ,	v_UndoHotstring		:= ReplacementString	;important for F_Undo	
 ,	v_Options 			:= F_DetermineOptions(Triggerstring := SubStr(ThisHotkey, (InStr(ThisHotkey, ":", true, 2, 1) + 1)<1 ? (InStr(ThisHotkey, ":", true, 2, 1) + 1)-1 : (InStr(ThisHotkey, ":", true, 2, 1) + 1)))
 ,	v_EndChar 			:= F_DetermineEndChar(ThisHotkey, v_Options, EndChar)
@@ -1753,9 +1753,15 @@ F_DetermineOptions(Triggerstring)	;
 	return a_Options[key]
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_FindShiftFunctions()	;.exe or .ahk, "" if it is not running. It is checked not more often than every 5 s, because it is needed for each hotstring
+F_FindShiftFunctions()	;.exe or .ahk, "" if it is not running. It is needed for each hotstring, so all windows are searched only if its window is not known, and not more often than every 5 s
 {
 	static	Time := -10000, Script := "", Name := ""
+	if (IsObject(Script)) and (Name = c_ShiftFunctions)
+	{
+		if (DllCall("IsWindow", "Ptr", Script.Hwnd))
+			return Script
+		Time := -10000	;it was closed or restarted
+	}
 	if (A_TickCount - Time > 5000) or (Name != c_ShiftFunctions)
 		Script := F_FindScript(c_ShiftFunctions), Time := A_TickCount, Name := c_ShiftFunctions
 	return Script
@@ -1805,7 +1811,7 @@ F_RWinEndChar()
 
 	if (f_EndChar)
 	{
-		Send("{BS}")
+		F_Send("{BS}")
 		f_EndChar := false
 	,	v_Options := "*"	;Backspacing after RWin works the same as if immediate option "*" was applied. The F_Undo function then do not send extra Backspace.
 	}	
@@ -1835,49 +1841,49 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			{
 				if (EndChar)
 				{
-					SendInput(OutputString)
-					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+					F_Send(OutputString)
+					F_Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				}
 				else	;immediate definitions (*) option:
 				{
 					if (!F_SendWithLastLetter(OutputString, 0))
-						SendInput(OutputString)
+						F_Send(OutputString)
 				}
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 				; OutputDebug, % "Finished SendInput" . "`n"
 			}
 			else
-				SendInput(OutputString)
+				F_Send(OutputString)
 		Case "SE":	;SendEvent
 			if (Oflag = false)
 			{
-				SendEvent(OutputString)
+				F_Send(OutputString, "Event")
 				if (EndChar)
-					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+					F_Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}
 			else
-				SendEvent(OutputString)
+				F_Send(OutputString, "Event")
 		Case "SP":	;SendPlay does not trigger hotkeys or hotstrings
 			if (Oflag = false)
 			{
-				SendPlay(OutputString . EndChar)	;It seems that for SendPlay EndChars do not require escaping
+				F_Send(OutputString . EndChar, "Play")	;It seems that for SendPlay EndChars do not require escaping
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}
 			else
-				SendPlay(OutputString)
+				F_Send(OutputString, "Play")
 		Case "SR":	;SendRaw
 			if (Oflag = false)
 			{
-				Send("{Raw}" OutputString . EndChar)
+				F_Send("{Raw}" OutputString . EndChar)
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}	
 			else
-				Send("{Raw}" OutputString)
+				F_Send("{Raw}" OutputString)
 		Case "CL":
 			; OutputDebug, % "OutputString:" . OutputString . "|" . A_Space . "Oflag:" . Oflag . "|" . A_Space . "v_EndChar:" . v_EndChar . "|" . "`n"
 			F_ClipboardPaste(OutputString, Oflag, v_EndChar)
@@ -1887,25 +1893,25 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			; OutputDebug, % "First part:" . FirstPart . A_Space . "Second part:" . SecondPart . "|" . "`n"
 			if (Oflag = false)
 			{
-				SendInput(FirstPart)
+				F_Send(FirstPart)
 				if (EndChar)
-					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+					F_Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 			}
 			else
-				SendInput(FirstPart)
+				F_Send(FirstPart)
 			Hotstring("Reset")
 			SendLevel(F_OutputLevel())
 			if (Oflag = false)
 			{
 				if (EndChar != "") or (!F_SendWithLastLetter(SecondPart, F_OutputLevel()))
-					SendInput(SecondPart)
+					F_Send(SecondPart)
 				if (EndChar)
-					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+					F_Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}
 			else
-				SendInput(SecondPart)
+				F_Send(SecondPart)
 			SendLevel(0)
 		Case "S2":
 			; OutputDebug, % "ini_SendLevel:" . A_Space . ini_SendLevel . "`n"
@@ -1914,16 +1920,15 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 				Switch OutputString, false
 				{
 					Case "{NumLock}":
-						Send("{NumLock}")
+						F_Send("{NumLock}")
      					SendLevel(0)
 						return
 					Case "{ScrollLock}":
-						Send("{ScrollLock}")
+						F_Send("{ScrollLock}")
 						SendLevel(0)
 						return
 					Case "{CapsLock}":
-						SetStoreCapsLockMode(false)	;it doesn't work on all keyboards!
-						Send("{CapsLock}")
+						F_Send("{CapsLock}", "CapsLock")	;it doesn't work on all keyboards!
 						SendLevel(0)
 						return
 				}
@@ -1931,14 +1936,14 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			if (Oflag = false)
 			{
 				if (EndChar != "") or (!F_SendWithLastLetter(OutputString, F_OutputLevel()))	;e.g. automatic capital letter: Shift after ". s" has to give a capital diacritic
-					SendInput(OutputString)
+					F_Send(OutputString)
 				if (EndChar)
-					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+					F_Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}
 			else
-				SendInput(OutputString)
+				F_Send(OutputString)
 			SendLevel(0)
 	}
 }
@@ -2117,7 +2122,7 @@ F_ClipboardPaste(string, Oflag, v_EndChar)
 	{
 		A_Clipboard := string . EndChar
 		V1_ClipWait()
-		Send("^v")
+		F_Send("^v")
 		Sleep(ini_CPDelay) ; this sleep is required surprisingly
 		if (ini_RWin_EndChar)
 			F_RWinEndChar()
@@ -2126,7 +2131,7 @@ F_ClipboardPaste(string, Oflag, v_EndChar)
 	{
 		A_Clipboard := string
 		V1_ClipWait()
-		Send("^v")
+		F_Send("^v")
 		Sleep(ini_CPDelay) ; this sleep is required surprisingly
 	}	
 	A_Clipboard := ClipboardBackup	
@@ -2184,26 +2189,26 @@ HK1_Esc() {
 		global
 		V1_Gui("HMenuAHK: Destroy")
 		V1_Gui("HMenuCLI: Destroy")
-		Send("{Raw}" v_InputString)	;SendRaw in order to correctly produce escape sequences from v_InputString ({}^!+#)
+		F_Send("{Raw}" v_InputString)	;SendRaw in order to correctly produce escape sequences from v_InputString ({}^!+#)
 		F_MenuCancelled(v_InputString)
 		v_InputString 			:= ""
-	,	v_InputH.VisibleText 	:= true
+	,	F_BlockText(false)
 	return
 }
 ;##############################################
-HK15__7() {
+HK15__7(Key := A_ThisHotkey) {	;Key: also from InputHookManager
 		global
 		Critical("On")
 		; OutputDebug, % "A_ThisHotkey:" . A_ThisHotKey . "`n"
 		SetTimer(TurnOff_Ttt,0)
 		if (WinExist("ahk_id" HMenuAHKHwnd))
-			F_HMenu_Keyboard("MSI")
+			F_HMenu_Keyboard("MSI", Key)
 		if (WinExist("ahk_id" HMenuCLIHwnd))
-			F_HMenu_Keyboard("MCL")
+			F_HMenu_Keyboard("MCL", Key)
 	return
 }
 ;##############################################
-HK16_Enter() {
+HK16_Enter(Key := A_ThisHotkey) {
 		global
 		if (WinExist(SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"]))	;if msgbox explaining shortcuts for this menu is open, close it upon enter
 		{
@@ -2216,9 +2221,9 @@ HK16_Enter() {
 			; OutputDebug, % "A_ThisHotkey:" . A_ThisHotKey . "`n"
 			SetTimer(TurnOff_Ttt,0)
 			if (WinExist("ahk_id" HMenuAHKHwnd))
-				F_HMenu_Keyboard("MSI")
+				F_HMenu_Keyboard("MSI", Key)
 			if (WinExist("ahk_id" HMenuCLIHwnd))
-				F_HMenu_Keyboard("MCL")
+				F_HMenu_Keyboard("MCL", Key)
 			return
 		}	
 }
@@ -2555,7 +2560,7 @@ F_CheckShiftFunctions()	;see the note in lib\Processes.ahk
 	local	Script := F_FindScript(c_ShiftFunctions)
 		,	Title := SubStr(A_ScriptName, 1, -4) . ":" . A_Space
 
-	if (!Script) or (!F_StartedBeforeMe(Script))
+	if (!Script) or (ini_UseManager ? Script.Started >= o_Client.HookTime : !F_StartedBeforeMe(Script))	;the keyboard hook belongs to InputHookManager
 		return true
 	if (!V1_IniRead(ini_HADConfig, "Configuration", "RestartShiftFunctions", 0))
 	{

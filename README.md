@@ -477,6 +477,8 @@ For example: `*Z‖btw/‖SI‖En‖by the way‖`. Positions of a menu are sepa
 
 Menu *Configuration* → *Sequences* → *Use InputHookManager* switches on a new way of recognition of triggerstrings. Libraries can be divided into three sequences, which work one after another: *Hotstrings1*, *Hotstrings2*, *Hotstrings3*. For example the first one replaces abbreviations and the second one writes the first letter of a sentence as a capital: `api. cat` → *Application Programming Interface. Cat*.
 
+The keyboard is then read by a small helper program, [InputHookManager](https://github.com/mslonik/InputHookManager). It is a part of *Hotstrings*: it starts and closes together with it. It has no icon, because there is nothing to set in it. You can see it in the *Task Manager* as one more *AutoHotkey*.
+
 If you also use [ShiftFunctions](https://github.com/mslonik/ShiftFunctions), version 2.1.1 or later is required.
 
 You can switch it off at any time in the same place. How it works and how to test it: [design](docs/InputHookManager.md).
@@ -744,7 +746,7 @@ The same from command line, in the folder *v2*:
 | *v2/lib/GuiV1.ahk*, *CmdV1.ahk* | Commands of AutoHotkey 1.1 which work in a different way in version 2. |
 | *v2/lib/Sequences.ahk* | Own recognition of triggerstrings in sequences. |
 | *v2/src/Manager.ahk* | Connection with *InputHookManager*, menu *Sequences*. |
-| *v2/InputHookManager/InputHookManager.ahk* | Helper which reads the keyboard, see the [design](docs/InputHookManager.md). |
+| *v2/InputHookManager/* | Copy of [InputHookManager](https://github.com/mslonik/InputHookManager): *InputHookManager.ahk* is the helper program which reads the keyboard, *InputHookClient.ahk* connects *Hotstrings* with it. |
 
 What is done and what is planned: [action plan](docs/ActionPlan.md). Exit codes of the application: [ExitCodes.md](ExitCodes.md).
 

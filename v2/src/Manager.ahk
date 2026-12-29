@@ -1,4 +1,5 @@
 ; Connection of Hotstrings with InputHookManager; sequences Hotstrings1 -> Hotstrings2 -> Hotstrings3 and their menu. Design: docs\InputHookManager.md
+; InputHookManager is a separate program: it reads the keyboard, holds keys back and writes. This application only decides what has to be written.
 ; If ini_UseManager = false, triggerstrings are recognized by AutoHotkey as before, and nothing from this file is used except of the menu.
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_LoadSequences()
@@ -8,14 +9,121 @@ F_LoadSequences()
 
 	ini_UseManager := V1_IniRead(ini_HADConfig, "Sequences", "UseInputHookManager", "0") = "1"
 ,	o_Sequences := T_Sequences(3), o_Sequences.Writer := F_WriteHotstring, a_SequenceTips := []
-,	o_Manager := T_InputHookManager(F_ForgetText), o_Manager.MinSendLevel := ini_MinSendLevel
 	for i in [1, 2, 3]
 		o_Sequences.List[i].Name := V1_IniRead(ini_HADConfig, "Sequences", "Name" . i, "Hotstrings" . i)
 	,	o_Sequences.List[i].On := V1_IniRead(ini_HADConfig, "Sequences", "Active" . i, "1") = "1"
 	,	a_SequenceTips.Push(V1_IniRead(ini_HADConfig, "Sequences", "Tips" . i, i = 1 ? "1" : "0") = "1")
 	F_ReadSequencesOfLibraries()
 	if (ini_UseManager)
-		o_Manager.WatchMouse()
+	{
+		o_Client := T_InputHookClient("Hotstrings", 2, {Char: F_OnManagerChar, KeyDown: F_OnManagerKeyDown, KeyUp: (Vk, Sc) => F_BackspaceProcessing("", Vk, Sc), Forget: F_ForgetText, Lost: F_OnManagerLost, HookChanged: F_OnManagerHook, Problem: F_OnManagerProblem}, ini_MinSendLevel)
+		o_Client.Prepare(), OnExit((*) => (o_Client.Close(), 0))
+	}
+}
+
+F_ConnectManager()	;when all definitions are loaded
+{
+	global	ini_UseManager, o_Client
+	if (ini_UseManager)
+		o_Client.Connect()
+}
+; - - - - - - - - - - - - - - events from InputHookManager - - - - - - - - - - - - - -
+F_OnManagerChar(Char, IsMenu)
+{
+	global	v_InputH
+	if (IsMenu)
+		F_MenuChar(Char)
+	else
+		F_OneCharPressed(v_InputH, Char)
+}
+
+F_MenuChar(Char)	;the manager blocks characters when a menu is displayed; the same keys as the hotkeys of the menu
+{
+	Switch Char, false
+	{
+		Case "1", "2", "3", "4", "5", "6", "7":	HK15__7(Char)
+		Case "`t":	HK15__7(GetKeyState("Shift") ? "+Tab" : "Tab")
+		Case "`n", "`r":	HK16_Enter("Enter")
+		Case Chr(27):	HK1_Esc()
+		Case "?":	SetTimer(HK18_, -1)	;its window would stop the next events
+	}
+}
+
+F_OnManagerKeyDown(Vk, Sc, IsPhysical)
+{
+	global	o_Sequences
+	Critical("On")
+	if (Vk = 0x08) and (!o_Sequences.IsWaiting())
+		o_Sequences.Backspace()
+	if (Vk = 0x08 or Vk = 0xA0 or Vk = 0xA1)
+	{
+		if (IsPhysical)
+			F_PhysicalKeyDown(GetKeyName(Format("vk{:x}sc{:x}", Vk, Sc)))
+	}
+	else	;arrows, Home, End, PgUp, PgDn, Insert, Delete, Esc
+		F_ForgetText()
+	Critical("Off")
+}
+
+F_OnManagerLost()	;the manager was closed, it will be started again
+{
+	global	o_Sequences, v_InputString, v_Qinput
+	if (!o_Sequences.IsWaiting())
+		o_Sequences.Reset(), v_InputString := "", v_Qinput := ""
+}
+
+F_OnManagerHook()	;ShiftFunctions has to be started after the manager
+{
+	global	f_IsLoaded
+	if (f_IsLoaded)
+		SetTimer(F_CheckShiftFunctions, -300)
+}
+
+F_OnManagerProblem(Text) => SetTimer(() => V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . "InputHookManager", Text . "`n`n" . F_Text("You can switch it off: menu Configuration, Sequences, Use InputHookManager.")), -10)
+; - - - - - - - - - - - - - - keyboard: own InputHook or the manager - - - - - - - - - - - - - -
+F_StartInput()
+{
+	global	ini_UseManager, o_Client, v_InputH
+	if (ini_UseManager)
+		o_Client.IsPaused := false
+	else
+	{
+		v_InputH.Start()
+	}
+}
+
+F_StopInput()	;F10
+{
+	global	ini_UseManager, o_Client, v_InputH
+	if (ini_UseManager)
+		o_Client.IsPaused := true
+	else
+		v_InputH.Stop()
+}
+
+F_BlockText(IsBlocked, IsPicture := false)	;a menu is displayed: characters choose its position. The menu of pictures reads its keys on its own
+{
+	global	ini_UseManager, o_Client, o_Sequences, v_InputH
+	if (!ini_UseManager)
+		v_InputH.VisibleText := !IsBlocked
+	else if (IsPicture)
+		o_Client.IsPaused := IsBlocked
+	else if (IsBlocked)
+		o_Client.Menu(() => o_Sequences.IsWaiting())
+}
+
+F_Send(Text, Mode := "Input")	;everything what a hotstring writes
+{
+	global	ini_UseManager, o_Client
+	if (ini_UseManager) and (o_Client.Write(Text, Mode, A_SendLevel) = 1)
+		return
+	Switch Mode, false	;without the manager, or if it was just closed
+	{
+		Case "Event":		SendEvent(Text)
+		Case "Play":		SendPlay(Text)
+		Case "CapsLock":	SetStoreCapsLockMode(false), Send(Text)
+		Default:			SendInput(Text)
+	}
 }
 
 F_ReadSequencesOfLibraries()
@@ -51,10 +159,9 @@ F_RecognizeHotstring(Char)	;the character is already on the screen; returns true
 	global	;assume-global mode of operation
 	if (f_HotstringsSuspended) or (A_IsSuspended)	;F10, search window
 		return false
-	o_Manager.CheckWindow()
 	if (!o_Sequences.Type(Char))
 		return false
-	F_WriteHeldKeys()
+	F_EndWriting()
 	return true
 }
 
@@ -64,29 +171,31 @@ F_WriteHotstring(M, Back, EndChar, Tail)	;the same functions as called by AutoHo
 	local	Def := M.Def, Oflag := Def.Opt.OmitEnd ? true : false, IsRWin := f_EndChar and ini_RWin_EndChar, Out := ""
 
 	Critical("On")
-	o_Manager.Hold()	;what is typed from now on is written after the hotstring
+	Switch o_Client.Begin(Back)	;the triggerstring is erased; what is typed from now on is written after the hotstring
+	{
+		Case 0:	;the manager is not running
+			if (Back)
+				SendInput("{BackSpace " . Back . "}")
+		Case 2:	return {Back: 0, Text: "", Known: false}	;too late, the next characters are already on the screen
+	}
 	v_OwnHotkey := ":" . StrReplace(Def.Options, "C2") . ":" . Def.Trigger, v_OwnEndChar := M.EndChar, v_InputString := M.Typed . M.EndChar, v_Written := ""
 	F_DestroyTriggerstringTips(ini_TTCn)
-	Back += T_Sequence.CharCount(o_Manager.CollectVisible())
-	o_Manager.WaitForKey()
-	if (Back)
-		SendInput("{BackSpace " . Back . "}")
 	Switch Def.Fun, false
 	{
 		Case "MSI", "MCL":
 			F_HMenu_Output(Def.Hotstring, Oflag, Def.Fun, v_OwnHotkey)
 			return {Pending: true}
 		Case "P":
-			F_PictureShow(Def.Hotstring, Oflag, Def.Fun, v_OwnHotkey)
+			SetTimer(F_PictureShow.Bind(Def.Hotstring, Oflag, Def.Fun, v_OwnHotkey), -1)	;it waits for the user, and the manager must not wait
 			return {Back: 0, Text: "", Known: false}
 		Case "R":
-			F_RunApplication(Def.Hotstring, Oflag, Def.Fun, v_OwnHotkey)
+			SetTimer(F_RunApplication.Bind(Def.Hotstring, Oflag, Def.Fun, v_OwnHotkey), -1)
 			return {Back: 0, Text: "", Known: false}
 		Default:
 			F_SimpleOutput(Def.Hotstring, Oflag, Def.Fun, v_OwnHotkey)
 	}
 	if (Tail != "")
-		Send("{Raw}" . Tail)
+		F_Send("{Raw}" . Tail)
 	Out := T_Sequence.Render(v_Written, Def.Fun)
 	if (IsRWin)	;EndChar was erased by F_RWinEndChar
 		Out.Known := false
@@ -104,33 +213,11 @@ F_TellShiftFunctions(Text, Typed := "")	;Text: written by a hotstring. Its last 
 		DllCall("PostMessage", "Ptr", Script.Hwnd, "UInt", Message, "Ptr", Ord(SubStr(Text, -1)), "Ptr", Typed = "" ? 0 : Ord(SubStr(Typed, -1)))
 }
 
-F_WriteHeldKeys()	;keys pressed during the replacement
+F_EndWriting()	;keys pressed during the replacement come now, one after another
 {
-	global	;assume-global mode of operation
-	static	IsRunning := false
-	local	Text := "", IsLast := false
-
-	if (IsRunning)	;a key which was held back triggered the next hotstring
-		return
-	IsRunning := true
-	loop
-	{
-		Text := o_Manager.Drain()
-		if (Text = "")
-			Text := o_Manager.Release(), IsLast := true
-		Loop Parse, Text
-		{
-			if (o_Sequences.IsWaiting())	;menu is displayed: keys 1 to 7 choose its position
-			{
-				if (InStr("1234567", A_LoopField))
-					F_HMenu_Keyboard(o_Sequences.Waiting.Fun, A_LoopField)
-				Continue
-			}
-			Send("{Raw}" . A_LoopField)
-			F_OneCharPressed(v_InputH, A_LoopField)
-		}
-	} until (IsLast)
-	IsRunning := false
+	global	ini_UseManager, o_Sequences, o_Client
+	if (ini_UseManager) and (!o_Sequences.IsWaiting())
+		o_Client.End()
 }
 
 F_MenuWritten(Text, SendFun)	;position of the menu was chosen and written
@@ -138,28 +225,31 @@ F_MenuWritten(Text, SendFun)	;position of the menu was chosen and written
 	global	;assume-global mode of operation
 	local	Out := ""
 	if (!ini_UseManager) or (!o_Sequences.IsWaiting())
+	{
+		F_EndWriting()
 		return
+	}
 	if (o_Sequences.Waiting.Tail != "")
-		Send("{Raw}" . o_Sequences.Waiting.Tail)
+		F_Send("{Raw}" . o_Sequences.Waiting.Tail)
 	Out := T_Sequence.Render(Text, SendFun)
 	if (Out.Known and o_Sequences.Waiting.EndChar = "" and o_Sequences.Waiting.Tail = "")
 		F_TellShiftFunctions(Out.Text)
 	o_Sequences.MenuWritten(Out.Text, Out.Known)
-	F_WriteHeldKeys()
+	F_EndWriting()
 }
 
 F_MenuCancelled(Text)
 {
 	global	ini_UseManager, o_Sequences
 	if (ini_UseManager)
-		o_Sequences.MenuCancelled(Text)
+		o_Sequences.MenuCancelled(Text), F_EndWriting()
 }
 
 F_BeginOutput()	;what is sent by the application must not be read again
 {
-	global	ini_UseManager, o_Manager, v_InputH
+	global	ini_UseManager, o_Client, v_InputH
 	if (ini_UseManager)
-		o_Manager.Hold()	;texts are sent with SendLevel 0, so InputHook ignores them
+		o_Client.Begin()	;until F_EndWriting
 	else
 		v_InputH.Stop()
 }
@@ -192,18 +282,6 @@ F_ResetRecognition()
 	Hotstring("Reset")
 	if (ini_UseManager)
 		o_Sequences.Reset()
-}
-
-F_ManagerKeyDown(Key)	;keys which are not characters
-{
-	global	ini_UseManager, o_Sequences
-	if (!ini_UseManager) or (o_Sequences.IsWaiting())
-		return
-	Switch Key, false
-	{
-		Case "Backspace":	o_Sequences.Backspace()
-		Case "Left", "Right", "Up", "Down", "Home", "End", "PgUp", "PgDn", "Delete", "Insert", "Escape":	F_ForgetText()
-	}
 }
 
 F_RebuildSequences()	;after a library was assigned to another sequence

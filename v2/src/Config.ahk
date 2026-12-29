@@ -1532,6 +1532,7 @@ will be used.											= will be used.
 Would you like now to add BOM to this file?				= Would you like to add the BOM to this file now?
 Would you like to download it?							= Would you like to download it?
 yellow												= yellow
+You can switch it off: menu Configuration, Sequences, Use InputHookManager.	= You can switch it off: menu Configuration, Sequences, Use InputHookManager.
 yes														= Yes
 You can download free libraries later: menu Libraries → Download public libraries.	= You can download free libraries later: menu Libraries → Download public libraries.
 You have pressed Esc, which cancels editing of the header, but the edit field is not empty. Would you like to save it?	= You have pressed Esc, which cancels editing of the header, but the edit field is not empty. Would you like to save it?
@@ -1793,8 +1794,7 @@ F_CheckDuplicates()	;Checks if second instance of script or executable isn't run
 		,	ScriptNoExt	:= SubStr(A_ScriptName, 1, -4)
 		,	PID			:= DllCall("GetCurrentProcessId")
 
-	V1_Process("Exist", ScriptNoExt . ".exe")
-	if (V1_ErrorLevel != 0) and (V1_ErrorLevel != PID)	;name of the process is returned in V1_ErrorLevel variable if it is different than 0
+	if (F_IsAnotherExe(ScriptNoExt . ".exe"))
 		IfExistSF_exe := true
 	V1_Process("Exist", ScriptNoExt . ".ahk")
 	if (V1_ErrorLevel != 0) and (V1_ErrorLevel != PID)	;name of the process is returned in V1_ErrorLevel variable if it is different than 0

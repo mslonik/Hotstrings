@@ -626,12 +626,12 @@ Layout(Width, Height)	;as described in README.md
 }
 Resizing()
 {
-	local Low, Wide, High
+	local Low, Wide, High, Small := Min(580, LeftColumnH + 10)	;height of the left column depends on fonts and scaling of the display
 	if (!ini_Sandbox)
 		F_ToggleSandbox()
-	Low := Layout(900, 580), Wide := Layout(1300, 580), High := Layout(900, LeftColumnH + 250)
+	Low := Layout(900, Small), Wide := Layout(1300, Small), High := Layout(900, LeftColumnH + 250)
 	Expect(Low.IsLeft, 0), Expect(High.IsLeft, 1), Expect(Wide.Table.W - Low.Table.W, 400), Expect(Wide.Sandbox.W, Wide.Table.W), Expect(High.Table.H > Low.Table.H, 1), Expect(High.Sandbox.H, Low.Sandbox.H)
-	F_ToggleSandbox(), Low := Layout(900, 580), Expect(V1_GuiControlGet("Visible", IdEdit10), 0), Expect(Low.Label, 1), Expect(Low.IsLeft, 0), F_ToggleSandbox()
+	F_ToggleSandbox(), Low := Layout(900, Small), Expect(V1_GuiControlGet("Visible", IdEdit10), 0), Expect(Low.Label, 1), Expect(Low.IsLeft, 0), F_ToggleSandbox()
 }
 Step("window: resizing", Resizing)
 LastLetter()	;it is sent through ShiftFunctions (level 2), so Shift can change it into a diacritic. T_Sent: <level>text

@@ -33,6 +33,18 @@ Test_MissingScript()
 	T_Equal(F_FindScript("HotstringsNoSuchScript"), ""), T_Equal(F_ProcessStarted(0), 0)
 }
 
+Test_AnotherExecutableFile()	;the test itself and the dummy script are both run by AutoHotkey64.exe
+{
+	local Name := RegExReplace(A_AhkPath, ".*\\")
+	T_Equal(F_IsAnotherExe("HotstringsNoSuchProgram.exe"), 0)
+	try
+	{
+		T_StartDummy(), T_Equal(F_IsAnotherExe(Name), 1)
+	}
+	finally
+		T_Clean()
+}
+
 Test_OrderIsRecognizedAndScriptIsRestartedWithParameters()
 {
 	try

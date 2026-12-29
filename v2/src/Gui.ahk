@@ -508,7 +508,7 @@ F_StaticMenu_Keyboard(IsPreviousWindowIDvital := false, PressedKey := A_ThisHotk
 			}
 			v_UndoTriggerstring 	:= v_InputString
 ,			v_InputString 			:= ""
-,			v_InputH.VisibleText	:= true
+,			F_BlockText(false)
 ,			IfUpF 				:= false
 ,			IfDownF 				:= false
 	, 		IsCursorPressed 		:= false
@@ -8385,7 +8385,7 @@ F_MouseMenuCombined() ;Handling of mouse events for static menus window; Valid i
 			V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "MSI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . OutputVarTemp . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
 		v_UndoTriggerstring 	:= v_InputString
 	,	v_InputString 			:= ""
-	,	v_InputH.VisibleText 	:= true
+	,	F_BlockText(false)
 		F_MenuWritten(ReplacementString, WhichMenu = "CLI" ? "MCL" : "MSI")
 	}
 }
