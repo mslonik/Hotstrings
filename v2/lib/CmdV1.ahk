@@ -170,10 +170,24 @@ V1_Target(Control, Title, &C, &T)	;in v1 "ahk_id" of a control was given as a ti
 		C := Control, T := Title
 }
 
+V1_ControlTarget(Control, Title, &C, &T)	;as V1_Target, but without name of control the first control of the window is used, as v1 did. Does not apply to SendMessage
+{
+	local Hwnd := 0, Child := 0
+	V1_Target(Control, Title, &C, &T)
+	if (Control != "")
+		return
+	try
+		Hwnd := C = "" ? WinGetID(T) : C
+	if (Hwnd and !(DllCall("GetWindowLong", "Ptr", Hwnd, "Int", -16, "UInt") & 0x40000000))	;GWL_STYLE, WS_CHILD: it is a window, not a control
+		Child := DllCall("GetWindow", "Ptr", Hwnd, "UInt", 5, "Ptr")	;GW_CHILD
+	if (Child)
+		C := Child, T := ""
+}
+
 V1_ControlGet(Command, Value := "", Control := "", Title := "", *)
 {
 	local C, T
-	V1_Target(Control, Title, &C, &T)
+	V1_ControlTarget(Control, Title, &C, &T)
 	return V1_Try(Get, "")
 	Get()
 	{
@@ -196,14 +210,14 @@ V1_ControlGet(Command, Value := "", Control := "", Title := "", *)
 V1_ControlSend(Control := "", Keys := "", Title := "", *)
 {
 	local C, T
-	V1_Target(Control, Title, &C, &T)
+	V1_ControlTarget(Control, Title, &C, &T)
 	V1_Try(() => ControlSend(Keys, C = "" ? unset : C, T))
 }
 
 V1_ControlSetText(Control := "", Text := "", Title := "", *)
 {
 	local C, T
-	V1_Target(Control, Title, &C, &T)
+	V1_ControlTarget(Control, Title, &C, &T)
 	V1_Try(() => ControlSetText(Text, C = "" ? unset : C, T))
 }
 

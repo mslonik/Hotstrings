@@ -1,7 +1,8 @@
 """Makes an isolated copy of HotstringsV2 for functional tests.
 
 The copy cannot disturb work: it has its own settings folder, hotstrings are suspended, there is no
-InputHook, windows are displayed outside of the screen, message boxes and sent text are only logged.
+InputHook, windows are displayed outside of the screen, message boxes and sent text are only logged,
+clipboard is replaced by a variable.
 
 Usage: python build_test.py <folder v2> <folder with libraries> <output folder> <file with steps>
 """
@@ -24,15 +25,16 @@ T_OnError(e, *)
 	T_Log("EVENT ERROR " Type(e) ": " e.Message " | " e.Extra " | " RegExReplace(e.File, ".*\\") ":" e.Line "`n" RegExReplace(e.Stack, "m)^.*\\"))
 	return 1
 }
-T_MsgBox(Text, Title, Options)	;answer is always Yes or OK
+T_MsgBox(Text, Title, Options, Timeout)	;answer is always Yes or OK
 {
-	global T_Messages .= Text "`n"
+	global T_Messages .= Text (Timeout = "" ? "" : "`n[closes after " Timeout " s]") "`n"
 	T_Log("MSGBOX [" Options "] " Title " | " StrReplace(StrReplace(Text, "`r"), "`n", " / "))
 	return (Options + 0 & 7) = 4 ? "Yes" : "OK"
 }
 T_Send(Text)
 {
-	global T_Sent .= "<" A_SendLevel ">" Text
+	global T_Sent, T_Clipboard
+	T_Sent .= "<" A_SendLevel ">" Text (Text = "^v" ? "[" T_Clipboard "]" : "")
 }
 T_Exit(Code := 0) => T_Log("EXIT " Code)
 T_Show(Obj, Options)	;far outside of the screen, without activation
@@ -73,7 +75,7 @@ def isolate_main(text, steps):
 
 def isolate_commands(text):
     text = replace(text, 'MsgBox(Text, Title = "" ? A_ScriptName : Title, (Options = "" ? 0 : Options) (Timeout = "" ? "" : " T" Timeout))',
-                   'T_MsgBox(Text, Title, Options = "" ? 0 : Options)')
+                   'T_MsgBox(Text, Title, Options = "" ? 0 : Options, Timeout)')
     text = replace(text, '	TrayTip(Text = ""', '	;TrayTip(Text = ""')
     text = replace(text, "V1_Try(() => WinActivate(Title))", "0")
     text = replace(text, "		Run(Target, Dir, Options, &Pid)", '		T_Log("RUN " Target)')
@@ -82,6 +84,7 @@ def isolate_commands(text):
 
 def isolate_source(text):
     text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("Suspend(false)", "Sleep(0)")
+    text = text.replace("ClipboardAll()", "T_Clipboard").replace("A_Clipboard", "T_Clipboard").replace("V1_ClipWait()", "Sleep(0)")
     lines = text.split("\n")
     for i, line in enumerate(lines):
         if not line.strip().startswith(";"):
@@ -110,5 +113,7 @@ variables = os.path.join(OUT, "src", "Globals.ahk")  # the real ShiftFunctions m
 write(variables, replace(read(variables), 'c_ShiftFunctions := "ShiftFunctions"', 'c_ShiftFunctions := "HotstringsTestDummy"'))
 folder = os.path.join(OUT, "AppData", "HotstringsV2", "Libraries")
 os.makedirs(folder)
+if STEPS.endswith("steps_speed.ahk"):  # speed has a meaning only with all definitions
+    USED_LIBRARIES = [os.path.basename(name)[:-4] for name in glob.glob(os.path.join(LIBRARIES, "*.csv"))]
 for name in USED_LIBRARIES:
     shutil.copyfile(os.path.join(LIBRARIES, name + ".csv"), os.path.join(folder, name + ".csv"))

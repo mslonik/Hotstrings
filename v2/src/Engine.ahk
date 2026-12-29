@@ -409,13 +409,12 @@ F_IsItEdit()
 		return false
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_HMenu_Keyboard(SendFun)
+F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 {
 	global	;assume-global mode of operation
 	local	Temp1 			:= ""
 		, 	ShiftTabIsFound 	:= false
 		, 	temp 			:= 0
-		,	PressedKey 		:= A_ThisHotkey
 		,	GuiName			:= ""
 		,	GuiWinRef			:= 0
 	static 	IsCursorPressed 	:= false
@@ -431,6 +430,9 @@ F_HMenu_Keyboard(SendFun)
 			GuiWinRef := HMenuCLIHwnd
 		,	GuiName	:= "HMenuCLI"
 	}
+	V1_SendMessage(0x0188, 0, 0, "", "ahk_id" . A_Space . Id_LB_HMenu)	;LB_GETCURSEL. Position is read from the menu, because the counter could remember position of the previous menu
+	if (IsNumber(V1_ErrorLevel))
+		IntCnt := V1_ErrorLevel + 1
 
 	if (InStr(PressedKey, "Up", A_StringCaseSense) or InStr(PressedKey, "+Tab", A_StringCaseSense))	;the same as "up"
 	{
@@ -481,7 +483,7 @@ F_HMenu_Keyboard(SendFun)
 			SendLevel(0)
 		}	
 	}
-	if (PressedKey > v_MenuMax)
+	if (!IsNumber(PressedKey)) or (PressedKey > v_MenuMax)	;not a number: MButton
 	{
 		if (ini_MHSEn)
 			V1_SoundBeep(ini_MHSF, ini_MHSD)
@@ -1498,57 +1500,6 @@ F_CountSpecialChar(ToFilter, &Haystack)	;counts special characters and filters t
 	return ToFilterCnt += RERCount
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------
-F_CreateHotstring(txt, nameoffile)
-{ 
-	global	;assume-global mode
-	local 	Triggerstring 	:= ""
-		,	Options 		:= ""
-		, 	Hotstring 	:= ""
-		, 	OutFun 		:= ""
-		, 	DefOnOff 		:= ""
-		,	Library		:= nameoffile
-		,	Oflag		:= false
-
-	Loop Parse, txt, c_TextDelimiter
-	{
-		Switch A_Index, false
-		{
-			Case 1:
-				Options 	:= A_LoopField
-			Case 2:
-				Triggerstring := A_LoopField
-			Case 3:
-				OutFun := A_LoopField
-			Case 4: 
-				Switch A_LoopField, false
-				{
-					Case "En":	DefOnOff := true
-					Case "Dis":	DefOnOff := false
-					Default:		DefOnOff := ""
-				}
-			Case 5:
-				Hotstring := A_LoopField
-		}
-	}
-
-	if (InStr(Options, "O", A_StringCaseSense))
-		Oflag := true
-
-	if ((Triggerstring == "") and (Options or OutFun or DefOnOff or Hotstring))	; previous version: if ((!Triggerstring) and (Options or OutFun or DefOnOff or Hotstring))
-	{
-		V1_MsgBox(c_MB_M_AonTop + c_MB_I_Error, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Error reading library file:"] . "`n`n" . nameoffile . "`n`n" . TransA["the following line is found:"] . "`n" . txt . "`n`n" . TransA["This line do not comply to format required by this application."] . "`n`n" . TransA["Continue reading the library file? If you answer `"No`" then application will exit!"])
-		if (V1_MsgResult = "No")
-			try	;if no try, some warnings are still catched; with try no more warnings
-				ExitApp(1)	;error reading library file
-		if (V1_MsgResult = "Yes")
-			return
-	}
-	if (DefOnOff = "")	;This is consequence of hard lesson: mismatch of "column name". This line hopefully protects against this kind of event in the future.
-		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], A_ThisFunc . "`n`n" . A_Space . TransA["Something went wrong on time of processint d(t, o, h)"] . ":" . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . "func(" . OutFun . ").bind(" . Hotstring . "," . A_Space . Oflag . ")," . A_Space . DefOnOff . ")" . "`n" . TransA["OnOff parameter is missing."] . "`n`n" . TransA["Library name:"] . A_Tab . nameoffile)
-	
-	if (Triggerstring != "") and (DefOnOff)
-		F_ModifyHDef(Triggerstring, Options, Hotstring, OutFun, DefOnOff, Library)
-}
 
 ; =================================================================================
 ; Function: AutoXYWH

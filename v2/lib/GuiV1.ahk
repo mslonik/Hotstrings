@@ -6,11 +6,27 @@
 */
 #Requires AutoHotkey v2.0
 
-global V1_A_Gui := "", V1_A_GuiControl := "", V1_A_GuiEvent := "", V1_A_GuiWidth := 0, V1_A_GuiHeight := 0, V1_A_ThisMenu := "", V1_A_ThisMenuItem := "", V1_A_ThisMenuItemPos := 0, V1_P := {X: "", Y: "", W: "", H: ""}
+global V1_A_Gui := "", V1_A_GuiControl := "", V1_A_GuiEvent := "", V1_A_EventInfo := 0, V1_A_GuiWidth := 0, V1_A_GuiHeight := 0, V1_A_ThisMenu := "", V1_A_ThisMenuItem := "", V1_A_ThisMenuItemPos := 0, V1_P := {X: "", Y: "", W: "", H: ""}
 
 class T_V1	;state
 {
-	static Guis := T_V1_Map(), Menus := T_V1_Map(), Default := "1", MenuBars := T_V1_Map("HSMenu", true)	;MenuBars: menus displayed as a bar of a window
+	static Guis := T_V1_Map(), Menus := T_V1_Map(), MenuBars := T_V1_Map("HSMenu", true)	;MenuBars: menus displayed as a bar of a window
+	static Names := ["1"]	;names of windows which were the default ones
+
+	;Name of the default window. In v1 each thread had its own, so e.g. a timer could not change it in the middle of another function.
+	;AutoHotkey 2 keeps some settings separately for each thread. One of them, delay of the mouse for SendPlay, is not used by Hotstrings, so it contains the position in Names.
+	static Default
+	{
+		get => this.Names[A_MouseDelayPlay > 0 ? A_MouseDelayPlay : 1]
+		set
+		{
+			local i, Name
+			for i, Name in this.Names
+				if (Name = Value)
+					return SetMouseDelay(i, "Play")
+			this.Names.Push(Value), SetMouseDelay(this.Names.Length, "Play")
+		}
+	}
 }
 
 T_V1_Map(Items*)	;names are not case sensitive
@@ -355,9 +371,11 @@ V1_Label(Obj, Ctrl, Label)	;gLabel
 
 V1_Clicked(Obj, Event, Ctrl, Item := 0, *)
 {
+	global V1_A_EventInfo
 	local Info := Obj.Info[Ctrl.Hwnd]
 	if (Info.Label = "")
 		return
+	V1_A_EventInfo := IsObject(Item) ? 0 : Item	;row of ListView or code of the pressed key
 	V1_InThread(Obj.Name, Info.Var != "" ? Info.Var : Ctrl.Text, Event, Info.Label, [Ctrl.Hwnd, Event, IsObject(Item) ? 0 : Item])
 }
 

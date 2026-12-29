@@ -167,6 +167,34 @@ Test_ListView()
 	V1_LV_Delete(1), T_Equal(V1_LV_GetCount(), 1), V1_LV_Delete(), T_Equal(V1_LV_GetCount(), 0)
 }
 
+F_TestOtherThread()
+{
+	global T_Log .= T_V1.Default " "
+	V1_Gui("Other: New"), T_Log .= T_V1.Default " "
+}
+
+Test_DefaultWindowBelongsToThread()	;e.g. the tips window created by a timer in the middle of a search
+{
+	global T_Log := ""
+	V1_Gui("Tst: New"), V1_Gui("Tst: Add", "ListView", "HwndIdLV", "A"), V1_LV_Add("", "x")
+	Critical("Off"), SetTimer(F_TestOtherThread, -1), Sleep(60)
+	T_Equal(SubStr(T_Log, -6), "Other "), T_Equal(T_V1.Default, "Tst"), V1_LV_Add("", "y"), T_Equal(V1_LV_GetCount(), 2)
+	V1_Gui("Other: Destroy")
+}
+
+F_TestKey()
+{
+	global T_Log .= V1_A_GuiEvent (V1_A_GuiEvent = "K" ? V1_A_EventInfo : "") " "
+}
+
+Test_KeyPressedInListView()
+{
+	global T_Log := ""
+	V1_Gui("Tst: New"), V1_Gui("Tst: Add", "ListView", "HwndIdLV AltSubmit gF_TestKey", "A"), V1_Gui("Tst: Default"), V1_LV_Add("", "x")
+	T_Log := "", SendMessage(0x100, 0x77, 0, IdLV), Sleep(50)	;F8
+	T_Equal(InStr(T_Log, "K119 ") > 0, 1)
+}
+
 Test_FontColorAndTab()
 {
 	V1_Gui("Tst: New")

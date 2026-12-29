@@ -215,3 +215,117 @@ Test_NotUtf8IsRefused()
 			FileDelete(Path)
 	}
 }
+
+T_Lines(S, Name := "Lib") => StrSplit(RTrim(S.LibraryToCsv(Name), "`n"), "`n")
+
+Test_NewDefinitionIsPutInAlphabeticalOrder()	;so the exported file differs only in one line
+{
+	T_With(Run)
+	Run(S)
+	{
+		T_ImportText(S, "‖abc‖SI‖En‖1‖`n‖abd‖SI‖En‖2‖`n‖b‖SI‖En‖3‖`n")
+		S.Add("Lib", "", "ABCD", "SI", "x"), S.Add("Lib", "", "zz", "SI", "x"), S.Add("Lib", "", "a", "SI", "x")
+		local Text := "", D
+		for D in S.Definitions("Lib")
+			Text .= D.Trigger " "
+		T_Equal(Text, "a abc ABCD abd b zz ")
+	}
+}
+
+Test_MoveKeepsTheRecordAndSortsIt()
+{
+	T_With(Run)
+	Run(S)
+	{
+		T_ImportText(S, "*Z‖b‖MSI‖Dis‖1¦2‖note`n", "A"), T_ImportText(S, "‖a‖SI‖En‖1‖`n‖c‖SI‖En‖2‖`n", "B")
+		local Id := S.Definitions("A")[1].Id
+		S.Move(Id, "B")
+		T_Equal(S.Definitions("A").Length, 0), T_Equal(S.LibraryToCsv("B"), "‖a‖SI‖En‖1‖`n*Z‖b‖MSI‖Dis‖1¦2‖note`n‖c‖SI‖En‖2‖`n")
+		T_Equal(S.Definitions("B")[2].Id, Id), T_Throws(() => S.Move(Id, "None")), T_Throws(() => S.Move(999, "A"))
+	}
+}
+
+Test_EnableRenameDeleteAndHeader()
+{
+	T_With(Run)
+	Run(S)
+	{
+		T_ImportText(S, "/*`nold`n*/`n`n‖a‖SI‖En‖1‖`n")
+		S.SetEnabled(S.Find("a")[1].Id, false), T_Equal(S.Find("a")[1].Enabled, 0), T_Throws(() => S.SetEnabled(999, true))
+		T_Equal(S.Preamble("Lib"), "/*`nold`n*/`n`n"), S.SetPreamble("Lib", "/*`nnew`n*/`n")
+		T_Equal(S.LibraryToCsv("Lib"), "/*`nnew`n*/`n‖a‖SI‖Dis‖1‖`n")
+		S.Rename("Lib", "Other"), T_Equal(S.Has("lib"), 0), T_Equal(S.Has("OTHER"), 1), T_Equal(S.Definitions("Other").Length, 1)
+		S.CreateLibrary("Lib"), T_Throws(() => S.Rename("Other", "Lib"))
+		S.DeleteLibrary("Other"), T_Equal(S.Has("Other"), 0), T_Equal(S.Count(), 0), T_Throws(() => S.DeleteLibrary("Other"))
+	}
+}
+
+Test_ChangedLibrariesAndFiles()
+{
+	T_With(Run)
+	Run(S)
+	{
+		local Path := A_Temp "\hotstrings_sync_" DllCall("GetCurrentProcessId") ".csv"
+		try
+		{
+			T_Write("‖a‖SI‖En‖1‖`n"), S.ImportCsv(Path, false, 1, "Lib"), S.MarkSynchronized("Lib", Path)
+			T_Equal(S.Changed().Length, 0), T_Equal(S.IsFileChanged("Lib", Path), 0)
+			S.Add("Lib", "", "b", "SI", "2"), T_Equal(S.Changed()[1], "Lib"), T_Equal(S.IsFileChanged("Lib", Path), 0, "the file is still the same")
+			S.ExportCsv("Lib", Path), S.MarkSynchronized("Lib", Path), T_Equal(S.Changed().Length, 0), T_Equal(S.IsFileChanged("Lib", Path), 0)
+			FileSetTime("20200101000000", Path), T_Equal(S.IsFileChanged("Lib", Path), 0, "only time is different")
+			T_Write("‖a‖SI‖En‖changed outside‖`n"), T_Equal(S.IsFileChanged("Lib", Path), 1)
+			S.IgnoreFile("Lib", Path), T_Equal(S.IsFileChanged("Lib", Path), 0, "ignored"), T_Equal(S.Changed()[1], "Lib", "database is newer now")
+		}
+		finally
+			if (FileExist(Path))
+				FileDelete(Path)
+		T_Write(Text)
+		{
+			local F := FileOpen(Path, "w", "UTF-8")
+			F.Write(Text), F.Close()
+		}
+	}
+}
+
+Test_EachChangeMarksTheLibrary()
+{
+	T_With(Run)
+	Run(S)
+	{
+		local Id, Fn
+		T_ImportText(S, "‖a‖SI‖En‖1‖`n"), S.CreateLibrary("B"), Id := S.Find("a")[1].Id
+		for Fn in [() => S.Update(Id, "", "a", "SI", "2", "", true), () => S.SetEnabled(Id, false), () => S.SetPreamble("Lib", ";x`n"), () => S.Move(Id, "B"), () => S.Delete(Id)]
+		{
+			S.Db.Run("UPDATE library SET changed=0"), Fn()
+			T_Equal(S.Changed().Length, A_Index = 4 ? 2 : 1, "step " A_Index)
+		}
+	}
+}
+
+Test_OldDatabaseIsUpgraded()
+{
+	local Path := T_TempDb(), D := T_SQLite(Path), S
+	D.Run("CREATE TABLE library (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, preamble TEXT NOT NULL DEFAULT '', eol TEXT NOT NULL, final_eol INTEGER NOT NULL DEFAULT 1, layer INTEGER NOT NULL DEFAULT 1)")
+	D.Run("CREATE TABLE definition (id INTEGER PRIMARY KEY, library_id INTEGER NOT NULL REFERENCES library(id) ON DELETE CASCADE, position INTEGER NOT NULL, options TEXT NOT NULL, triggerstring TEXT NOT NULL, trigger_key TEXT NOT NULL, function TEXT NOT NULL, enabled INTEGER NOT NULL, hotstring TEXT NOT NULL, comment TEXT NOT NULL, gap INTEGER NOT NULL DEFAULT 0)")
+	D.Run("INSERT INTO library (name, eol) VALUES ('Lib', char(10))"), D.Run("PRAGMA user_version=1"), D.Close()
+	try
+		S := T_HotstringStore(Path), S.Add("Lib", "", "a", "SI", "1"), T_Equal(S.Changed()[1], "Lib"), S.Close()
+	finally
+		T_RemoveDb(Path)
+}
+
+Test_Backup()
+{
+	T_With(Run)
+	Run(S)
+	{
+		local Path := T_TempDb(), Copy
+		try
+		{
+			T_ImportText(S, "‖a‖SI‖En‖1‖`n"), S.Backup(Path), S.Add("Lib", "", "b", "SI", "2"), S.Backup(Path)	;the old backup is replaced
+			Copy := T_HotstringStore(Path), T_Equal(Copy.Count(), 2), Copy.Close()
+		}
+		finally
+			T_RemoveDb(Path)
+	}
+}

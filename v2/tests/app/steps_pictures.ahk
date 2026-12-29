@@ -24,5 +24,11 @@ F_Searching(), V1_GuiControl("", IdSearchE1, "ma"), F_SearchPhrase(), Sleep(200)
 F_GuiEvents(), Sleep(200), Shot("events", GuiEventsHwnd), GuiEventsGuiClose()
 F_EventsStyling("x", 1, "Configuration"), Sleep(200), Shot("styling", EvStylingHwnd), EventsStylingGuiClose()
 F_GuiAbout(), Sleep(200), Shot("about", MyAboutGuiHwnd), MyAboutGuiClose()
+loop 30	;more names than rows
+	ini_LoadLib["Example library " A_Index ".csv"] := 1
+F_MoveList(), Sleep(200), Shot("move", MoveLibsHwnd), MoveLibsGuiCancel()
+loop 30
+	ini_LoadLib.Delete("Example library " A_Index ".csv")
+v_InputString := "x/", F_HMenu_Output.Bind("one¦two¦three", false, "MSI")(":*Z:x/"), Sleep(100), F_HMenu_Keyboard("MSI", "Down"), Sleep(200), Shot("menu", HMenuAHKHwnd), V1_Gui("HMenuAHK: Destroy")
 V1_SetVar("ini_TTCn", 3), F_PTTT("ak"), F_ShowTriggerstringTips2(a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS, 3), V1_Gui("TT_C3: Show"), Sleep(200), Shot("tips", TT_C3Hwnd)
 F_ToggleRightColumn(), Sleep(300), Shot("small", HS4GuiHwnd)

@@ -1,4 +1,4 @@
-CsvFile := ini_HADL "\AcademicDegrees.csv"
+﻿CsvFile := ini_HADL "\AcademicDegrees.csv"
 Step("numbers of definitions", () => (Expect(a_Triggerstring.Length, v_TotalHotstringCnt), Expect(a_Library.Length, v_TotalHotstringCnt), v_TotalHotstringCnt))
 Step("first start: no complaints about Config.ini", () => (Expect(InStr(T_Messages, "Problem with"), 0), Expect(InStr(T_Messages, "Default value of"), 0)))
 Step("first start: Config.ini in the default location", () => (Expect(V1_IniRead(ini_HADConfig, "Configuration", "HADL"), ini_HADL), Expect(InStr(ini_HADConfig, "\AppData\HotstringsV2\Config.ini") > 0, 1)))
@@ -68,17 +68,56 @@ Set(Pairs*)	;global variables cannot be changed inside of a short function
 	loop Pairs.Length // 2
 		V1_SetVar(Pairs[A_Index * 2 - 1], Pairs[A_Index * 2])
 }
-Line(Trigger)
+Line(Trigger, Library := "AcademicDegrees")	;content of the database in format of .csv
 {
-	loop parse, FileRead(CsvFile, "UTF-8"), "`n", "`r"
-		if (InStr(A_LoopField, Trigger))
+	loop parse, o_Store.LibraryToCsv(Library), "`n", "`r"
+		if (InStr(A_LoopField, "‖" Trigger "‖"))
 			return A_LoopField
 }
+Diff(Old, New)	;lines which are only in one of texts
+{
+	local Out := "", L, A := Map(), B := Map()
+	for L in StrSplit(Old, "`n", "`r")
+		A[L] := true
+	for L in StrSplit(New, "`n", "`r")
+		B[L] := true
+	for L in A
+		Out .= B.Has(L) ? "" : "-" L " "
+	for L in B
+		Out .= A.Has(L) ? "" : "+" L " "
+	return Trim(Out)
+}
 Before := FileRead(CsvFile, "UTF-8")
-Step("add definition", () => (AddOne("zztest/", "Zażółć gęślą", "note"), Expect(Line("zztest/"), "*‖zztest/‖SI‖En‖Zażółć gęślą‖note"), V1_LV_GetCount()))
-Step("header is kept", () => Expect(SubStr(FileRead(CsvFile, "UTF-8"), 1, 60), SubStr(Before, 1, 60)))
-Step("arrays after add", () => (Expect(a_Triggerstring[a_Triggerstring.Length], "zztest/"), Expect(a_Combined.Length, a_Triggerstring.Length)))
-Step("change definition", () => (AddOne("zztest/", "changed", "note"), Expect(Line("zztest/"), "*‖zztest/‖SI‖En‖changed‖note")))
+Step("first start: libraries are imported", () => (Expect(o_Store.Count(), v_TotalHotstringCnt), Expect(o_Store.Libraries().Length, 3), Expect(o_Store.Changed().Length, 0), Expect(a_Id.Length, a_Library.Length)))
+Step("add definition", () => (AddOne("jd2/", "Zażółć gęślą", "note"), Expect(Line("jd2/"), "*‖jd2/‖SI‖En‖Zażółć gęślą‖note"), V1_LV_GetCount()))
+Step("new row is selected", () => (V1_Gui("HS3: Default"), Expect(V1_LV_GetText(V1_LV_GetNext(), 2), "jd2/")))
+Step(".csv file is not touched", () => Expect(FileRead(CsvFile, "UTF-8"), Before))
+Step("tables after add", () => (Expect(a_Triggerstring[a_Triggerstring.Length], "jd2/"), Expect(a_Combined.Length, a_Triggerstring.Length), Expect(a_Id.Length, v_TotalHotstringCnt), Expect(a_Id[a_Id.Length], o_Store.Find("jd2/")[1].Id)))
+Step("save to .csv: one line more, in alphabetical order", () => (F_ExportChangedLibraries("menu"), Expect(Diff(Before, FileRead(CsvFile, "UTF-8")), "+*‖jd2/‖SI‖En‖Zażółć gęślą‖note"), Expect(InStr(FileRead(CsvFile, "UTF-8"), "‖JD/‖") < InStr(FileRead(CsvFile, "UTF-8"), "‖jd2/‖"), 1), Expect(o_Store.Changed().Length, 0)))
+Step("change definition", () => (AddOne("jd2/", "changed", "note"), Expect(Line("jd2/"), "*‖jd2/‖SI‖En‖changed‖note"), Expect(o_Store.Find("jd2/").Length, 1), Expect(a_Hotstring[F_KeyOfId(o_Store.Find("jd2/")[1].Id)], "changed"), Expect(V1_LV_GetText(F_RowOfId(o_Store.Find("jd2/")[1].Id), 5), "changed")))
+SelectLibrary(Name)
+{
+	V1_GuiControl("ChooseString", IdDDL2, Name ".csv"), F_SelectLibrary()
+	return V1_LV_GetCount()
+}
+SameInTwoLibraries()	;in v1 a change created the second copy if the triggerstring existed also in another library
+{
+	SelectLibrary("CircledNumbers"), AddOne("jd2/", "second")
+	SelectLibrary("AcademicDegrees"), AddOne("jd2/", "changed again", "note")
+	Expect(o_Store.Find("jd2/").Length, 2), Expect(Line("jd2/"), "*‖jd2/‖SI‖En‖changed again‖note"), Expect(Line("jd2/", "CircledNumbers"), "*‖jd2/‖SI‖En‖second‖")
+}
+Step("the same triggerstring in two libraries", SameInTwoLibraries)
+CaseVariants()
+{
+	local Id
+	o_Store.Add("AcademicDegrees", "CZ", "zzv", "SI", "lower"), Id := o_Store.Add("AcademicDegrees", "CZ", "ZZV", "SI", "upper")
+	F_UnloadHotstringsFromFile("AcademicDegrees.csv"), F_LoadDefinitionsFromFile("AcademicDegrees.csv"), SelectLibrary("AcademicDegrees")
+	V1_LV_Modify(F_RowOfId(Id), "+Select +Focus"), F_LV1_EnDisDefinition()
+	Expect(InStr(o_Store.LibraryToCsv("AcademicDegrees"), "CZ‖zzv‖SI‖En‖lower‖", true) > 0, 1, "zzv"), Expect(InStr(o_Store.LibraryToCsv("AcademicDegrees"), "CZ‖ZZV‖SI‖Dis‖upper‖", true) > 0, 1, "ZZV")
+	F_DeleteHotstring(), Expect(o_Store.Find("zzv").Length, 1), Expect(o_Store.Find("zzv")[1].Trigger, "zzv")
+	V1_LV_Modify(F_RowOfId(o_Store.Find("zzv")[1].Id), "+Select +Focus"), F_DeleteHotstring(), Expect(o_Store.Find("zzv").Length, 0)
+}
+Step("only the right one of zzv / ZZV is changed", CaseVariants)
 SelectRow(Trigger)
 {
 	V1_Gui("HS3: Default")
@@ -87,9 +126,114 @@ SelectRow(Trigger)
 			return V1_LV_Modify(A_Index, "+Select +Focus")
 	throw Error("row not found", -1, Trigger)
 }
-Step("disable definition", () => (SelectRow("zztest/"), F_LV1_EnDisDefinition(), Expect(InStr(FileRead(CsvFile, "UTF-8"), "‖zztest/‖SI‖Dis‖changed") > 0, 1, "in file")))
-Step("enable definition", () => (SelectRow("zztest/"), F_LV1_EnDisDefinition(), Expect(InStr(FileRead(CsvFile, "UTF-8"), "‖zztest/‖SI‖En‖changed") > 0, 1, "in file")))
-Step("delete definition", () => (SelectRow("zztest/"), F_DeleteHotstring(), Expect(InStr(FileRead(CsvFile, "UTF-8"), "zztest"), 0)))
+Step("disable definition", () => (SelectRow("jd2/"), F_LV1_EnDisDefinition(), Expect(Line("jd2/"), "*‖jd2/‖SI‖Dis‖changed again‖note"), Expect(V1_LV_GetText(V1_LV_GetNext(), 1), "Dis")))
+Step("enable definition", () => (SelectRow("jd2/"), F_LV1_EnDisDefinition(), Expect(Line("jd2/"), "*‖jd2/‖SI‖En‖changed again‖note")))
+MoveIt()	;the same triggerstring exists in the destination, so it is replaced
+{
+	local Item, Id := 0
+	for Item in o_Store.Definitions("AcademicDegrees")
+		if (Item.Trigger = "jd2/")
+			Id := Item.Id
+	SelectRow("jd2/"), F_MoveList(), V1_Gui("MoveLibs: Default")
+	loop V1_LV_GetCount()
+		if (V1_LV_GetText(A_Index) = "CircledNumbers.csv")
+			V1_LV_Modify(A_Index, "+Select +Focus")
+	F_Move()
+	Expect(Line("jd2/"), ""), Expect(Line("jd2/", "CircledNumbers"), "*‖jd2/‖SI‖En‖changed again‖note"), Expect(o_Store.Find("jd2/")[1].Id, Id), Expect(o_Store.Find("jd2/").Length, 1)
+	Expect(a_Library[F_KeyOfId(Id)], "CircledNumbers"), Expect(V1_GuiControlGet("", IdDDL2), "CircledNumbers.csv"), Expect(V1_LV_GetText(V1_LV_GetNext(), 2), "jd2/"), Expect(a_Id.Length, v_TotalHotstringCnt)
+}
+Step("move definition", MoveIt)
+Told(Text, Fn, Phrases*)	;message boxes displayed by the function contain (or with "!" do not contain) the phrases
+{
+	global T_Messages
+	local Phrase, All
+	T_Messages := "", Fn(), All := T_Messages
+	if (Text != "" and !InStr(All, Text))
+		throw Error("no message [" Text "] in [" All "]", -1)
+	for Phrase in Phrases
+		if (SubStr(Phrase, 1, 1) = "!" ? InStr(All, SubStr(Phrase, 2)) : !InStr(All, Phrase))
+			throw Error("message: [" Phrase "] in [" All "]", -1)
+	return StrReplace(Trim(All, "`n"), "`n", " / ")
+}
+MoveTo(Trigger, Name)
+{
+	SelectRow(Trigger), F_MoveList(), V1_Gui("MoveLibs: Default")
+	loop V1_LV_GetCount()
+		if (V1_LV_GetText(A_Index) = Name ".csv")
+			V1_LV_Modify(A_Index, "+Select +Focus")
+	F_Move()
+}
+Confirmations()	;as in v1, and information about the same triggerstring in other libraries
+{
+	local Out := ""
+	SelectLibrary("AcademicDegrees")
+	Out .= Told("New definition was added", () => AddOne("zzm/", "first text"), "zzm/", "first text", "AcademicDegrees.csv", "!exists also", "[closes after 5 s]") "  ##  "
+	Out .= Told("New settings are now applied.", () => AddOne("zzm/", "changed text"), "[closes after 5 s]") "  ##  "
+	SelectLibrary("CircledNumbers")
+	Out .= Told("New definition was added", () => AddOne("ZZM/", "second text"), "CircledNumbers.csv", "exists also", "AcademicDegrees.csv", "changed text", "!closes after") "  ##  "
+	Out .= Told("was moved", () => MoveTo("ZZM/", "AbbreviationsPolish"), "second text", "CircledNumbers.csv", "AbbreviationsPolish.csv", "exists also", "AcademicDegrees.csv") "  ##  "
+	Out .= Told("New settings are now applied.", () => (SelectRow("ZZM/"), F_LV1_EnDisDefinition()), "[closes after 5 s]") "  ##  "
+	SelectLibrary("AcademicDegrees")
+	Out .= Told("was moved", () => MoveTo("zzm/", "CircledNumbers"), "exists also", "AbbreviationsPolish.csv", "switched off", "!closes after") "  ##  "
+	Out .= Told("was just deleted from", () => (SelectRow("zzm/"), F_DeleteHotstring()), "zzm/", "changed text", "CircledNumbers.csv", "!closes after") "  ##  "
+	SelectLibrary("AbbreviationsPolish"), Told("was just deleted from", () => (SelectRow("ZZM/"), F_DeleteHotstring()), "!Found another")
+	Expect(o_Store.Find("zzm/").Length, 0), Expect(o_Store.Count(), a_Id.Length), SelectLibrary("CircledNumbers")
+	return Out
+}
+Step("confirmations", Confirmations)
+Step("delete definition", () => (SelectRow("jd2/"), F_DeleteHotstring(), Expect(o_Store.Find("jd2/").Length, 0), Expect(a_Id.Length, v_TotalHotstringCnt), Expect(o_Store.Count(), v_TotalHotstringCnt)))
+ManageLibraries()
+{
+	F_GuiAddLibrary(), V1_GuiControl("", IdALibEdit1, "New/wrong"), F_ALibOK(), Expect(o_Store.Libraries().Length, 3, "wrong name")
+	V1_GuiControl("", IdALibEdit1, "New one"), F_ALibOK(), Expect(o_Store.Has("New one"), 1), Expect(ini_LoadLib["New one.csv"], 1)
+	SelectLibrary("New one"), AddOne("zznew/", "x"), Expect(Line("zznew/", "New one"), "*‖zznew/‖SI‖En‖x‖")
+	F_ExportChangedLibraries("menu"), Expect(FileRead(ini_HADL "\New one.csv", "UTF-8"), "*‖zznew/‖SI‖En‖x‖`r`n")
+	F_RenameLibrary(), V1_GuiControl("", IdALibEdit1, "Renamed"), F_ChangeLibNameOK()
+	Expect(o_Store.Has("New one"), 0), Expect(o_Store.Has("Renamed"), 1), Expect(FileExist(ini_HADL "\New one.csv"), ""), Expect(FileExist(ini_HADL "\Renamed.csv") != "", 1), Expect(a_Library[a_Library.Length], "Renamed")
+	SelectLibrary("Renamed"), F_DelLibByButton()
+	Expect(o_Store.Has("Renamed"), 0), Expect(FileExist(ini_HADL "\Renamed.csv"), ""), Expect(o_Store.Find("zznew/").Length, 0), Expect(a_Id.Length, v_TotalHotstringCnt), Expect(o_Store.Count(), a_Id.Length)
+}
+Step("libraries: new, rename, delete", ManageLibraries)
+WriteCsv(Text)
+{
+	local F := FileOpen(CsvFile, "w", "UTF-8")
+	F.Write(Text), F.Close()
+}
+Outside()	;file changed by an editor or Git
+{
+	global T_Messages
+	local Text := FileRead(CsvFile, "UTF-8")
+	WriteCsv(Text "*Z‖zzout/‖SI‖En‖outside‖`r`n"), F_ImportChangedLibraries("menu")
+	Expect(Line("zzout/"), "*Z‖zzout/‖SI‖En‖outside‖"), Expect(a_Id.Length, v_TotalHotstringCnt), Expect(o_Store.Count(), a_Id.Length), Expect(F_IsInList("zzout/", a_Triggerstring), 1)
+	WriteCsv(Text "broken line`r`n"), F_ImportChangedLibraries("menu")
+	Expect(Line("zzout/"), "*Z‖zzout/‖SI‖En‖outside‖", "library stays if the file has errors"), Expect(InStr(T_Messages, "Malformed line") > 0, 1), Expect(F_IsInList("zzout/", a_Triggerstring), 1)
+	WriteCsv(Text), F_ImportChangedLibraries("menu"), Expect(o_Store.Find("zzout/").Length, 0), Expect(o_Store.Count(), a_Id.Length)
+	T_Messages := "", F_ImportChangedLibraries("menu"), Expect(InStr(T_Messages, "There are no new or changed") > 0, 1)
+}
+Step(".csv changed outside of the program", Outside)
+ImportAhk()
+{
+	local F := FileOpen(A_ScriptDir "\FromAhk.ahk", "w", "UTF-8")
+	F.Write("/*`n:*:no/::no`n*/`n:*:zzahk/::see https://x.y/z: ok`n:C:Zzb::text`n;:*:c::c`n"), F.Close()
+	V1_SetVar("T_File", A_ScriptDir "\FromAhk.ahk"), F_ImportLibrary()
+	Expect(o_Store.Definitions("FromAhk").Length, 2), Expect(Line("zzahk/", "FromAhk"), "*‖zzahk/‖SI‖En‖see https://x.y/z: ok‖"), Expect(o_Store.Count(), a_Id.Length)
+	SelectLibrary("FromAhk"), F_DelLibByButton(), SelectLibrary("AcademicDegrees")
+}
+Step("import from .ahk", ImportAhk)
+HeaderEdit()
+{
+	local Old := o_Store.Preamble("AcademicDegrees")
+	F_EditLibHeader(), V1_GuiControl("", IdLHG_Edit1, "first`nsecond"), LHB_Button_Save()
+	Expect(o_Store.Preamble("AcademicDegrees"), "/*`r`nfirst`r`nsecond`r`n*/`r`n`r`n")
+	F_EditLibHeader(), Expect(V1_GuiControlGet("", IdLHG_Edit1), "first`nsecond"), LHB_Button_Cancel(), o_Store.SetPreamble("AcademicDegrees", Old)
+}
+Step("header of library", HeaderEdit)
+Persistence()
+{
+	local S := T_HotstringStore(v_ScriptDir "\Hotstrings.db")
+	Expect(S.Count(), o_Store.Count()), S.Close()
+}
+Step("database file contains everything", Persistence)
 Step("tips data", () => (Set("v_InputString", "ak"), F_PTTT("ak"), a_Tips.Length " " a_Tips[1]))
 loop 4
 {
@@ -98,15 +242,54 @@ loop 4
 }
 ini_TTCn := 2
 Step("search window", F_Searching)
-Step("search phrase", () => (V1_GuiControl("", IdSearchE1, "dr"), F_SearchPhrase()))
+SearchBy(Option)	;1 = triggerstring, 2 = hotstring, 3 = library
+{
+	local Text := [SubStr(a_Triggerstring[1], 1, 2), SubStr(a_Hotstring[1], 2, 4), "Circled"][Option], n := 0, value
+	V1_Gui("HS3Search: Default")	;as in events of this window
+	V1_GuiControl("", IdSearchE1, Text), V1_GuiControl("", [IdSearchR1, IdSearchR2, IdSearchR3][Option], 1), F_SearchPhrase()
+	for value in [a_Triggerstring, a_Hotstring, a_Library][Option]
+		n += Option = 1 ? InStr(value, Text) = 1 : InStr(value, Text) > 0
+	Expect(V1_LV_GetCount(), n), Expect(n > 0, 1), Expect(InStr(V1_LV_GetText(1, 1), Text) > 0, 1)
+	return "[" Text "] " n " rows"
+}
+loop 3
+	Step("search by option " A_Index, SearchBy.Bind(A_Index))
+SearchKeys()	;keys of the search window: from the text to options and between them
+{
+	V1_Gui("HS3Search: Default"), V1_GuiControl("", IdSearchE1, "Circled"), V1_GuiControl("", IdSearchR2, 1), V1_GuiControl("Focus", IdSearchR2)
+	T_V1.Default := "1", HK24_Right(), Expect(V1_GuiControlGet("", IdSearchR3), 1), Expect(V1_LV_GetCount() > 40, 1)
+	T_V1.Default := "1", HK25_Left(), Expect(V1_GuiControlGet("", IdSearchR2), 1)
+	V1_GuiControl("", IdSearchR1, 1), V1_GuiControl("", IdSearchE1, "")
+}
+Step("search: keys right and left", SearchKeys)
 Step("search close", HS3SearchGuiEscape)
+Step("keys F2 and F5", () => (SelectLibrary("AcademicDegrees"), T_V1.Default := "1", HK30_F2(), Expect(V1_LV_GetNext() > 0, 1), T_V1.Default := "1", HK35_F5(), Expect(V1_LV_GetCount(), 0), SelectLibrary("AcademicDegrees")))
 Step("about", F_GuiAbout), Step("about close", MyAboutGuiClose)
 Step("version window", F_GuiVersionUpdate), Step("version close", VersionUpdateGuiEscape)
 Step("events", F_GuiEvents), Step("events close", GuiEventsGuiClose)
 Step("styling", () => F_EventsStyling("x", 1, "Configuration")), Step("styling close", EventsStylingGuiClose)
 Step("clipboard delay", F_GuiHSdelay), Step("clipboard delay close", HSDelGuiEscape)
 Step("add library window", F_GuiAddLibrary), Step("add library close", ALibGuiEscape)
-Step("move window", F_MoveList), Step("move close", MoveLibsGuiCancel)
+MoveWindow()	;one column, as wide as the list; the longest name is visible
+{
+	local Long := "WWWWWWWWWWWWWWWWWWWW_WWWWWWWWWWWWWWWWWWWW.csv", W, ListW, H, X, WinW, Content := 0
+	ini_LoadLib[Long] := 1
+	try
+	{
+		F_MoveList(), V1_Gui("MoveLibs: Default")
+		Expect(V1_LV_GetCount("Column"), 1, "columns"), Expect(V1_LV_GetNext(), 1, "selected"), Expect(V1_LV_GetText(V1_LV_GetCount()), Long, "the last row")
+		W := SendMessage(0x101D, 0, 0, IdMoveLibs_LV), WinGetClientPos(, , &ListW, &H, IdMoveLibs_LV)	;LVM_GETCOLUMNWIDTH
+		Expect(ListW - W < 4 and W <= ListW, 1, "column " W " list " ListW)
+		SendMessage(0x101E, 0, -1, IdMoveLibs_LV), Content := SendMessage(0x101D, 0, 0, IdMoveLibs_LV)	;LVM_SETCOLUMNWIDTH, LVSCW_AUTOSIZE
+		Expect(Content <= ListW, 1, "content " Content " list " ListW)
+		ControlGetPos(&X, , &W, , IdMoveLibs_B2), WinGetClientPos(, , &WinW, , MoveLibsHwnd)
+		Expect(X + W <= WinW, 1, "button Cancel is in the window")
+	}
+	finally
+		ini_LoadLib.Delete(Long), MoveLibsGuiCancel()
+	return "list " ListW "x" H ", content " Content ", window " WinW
+}
+Step("move window", MoveWindow)
 Step("intro", F_GuiShowIntro), Step("intro close", ShowIntroGuiClose)
 Step("header edit", F_EditLibHeader), Step("header close", LibHeaderGuiEscape)
 Step("header show", F_ShowLibHeader)
@@ -133,8 +316,45 @@ Step("output: S1", () => Fire(":*Z:akpia/", "tekst", "S1", "akpia/"))
 Step("output: SE", () => Fire(":*Z:akpia/", "tekst", "SE", "akpia/"))
 Step("output: SR", () => Fire(":*Z:akpia/", "a{b}", "SR", "akpia/"))
 Step("undo", () => (Set("T_Sent", "", "v_UndoTriggerstring", "akpia/", "v_UndoHotstring", "tekst{Enter}", "v_Options", "*Z"), F_Undo(), Expect(T_Sent, "<0>{BackSpace 6}<0>a<0>k<0>p<0>i<0>a<0>/")))
-Step("menu output", () => (Set("T_Sent", "", "v_InputString", "x/"), F_HMenu_Output.Bind("one¦two¦three", false, "MSI")(":*Z:x/"), V1_ControlGet("List", "", "", "ahk_id" Id_LB_HMenu)))
-Step("menu choice", () => (V1_GuiControl("Choose", Id_LB_HMenu, 2), F_HMenu_Mouse("MSI"), T_Sent))
+MenuShows(Fun := "MSI", Text := "one {+}¦two``nx¦three")
+{
+	global
+	T_Sent := "", T_Clipboard := "before", v_InputString := "x/"
+	F_HMenu_Output.Bind(Text, false, Fun)(":*Z:x/")
+	return Fun = "MSI" ? HMenuAHKHwnd : HMenuCLIHwnd
+}
+MenuKeys(Expected, Fun, Keys*)	;the same functions as called by hotkeys 1 to 7, Tab, Enter etc.
+{
+	local Hwnd := MenuShows(Fun), Key
+	for Key in Keys
+		F_HMenu_Keyboard(Fun, Key), Sleep(60)
+	Expect(T_Sent, Expected, "sent"), Expect(DllCall("IsWindow", "Ptr", Hwnd), Expected = "" ? 1 : 0, "menu exists"), Expect(T_Clipboard, "before", "clipboard")
+	V1_Gui("HMenuAHK: Destroy"), V1_Gui("HMenuCLI: Destroy")
+}
+Step("menu: content", () => (MenuShows(), Expect(V1_ControlGet("List", "", "", "ahk_id" Id_LB_HMenu), "1. one {+}`n2. two``nx`n3. three"), Expect(V1_GuiControlGet("", Id_LB_HMenu), "1. one {+}")))
+Step("menu: keys 1, 2, 3", () => (MenuKeys("<0>one {+}", "MSI", "1"), MenuKeys("<0>two`nx", "MSI", "2"), MenuKeys("<0>three", "MSI", "3")))
+Step("menu: key without position", () => (MenuKeys("", "MSI", "4"), MenuKeys("", "MSI", "MButton"), MenuKeys("<0>three", "MSI", "7", "3")))
+Step("menu: Enter", () => (MenuKeys("<0>one {+}", "MSI", "Enter"), MenuKeys("<0>two`nx", "MSI", "Down", "Enter"), MenuKeys("<0>three", "MSI", "Tab", "Tab", "Tab", "Enter"), MenuKeys("<0>one {+}", "MSI", "Down", "Up", "+Tab", "Enter"), MenuKeys("<0>two`nx", "MSI", "WheelDown", "WheelDown", "WheelUp", "Enter")))
+Step("menu: old position is not remembered", () => (MenuKeys("", "MSI", "Down"), MenuKeys("<0>one {+}", "MSI", "Enter"), MenuKeys("<0>three", "MSI", "Down", "3"), MenuKeys("<0>one {+}", "MSI", "Enter")))
+Step("menu: clipboard", () => (MenuKeys("<0>^v[one {+}]", "MCL", "1"), MenuKeys("<0>^v[two`nx]", "MCL", "Down", "Enter"), MenuKeys("", "MCL", "5")))
+StaticKeys(Expected, Keys*)	;the same menu in the static window (style 4)
+{
+	global
+	local Key
+	ini_TTCn := 4, F_GuiTrigTipsMenuDefC4()
+	try
+	{
+		T_Sent := "", v_InputString := "x/"
+		F_HMenu_Output.Bind("one {+}¦two``nx¦three", false, "MSI")(":*Z:x/")
+		for Key in Keys
+			F_StaticMenu_Keyboard(false, Key), Sleep(60)
+		Expect(T_Sent, Expected, "sent"), Expect(V1_GuiControlGet("", IdTT_C4_LB4), Expected = "" ? "1. one {+}" : "", "content of the list")
+	}
+	finally
+		V1_Gui("TT_C4: Destroy"), ini_TTCn := 2
+}
+Step("menu: static window", () => (StaticKeys("<0>one {+}", "1"), StaticKeys("<0>three", "3"), StaticKeys("", "4"), StaticKeys("<0>two`nx", "Down", "Enter"), StaticKeys("<0>one {+}", "~Enter")))
+Step("menu: static window, number typed in other window", () => StaticKeys("", "~1"))
 Step("typing 'ak'", () => (Set("v_InputString", ""), F_OneCharPressed(v_InputH, "a"), F_OneCharPressed(v_InputH, "k"), v_InputString " " a_Tips.Length))
 Step("backspace", () => (F_BackspaceProcessing(v_InputH, 8, 14), v_InputString))
 Count(Name := "AcademicDegrees")
@@ -147,7 +367,8 @@ Count(Name := "AcademicDegrees")
 Step("count before menus", Count)
 Step("menus: size of font", () => (Set("V1_A_ThisMenuItem", "11"), F_SizeOfFont(), c_FontSize))
 Step("menus: end chars", () => (Set("V1_A_ThisMenuItem", TransA["Comma ,"], "V1_A_ThisMenuItemPos", 7), F_ToggleEndChars(), HotstringEndChars))
-Step("menus: tips of library", () => (Set("V1_A_ThisMenuItem", "AcademicDegrees.csv"), F_ToggleLibraryTips(), a_Combined.Length " count " Count()))
+Step("menus: tips of library off, definitions stay", () => (Set("V1_A_ThisMenuItem", "AcademicDegrees.csv"), F_ToggleLibraryTips(), a_Combined.Length " count " Count()))
+Step("menus: tips of library on", () => (Set("V1_A_ThisMenuItem", "AcademicDegrees.csv"), F_ToggleLibraryTips(), Expect(a_Combined.Length, a_Id.Length), Count()))
 Step("menus: library off", () => (Set("V1_A_ThisMenuItem", "AcademicDegrees.csv"), F_ToggleLibrary(), Count()))
 Step("menus: library on", () => (Set("V1_A_ThisMenuItem", "AcademicDegrees.csv"), F_ToggleLibrary(), Count()))
 Step("suspend tips", () => (F_SuspendAllTips("toggle", true), F_SuspendAllTips("toggle", true)))
@@ -156,3 +377,39 @@ Step("log", () => (Set("V1_A_ThisMenuItem", TransA["enable"]), F_MenuLogEnDis(),
 Step("export static", () => (Set("T_File", ini_HADL "\AcademicDegrees.csv"), F_ExportLibraryStatic()))
 Step("export dynamic", F_ExportLibraryDynamic)
 Step("default configuration text", () => FileExist(ini_HADConfig) != "")
+PressKey(Vk, Trigger)	;the same message as from the keyboard; in v2 F8 and Del did nothing at first
+{
+	local n := o_Store.Count()
+	SelectRow(Trigger), V1_GuiControl("Focus", IdListView1), Sleep(50)
+	SendMessage(0x100, Vk, 0, IdListView1), Sleep(150)
+	return n - o_Store.Count()
+}
+SelectLibrary("AcademicDegrees")
+Step("keys: F8 deletes", () => Expect(PressKey(0x77, "AA/"), 1))
+Step("keys: Del deletes", () => Expect(PressKey(0x2E, "AS/"), 1))
+Step("keys: F1 does not delete", () => Expect(PressKey(0x70, "BA/"), 0))
+EnterInSearch()
+{
+	F_Searching(), V1_GuiControl("", IdSearchE1, "msc"), F_SearchPhrase(), Sleep(100)
+	V1_Gui("HS3Search: Default"), V1_LV_Modify(1, "+Select +Focus"), V1_GuiControl("Focus", IdSearchLV1), Sleep(50)
+	PostMessage(0x100, 0x0D, 0x1C0001, IdSearchLV1), Sleep(300)
+	V1_Gui("HS3: Default"), Expect(V1_LV_GetText(V1_LV_GetNext(), 2), "msc"), Expect(WinExist("ahk_id" HS3SearchHwnd), 0)
+}
+Step("keys: Enter in the search window", EnterInSearch)
+Layout(Width, Height)	;as described in README.md
+{
+	local L, T, B, S
+	T_V1.Guis["HS3"].Gui.Show("w" Width " h" Height " NoActivate x-20000"), Sleep(150)
+	L := V1_ControlPos("Pos", IdText10), T := V1_ControlPos("Pos", IdListView1), B := V1_ControlPos("Pos", IdButton5), S := V1_ControlPos("Pos", IdEdit10)
+	return {Table: T, Sandbox: S, IsLeft: L.X < B.X, Label: V1_GuiControlGet("Visible", IdText10)}
+}
+Resizing()
+{
+	local Low, Wide, High
+	if (!ini_Sandbox)
+		F_ToggleSandbox()
+	Low := Layout(900, 580), Wide := Layout(1300, 580), High := Layout(900, LeftColumnH + 250)
+	Expect(Low.IsLeft, 0), Expect(High.IsLeft, 1), Expect(Wide.Table.W - Low.Table.W, 400), Expect(Wide.Sandbox.W, Wide.Table.W), Expect(High.Table.H > Low.Table.H, 1), Expect(High.Sandbox.H, Low.Sandbox.H)
+	F_ToggleSandbox(), Low := Layout(900, 580), Expect(V1_GuiControlGet("Visible", IdEdit10), 0), Expect(Low.Label, 1), Expect(Low.IsLeft, 0), F_ToggleSandbox()
+}
+Step("window: resizing", Resizing)

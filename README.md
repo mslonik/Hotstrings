@@ -196,9 +196,15 @@ Click with the right mouse button on the table:
 
 <br />
 
-# Import and export of libraries (database)
+# Libraries and database
 
-Libraries (.csv) can be kept in a [SQLite](https://www.sqlite.org/) database. It is a part of Windows, so nothing has to be installed.
+*HotstringsV2* keeps definitions in an [SQLite](https://www.sqlite.org/) database (*Hotstrings.db*, next to *Config.ini*). SQLite is a part of Windows, so nothing has to be installed. Files .csv from the folder *Libraries* are used for import and export:
+
+- at the first start all .csv files are imported, they are not changed,
+- menu *Libraries* → *Save changed libraries to .csv files* writes your changes to the files,
+- menu *Libraries* → *Load new and changed .csv files* loads files which you added, downloaded or edited. It is checked also at start-up.
+
+The same without the application:
 
 - import of the whole folder: `v2\HotstringsDb.ahk import hotstrings.db Libraries`
 - export of all libraries: `v2\HotstringsDb.ahk export hotstrings.db ExportFolder`

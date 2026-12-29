@@ -208,8 +208,7 @@ F_EditLibHeader()
 		return
 	}
 
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . SelectedLibraryName)
-	LibraryHeader := F_ExtractHeader(TheWholeFile)
+	LibraryHeader := F_ExtractHeader(o_Store.Preamble(F_SelectedLibrary()))
 
 	WidthOfClient := V1_SysGet(SM_CXFULLSCREEN)	;Width of the client area for a full-screen window on the primary display monitor, in pixels.
 	MaxPrimaryMon := V1_SysGet(SM_CXMAXIMIZED)	;Default dimensions, in pixels, of a maximized top-level window on the primary display monitor.
@@ -270,31 +269,7 @@ LHB_Button_Save()
 	}
 	LibraryHeader := V1_GuiControlGet("", IdLHG_Edit1)
 
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . SelectedLibraryName)
-	Loop Parse, TheWholeFile, "`n", "`r" A_Space "" A_Tab
-	{
-		if (SubStr(A_LoopField, 1, 2) = "/*")	;ignore comments
-		{
-			BegCom := true
-			Continue
-		}
-		if (BegCom) and (SubStr(A_LoopField, -2) = "*/") ;ignore comments
-		{
-			BegCom := false
-			Continue
-		}
-		if (BegCom)
-			Continue
-		if (SubStr(A_LoopField, 1, 1) = ";")	;ignore comments
-			Continue
-		if (!A_LoopField)	;ignore empty lines
-			Continue
-		
-          LibFileBody .= A_LoopField . "`n"
-	}
-	TheWholeFile := "/*" . "`n" . LibraryHeader . "`n" . "*/" . "`n" . LibFileBody
-	V1_FileDelete(ini_HADL . "\" . SelectedLibraryName)
-	V1_FileAppend(TheWholeFile, ini_HADL . "\" . SelectedLibraryName, "UTF-8")
+	o_Store.SetPreamble(F_SelectedLibrary(), StrReplace("/*`n" . LibraryHeader . "`n*/`n`n", "`n", o_Store.Eol(F_SelectedLibrary())))
 	LHB_Button_Cancel()
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -317,8 +292,7 @@ F_ShowLibHeader()	;button: Show header
 	}
 	if (InStr(SelectedLibraryName, "DISABLED", true))
 		SelectedLibraryName := StrReplace(SelectedLibraryName, "DISABLED", "")
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . SelectedLibraryName)
-	LibraryHeader := F_ExtractHeader(TheWholeFile)
+	LibraryHeader := F_ExtractHeader(o_Store.Preamble(F_SelectedLibrary()))
 	if (LibraryHeader)
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Header of library"] . A_Space . SelectedLibraryName . ":" . "`n`n"  LibraryHeader)
 	else
@@ -357,11 +331,10 @@ F_Tt_HWT()	;Tt_HWT = Tooltip_Hostring Was Triggered
 	V1_Gui("Tt_HWT: Add", "Listbox", "HwndIdTt_HWT_LB1" . A_Space . "r1" . A_Space . "x" . OutputVarTempX . A_Space . "y" . OutputVarTempX . A_Space . "w" . OutputVarTempW + 4, TempText)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_StaticMenu_Keyboard(IsPreviousWindowIDvital*)	;future: get rid of ControlGet, ControlSend, determine number of items in ListBox: https://www.autohotkey.com/boards/viewtopic.php?t=43057
+F_StaticMenu_Keyboard(IsPreviousWindowIDvital := false, PressedKey := A_ThisHotkey)	;future: get rid of ControlGet, ControlSend, determine number of items in ListBox: https://www.autohotkey.com/boards/viewtopic.php?t=43057
 {
 	global	;assume-global mode of operation
-	local	PressedKey 		:= A_ThisHotkey
-		, 	temp 			:= ""
+	local	temp 			:= ""
 		,	Temp1 			:= ""
 		, 	Temp2 			:= ""
 		, 	ShiftTabIsFound 	:= false
@@ -465,7 +438,7 @@ F_StaticMenu_Keyboard(IsPreviousWindowIDvital*)	;future: get rid of ControlGet, 
 ,		IsCursorPressed := false
 ,		IntCnt := 1
 	}
-	if (PressedKey > NoPosInList)
+	if (!IsNumber(PressedKey)) or (PressedKey > NoPosInList)	;not a number: "~1", pressed when other window is active
 		return
 	Switch WhichLB, false
 	{
@@ -495,7 +468,7 @@ F_StaticMenu_Keyboard(IsPreviousWindowIDvital*)	;future: get rid of ControlGet, 
 ,			ReplacementString 	:= F_ConvertEscapeSequences(ReplacementString)
 	}
 
-	if (IsPreviousWindowIDvital[1])
+	if (IsPreviousWindowIDvital)
 	{
 		V1_WinActivate("ahk_id" PreviousWindowID)
 		; OutputDebug, % "PreviousWindowID 2:" . A_Tab . PreviousWindowID
@@ -5474,23 +5447,6 @@ UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)
 	V1_GuiControl("", IdText12b, Format("{:11}", v_LibHotstringCnt . " / " . v_TotalHotstringCnt))	;Text: Puts new contents into the control.
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ModifyLV(v_Triggerstring, NewOptions, SendFun, TextInsert, v_Comment)
-{
-	global	;assume-global mode of operation
-	local	Triggerstring := ""
-	
-	V1_GuiControl("+Redraw", IdListView1)	; -Readraw: This option serves as a hint to the control that allows it to allocate memory only once rather than each time a row is added, which greatly improves row-adding performance (it may also improve sorting performance).
-	Loop V1_LV_GetCount()
-	{
-		Triggerstring := V1_LV_GetText(A_Index, 2)
-		if (Triggerstring = v_Triggerstring)	;non-case sensitive comparison
-		{
-			V1_LV_Modify(A_Index, "Col2", v_Triggerstring, NewOptions, SendFun, TextInsert, v_Comment)	;do not affect the first column (EnDis)
-			Break
-		}
-	}
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ReadUserInputs(&TextInsert, &NewOptions, &SendFun) ;return true (1) in case of any problem. 
 {
 	global 	;assume-global mode of operation
@@ -5852,19 +5808,32 @@ F_GuiMoveLibs_CreateDetermine()
 	V1_Gui("MoveLibs: Default")
 	
 	V1_Gui("MoveLibs: Add", "Text", "x0 y0 HwndIdMoveLibs_T1", TransA["Select the target library:"])
-	V1_Gui("MoveLibs: Add", "ListView", "x0 y0 HwndIdMoveLibs_LV LV0x1 +AltSubmit -Hdr -Multi", "|")	;-Hdr (minus Hdr) to omit the header (the special top row that contains column titles). "|" is required! ;LV0x1 +/-Grid. Displays gridlines around rows and columns.
+	V1_Gui("MoveLibs: Add", "ListView", "x0 y0 HwndIdMoveLibs_LV LV0x1 +AltSubmit -Hdr -Multi", TransA["Library"])	;-Hdr (minus Hdr) to omit the header (the special top row that contains column titles). One column only. ;LV0x1 +/-Grid. Displays gridlines around rows and columns.
 	V1_Gui("MoveLibs: Add", "Button", "x0 y0 HwndIdMoveLibs_B1 Default gF_Move", TransA["Move (F8)"])
 	V1_Gui("MoveLibs: Add", "Button", "x0 y0 HwndIdMoveLibs_B2 gMoveLibsGuiCancel", TransA["Cancel"])
 	
 	v_xNext := c_xmarg
 ,	v_yNext := c_ymarg
 	V1_GuiControl("Move", IdMoveLibs_T1, "x" v_xNext "y" v_yNext)
-	
+
+	; Fill in IdMoveLibs_LV with values
+	SourceLibrary := V1_GuiControlGet("", IdDDL2)
+	for key, value in ini_LoadLib
+		if (value) and (key != SourceLibrary)
+			V1_LV_Add("", key)
+	if (V1_LV_GetCount())		;By default select the first position in list-view.
+		V1_LV_Modify(1, "Select")
+	V1_LV_ModifyCol(1, "Auto")	;as wide as the longest name
+	V1_SendMessage(0x101D, 0, 0, "", "ahk_id " . IdMoveLibs_LV)	;LVM_GETCOLUMNWIDTH
+	v_wNext := Ceil((V1_ErrorLevel + SysGet(2) + 2 * SysGet(45)) * 96 / A_ScreenDPI)	;2 = SM_CXVSCROLL, 45 = SM_CXEDGE; from pixels to units of controls
+
 	V1_P := V1_ControlPos("Pos", IdMoveLibs_LV), v_OutVarTemp2X := V1_P.X, v_OutVarTemp2Y := V1_P.Y, v_OutVarTemp2W := V1_P.W, v_OutVarTemp2H := V1_P.H
 	v_yNext := c_HofText + c_ymarg
 ,	v_hNext := v_OutVarTemp2H * 4
-	V1_GuiControl("Move", IdMoveLibs_LV, "x" v_xNext "y" v_yNext "h" v_hNext)	; by default ListView shows just 5 rows
-	
+,	v_wNext := Max(v_wNext, v_OutVarTemp2W)
+	V1_GuiControl("Move", IdMoveLibs_LV, "x" v_xNext "y" v_yNext "w" v_wNext "h" v_hNext)	; by default ListView shows just 5 rows
+	V1_LV_ModifyCol(1, "AutoHdr")	;the only column takes the whole width of the list
+
 	V1_P := V1_ControlPos("Pos", IdMoveLibs_LV), v_OutVarTemp1X := V1_P.X, v_OutVarTemp1Y := V1_P.Y, v_OutVarTemp1W := V1_P.W, v_OutVarTemp1H := V1_P.H
 	V1_P := V1_ControlPos("Pos", IdMoveLibs_B1), v_OutVarTemp2X := V1_P.X, v_OutVarTemp2Y := V1_P.Y, v_OutVarTemp2W := V1_P.W, v_OutVarTemp2H := V1_P.H
 	V1_P := V1_ControlPos("Pos", IdMoveLibs_B2), v_OutVarTemp3X := V1_P.X, v_OutVarTemp3Y := V1_P.Y, v_OutVarTemp3W := V1_P.W, v_OutVarTemp3H := V1_P.H
@@ -5881,14 +5850,6 @@ F_GuiMoveLibs_CreateDetermine()
 	v_xNext := c_xmarg + v_WB1 + v_DB
 ,	v_wNext := v_WB2
 	V1_GuiControl("Move", IdMoveLibs_B2, "x" v_xNext "y" v_yNext "w" v_wNext)
-	
-	; Fill in IdMoveLibs_LV with values
-	SourceLibrary := V1_GuiControlGet("", IdDDL2)
-	for key, value in ini_LoadLib
-		if (value) and (key != SourceLibrary)
-			V1_LV_Add("", key)
-	if (V1_LV_GetCount())		;By default select the first position in list-view.
-		V1_LV_Modify(1, "Select")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_MoveList()
@@ -6470,6 +6431,7 @@ F_GuiHS3_LVcolumnScale()
 	V1_LV_ModifyCol(2, TheRest / 3 . A_Space . "Left", TransA["Triggerstring"])
 	V1_LV_ModifyCol(5, TheRest / 3 . A_Space . "Left", TransA["Hotstring"])
 	V1_LV_ModifyCol(6, TheRest / 3 . A_Space . "Left", TransA["Comment"])
+	V1_LV_ModifyCol(7, 0)	;number of definition in the database, not displayed
 	V1_Gui("HS3: +DPIScale")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -6718,7 +6680,7 @@ F_SelectLibrary()
 ,			str1[4] := a_OutputFunction[key]
 ,			str1[5] := a_Hotstring[key]
 ,			str1[6] := a_Comment[key]
-			V1_LV_Add("", str1[1], str1[2], str1[3], str1[4], str1[5], str1[6])
+			V1_LV_Add("", str1[1], str1[2], str1[3], str1[4], str1[5], str1[6], a_Id[key])
 			v_LibHotstringCnt++
 		}
 	}
@@ -6744,7 +6706,7 @@ F_HSLV() ; copy content of List View 1 to editable fields of HS3 Gui
 			F_LV1_CopyContentToHS3()
 			V1_GuiControl("Focus", IdListView1)
 		Case "K":	;The user has pressed a key while the ListView has focus
-			temp := GetKeyName(Format("vk{:x}", A_EventInfo))
+			temp := GetKeyName(Format("vk{:x}", V1_A_EventInfo))
 			if (InStr(temp, "Del")) or (InStr(temp, "F8"))
 			{
 				FocusedControl := V1_GuiControlGet("HS3: Focus")
@@ -6758,98 +6720,25 @@ F_HSLV() ; copy content of List View 1 to editable fields of HS3 Gui
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_LV1_EnDisDefinition()	;enable or disable d(t, o, h)
 {
-	global	;a_Triggerstring, a_Options, a_EnableDisable, a_Combined, a_Hotstring, ini_TipsSortAlphabetically, ini_TipsSortByLength, v_SelectHotstringLibrary ;assume-global mode of operation
-	local	EnDis 		:= ""
-		, 	SelectedRow 	:= 0
-		, 	Triggerstring 	:= ""
-		, 	Options 		:= ""
-		, 	Hotstring 	:= ""
-		, 	OutFun 		:= ""
-		,	DefOnOff 		:= false
-		, 	key 			:= 0
-		, 	value 		:= ""
-		, 	index 		:= 0
-		, 	Temp1 		:= ""
-		, 	Oflag 		:= false
-		, 	TheWholeFile	:= ""
-		, 	LibraryHeader 	:= ""
+	global	;assume-global mode
+	local	Row := 0, Id := 0, key := 0, Enable := false
 
-	F_GuiHS3_EnDis("Disable")
 	V1_Gui("HS3: Default")	;in order to activate ListView
-	if !(SelectedRow := V1_LV_GetNext())
+	if !(Row := V1_LV_GetNext())
 		return
-	EnDis := V1_LV_GetText(SelectedRow, 	1)
-	Switch EnDis, false
-	{
-		Case "En":
-			DefOnOff 		:= false	;reverse logic
-,			EnDis		:= "Dis"
-		Case "Dis":
-			DefOnOff 		:= true	;reverse logic
-,			EnDis		:= "En"
-	}
-	Triggerstring := V1_LV_GetText(SelectedRow, 	2)
-	Options := V1_LV_GetText(SelectedRow, 	3)
-	OutFun := V1_LV_GetText(SelectedRow, 	4)
-	Hotstring := V1_LV_GetText(SelectedRow, 	5)
-
-	if (EnDis = "Dis")	;;the following lines are necessary for the scenario when definition is swtiched off in one library and created with different set of options in another one.
-	{
-		if (InStr(Options, "*"))
-			Options := StrReplace(Options, "*", "*0")
-		if (InStr(Options, "B0"))
-			Options := StrReplace(Options, "B0", "B")
-		if (InStr(Options, "Z"))
-			Options := StrReplace(Options, "Z", "Z0")
-	}
-
-	;1. Modify Hotstring definition
-	; OutputDebug, % "Options:" . Options . A_Space . "Triggerstring:" . Triggerstring . A_Space . "DefOnOff:" . DefOnOff . "`n"
-	F_ModifyHDef(Triggerstring, Options, Hotstring, OutFun, DefOnOff, Library := v_SelectHotstringLibrary)
-
-	;2. Modify a_tables
-	for key, value in a_Triggerstring
-	{
-		if (a_Triggerstring[key] = Triggerstring) and (a_Library[key] = SubStr(v_SelectHotstringLibrary, 1, -4))	;if matched within current library
-		{
-			a_EnableDisable[key] := EnDis	;in v2 loop variable does not exist after the loop
-			break
-		}
-	}
-
-	for index, _ in a_Combined	;recreate array a_Combined
-		a_Combined[index] := a_Triggerstring[index] . c_TextDelimiter . a_Options[index] . c_TextDelimiter . a_EnableDisable[index] . c_TextDelimiter . a_Hotstring[index]
-	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)
-	;3. Modify content of ListView
-	Loop V1_LV_GetCount()
-	{
-		Temp1 := V1_LV_GetText(A_Index, 2)
-		if (Temp1 = Triggerstring)	;non-case sensitive comparison
-		{
-			V1_LV_Modify(A_Index, "Col1", EnDis)
-			key := A_Index
-			Break
-		}
-	}
-	;4. Modify content of library file
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . v_SelectHotstringLibrary)
-	LibraryHeader 	:= F_ExtractHeader(TheWholeFile)
-	if (LibraryHeader)
-		LibraryHeader 	:= "/*`n" . LibraryHeader . "`n*/`n`n"
-,		TheWholeFile	:= ""
-	V1_FileDelete(ini_HADL . "\" . v_SelectHotstringLibrary)	;delete library file.
-	if (LibraryHeader)
-		V1_FileAppend(LibraryHeader, ini_HADL . "\" . v_SelectHotstringLibrary, "UTF-8")
-	F_SaveLVintoLibFile()
-	F_GuiHS3_EnDis("Enable")	;Enable all GuiControls
+	Id := V1_LV_GetText(Row, 7), key := F_KeyOfId(Id), Enable := a_EnableDisable[key] != "En"
+	o_Store.SetEnabled(Id, Enable)
+	if (Enable)
+		F_ModifyHDef(a_Triggerstring[key], a_Options[key], a_Hotstring[key], a_OutputFunction[key], true, a_Library[key])
+	else
+		F_SwitchOff(key)
+	a_EnableDisable[key] := Enable ? "En" : "Dis"
+	V1_LV_Modify(Row, "Col1", a_EnableDisable[key])
+	F_RefreshTips()
 	V1_GuiControl("Focus", IdListView1)
-	V1_LV_Modify(key, "Select" . A_Space . "Focus")
-
-	;5. If current definition was disabled, search for duplicated definitions and enable the first one.
-	if (EnDis = "Dis")
-		F_SearchSimilarDef(Triggerstring)
-
-	V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . A_Space . TransA["information"], TransA["New settings are now applied."], "10")	;dissapears after 10 s
+	if (!Enable)	;If current definition was disabled, search for duplicated definitions and enable the first one.
+		F_SearchSimilarDef(a_Triggerstring[key])
+	F_Confirm(TransA["New settings are now applied."], , , , , true)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_LV1_CopyContentToHS3()
@@ -7654,7 +7543,7 @@ F_GuiHS3_Create()
 	V1_GuiControl("+g", IdTextInfo16, TI_LibraryContent)
 	
 	V1_Gui("HS3: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
-	V1_Gui("HS3: Add", "ListView", "x0 y0 HwndIdListView1 LV0x1 vv_LibraryContent AltSubmit gF_HSLV -Multi Grid BackgroundE1E1E1", TransA["En/Dis|Triggerstring|Trigg Opt|Out Fun|Hotstring|Comment"])	;Trick with "BackgroundE1E1E1": There is no simple way to distinguish ListView header from the rest of table, but to change background color.
+	V1_Gui("HS3: Add", "ListView", "x0 y0 HwndIdListView1 LV0x1 vv_LibraryContent AltSubmit gF_HSLV -Multi Grid BackgroundE1E1E1", TransA["En/Dis|Triggerstring|Trigg Opt|Out Fun|Hotstring|Comment"] . "|Id")	;Trick with "BackgroundE1E1E1": There is no simple way to distinguish ListView header from the rest of table, but to change background color.
 	
 	V1_Gui("HS3: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColorHighlighted, c_FontType)
 	V1_Gui("HS3: Add", "Text", "x0 y0 HwndIdText10", TransA["Sandbox"] . A_Space . "(" . "F6" . A_Space . TransA["to activate"] . A_Space . "or" . A_Space . "Ctrl + F6" . A_Space . TransA["to toggle"] . ")")

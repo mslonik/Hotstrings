@@ -936,19 +936,16 @@ F_ToggleLibraryTips()
 	v_LibraryFlag := !(v_LibraryFlag)
 	V1_IniWrite(v_LibraryFlag, ini_HADConfig, "ShowTipsLibraries", V1_A_ThisMenuItem)
 	F_ValidateIniLibSections()
+	F_RefreshTips()
 
 	if (v_LibraryFlag)
 	{
-		F_LoadTriggTipsFromFile(V1_A_ThisMenuItem)	
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Triggerstring tips have been loaded from the following library file to memory:"] . "`n`n" . V1_A_ThisMenuItem)
 	}
 	else
 	{
-		F_UnloadTriggTipsFromMemory(V1_A_ThisMenuItem)
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Triggerstring tips related to the following library file have been unloaded from memory:"] . "`n`n" . V1_A_ThisMenuItem)
 	}
-
-	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------
 HS3GuiContextMenu(GuiHwnd, CtrlHwnd, EventInfo, IsRightClick, X, Y)

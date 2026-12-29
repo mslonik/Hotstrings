@@ -87,6 +87,18 @@ Test_ControlsByHandle()
 	V1_Gui("Cmd: Destroy")
 }
 
+Test_WindowWithoutNameOfControl()	;in v1 it was the first control of the window: menu of hotstrings needs it
+{
+	V1_Gui("Cmd: New", "+HwndIdA")
+	V1_Gui("Cmd: Add", "Listbox", "r3", "one|two|three")
+	V1_GuiControl("Choose", "ListBox1", 1), V1_Gui("Cmd: Show", "x-20000 y0 NoActivate")
+	T_Equal(V1_ControlGet("List", "", "", "ahk_id " IdA), "one`ntwo`nthree"), T_Equal(V1_ErrorLevel, 0)
+	V1_ControlSend("", "{Down}", "ahk_id " IdA), Sleep(100), T_Equal(V1_ControlGet("Choice", "", "", "ahk_id " IdA), "two")
+	V1_ControlSend("", "{Up}", "ahk_id " IdA), Sleep(100), T_Equal(V1_ControlGet("Choice", "", "", "ahk_id " IdA), "one")
+	V1_SendMessage(0x18B, 0, 0, "", "ahk_id " IdA), T_Equal(V1_ErrorLevel, 0)	;but SendMessage goes to the window itself
+	V1_Gui("Cmd: Destroy")
+}
+
 Test_ProcessAndRun()
 {
 	V1_Process("Exist", "hotstrings_missing.exe"), T_Equal(V1_ErrorLevel, 0)

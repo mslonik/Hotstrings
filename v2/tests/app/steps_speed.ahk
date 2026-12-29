@@ -1,0 +1,61 @@
+;Time of typical operations with all libraries. Start: RunApp.ps1 -Steps steps_speed.ahk
+Ms(Name, Fn, Repeat := 1)
+{
+	local a := 0, b := 0, f := 0
+	DllCall("QueryPerformanceFrequency", "Int64*", &f), DllCall("QueryPerformanceCounter", "Int64*", &a)
+	loop Repeat
+		Fn()
+	DllCall("QueryPerformanceCounter", "Int64*", &b)
+	T_Log("ok    " Format("{:9.1f}", (b - a) * 1000 / f / Repeat) " ms  " Name)
+}
+FillAndAdd(Trigger, Text)
+{
+	V1_GuiControl("", IdEdit1, Trigger), V1_GuiControl("", IdEdit2, Text), V1_GuiControl("", IdCheckBox1, 1), Sleep(20)
+	Ms("add " Trigger, F_AddHotstring)
+}
+T_Log("ok    " Format("{:9.1f}", A_TickCount - T_Start) " ms  start of the program, definitions: " a_Id.Length ", libraries: " o_Store.Libraries().Length)
+Ms("load all definitions from the database", F_LoadHotstringsFromLibraries)
+Ms("tips: table and sorting", F_RefreshTips)
+Ms("tips: first character after a change", () => F_PTTT("a"))
+Ms("tips: next character", () => F_PTTT("ap"), 20)
+F_GUIInit(), V1_GuiControl("ChooseString", IdDDL2, "AbbreviationsEnglish.csv")
+Ms("select the biggest library", F_SelectLibrary)
+FillAndAdd("zzspeed1/", "one"), FillAndAdd("zzspeed2/", "two"), FillAndAdd("zzspeed1/", "changed")
+Ms("disable definition", F_LV1_EnDisDefinition)
+Ms("delete definition", F_DeleteHotstring)
+Ms("  part: database, add", () => o_Store.Add("AbbreviationsEnglish", "*", "zzspeed3/", "SI", "x"))
+Ms("  part: refresh of tips", F_RefreshTips)
+Ms("save changed library to .csv", F_ExportChangedLibraries)
+Matching(Text)
+{
+	local n := 0, key, value
+	for key, value in a_Triggerstring
+		n += InStr(value, Text) = 1
+	return n
+}
+Rows()	;of the search window: number, and whether each of them begins with the searched text
+{
+	local Text := V1_GuiControlGet("", IdSearchE1), n := 0
+	V1_Gui("HS3Search: Default")
+	loop V1_LV_GetCount()
+		n += InStr(V1_LV_GetText(A_Index, 1), Text) = 1
+	return V1_LV_GetCount() "/" n
+}
+SearchWithTips()	;the tips window appears in the middle of the search
+{
+	F_Searching(), V1_GuiControl("", IdSearchE1, "a"), v_InputString := "", F_OneCharPressed(v_InputH, "a")
+	F_SearchPhrase(), Expect(Rows(), Matching("a") "/" Matching("a")), HS3SearchGuiEscape()
+	return Matching("a") " rows"
+}
+Step("search: interrupted by the tips window", SearchWithTips)
+SearchTyping(Text, Gap)	;real events of the Edit control, each letter begins a new search
+{
+	global v_InputString := ""
+	F_Searching(), V1_GuiControl("", IdSearchE1, ""), Sleep(700)
+	loop parse, Text
+		ControlSend("{Raw}" A_LoopField, IdSearchE1), F_OneCharPressed(v_InputH, A_LoopField), Sleep(Gap)
+	Sleep(1500), Expect(V1_GuiControlGet("", IdSearchE1), Text), Expect(Rows(), Matching(Text) "/" Matching(Text)), HS3SearchGuiEscape()
+	return Matching(Text) " rows"
+}
+for Gap in [10, 60, 150]
+	Step("search: typing 'api', a letter each " Gap " ms", SearchTyping.Bind("api", Gap))

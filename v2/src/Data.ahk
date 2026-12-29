@@ -1,37 +1,287 @@
 ﻿F_ChangeLibNameOK()
 {
 	global	;assume-global mode of operation
-	local	SelectedLibraryName := "", key := 0
+	local	OldName := F_SelectedLibrary(), key := 0, value := ""
 
 	V1_Gui("ALib: Submit", "NoHide")
-	if (v_NewLib == "")
+	if (!F_IsLibraryNameCorrect(v_NewLib))
+		return
+	if (o_Store.Has(v_NewLib)) and (StrLower(v_NewLib) != StrLower(OldName))
 	{
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Enter a new library name"])
+		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["A library with that name already exists!"])
 		return
 	}
-	v_NewLib .= ".csv"
-	SelectedLibraryName := V1_GuiControlGet("", IdDDL2)	;Select hotstring library (drop down list), retrieves the conntents of the control.
-	V1_FileMove(ini_HADL . "\" . SelectedLibraryName, ini_HADL . "\" . v_NewLib)
-	if (V1_ErrorLevel)
+	if (FileExist(F_LibraryFile(OldName)))
 	{
-		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], TransA["Something went wrong on time of file rename. Perhaps file was occupied by any process?"])
-		return
+		V1_FileMove(F_LibraryFile(OldName), F_LibraryFile(v_NewLib))
+		if (V1_ErrorLevel)
+		{
+			V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], TransA["Something went wrong on time of file rename. Perhaps file was occupied by any process?"])
+			return
+		}
 	}
+	o_Store.Rename(OldName, v_NewLib)
+	for key, value in a_Library
+		if (value = OldName)
+			a_Library[key] := v_NewLib
+	if (WinExist("ahk_id" HS3GuiHwnd))
+		V1_Gui("HS3: -Disabled")
+	if (WinExist("ahk_id" HS4GuiHwnd))
+		V1_Gui("HS4: -Disabled")
+	V1_Gui("ALib: Destroy")
+	F_RefreshLibraries()
+	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The library"] . "`n`n" . OldName . "`n`n" . TransA["has been renamed to"] . "`n`n" . v_NewLib)
+}
+; - - - - - - - - - - - - - - helpers of the database - - - - - - - - - - - - - -
+F_Text(Text)	;translation, or the text itself if the language file does not contain it yet
+{
+	global	TransA
+	return TransA[Text] = "" ? Text : TransA[Text]
+}
+
+F_SelectedLibrary()	;name without .csv and DISABLED, "" if nothing is selected
+{
+	global	IdDDL2
+	local	M := ""
+	return RegExMatch(V1_GuiControlGet("", IdDDL2), "i)^(.+)\.csv\b", &M) ? M[1] : ""
+}
+
+F_LibraryFile(Name)
+{
+	global	ini_HADL
+	return ini_HADL . "\" . Name . ".csv"
+}
+
+F_IsLibraryNameCorrect(Name)
+{
+	global	;assume-global mode of operation
+	if (Trim(Name) = "")
+		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Enter a name for the new library"])
+	else if (RegExMatch(Name, '[\\/:*?"<>|]'))
+		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], F_Text("Name of the library cannot contain any of the following characters") . ": \ / : * ? `" < > |")
 	else
+		return true
+	return false
+}
+
+F_Doubled(Id, Triggerstring)	;list of other definitions with the same triggerstring (not case sensitive, as in AutoHotkey), "" if there are none
+{
+	global	o_Store, ini_LoadLib
+	local	Item := "", Text := "", Count := 0
+	for Item in o_Store.Find(Triggerstring)
+		if (Item.Id != Id) and (++Count <= 10)
+			Text .= "`n" . Item.Library . ".csv:  " . Item.Trigger . "  →  " . SubStr(Item.Hotstring, 1, 60) . (StrLen(Item.Hotstring) > 60 ? "…" : "") . (Item.Enabled and ini_LoadLib[Item.Library . ".csv"] ? "" : "  (" . F_Text("switched off") . ")")
+	return Text = "" ? "" : "`n`n" . F_Text("The same triggerstring exists also in the following libraries") . ":" . Text . (Count > 10 ? "`n… (" . Count . ")" : "")
+}
+
+F_Confirm(Text, Triggerstring := "", Options := "", Hotstring := "", TheEnd := "", Disappears := false)	;confirmation of a change; it waits for OK or disappears after 5 s
+{
+	global	c_MB_I_Info, TransA
+	if (Triggerstring != "")
+		Text .= "`n`n" . TransA["triggerstring"] . ":" . A_Space . Triggerstring . "`n" . TransA["options"] . ":" . A_Space . Options . "`n" . TransA["hotstring"] . ":" . A_Space . Hotstring
+	V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], Text . TheEnd, Disappears ? 5 : "")
+}
+
+F_KeyOfId(Id)	;position of the definition in tables, 0 if its library is not loaded
+{
+	global	a_Id
+	local	key := 0, value := 0
+	for key, value in a_Id
+		if (value = Id)
+			return key
+	return 0
+}
+
+F_RowOfId(Id)	;row of the main List View, 0 if it is not there
+{
+	Loop V1_LV_GetCount()
+		if (V1_LV_GetText(A_Index, 7) = Id)
+			return A_Index
+	return 0
+}
+
+F_AddToTables(Id, Library, Options, Triggerstring, OutFun, EnDis, Hotstring, Comment)
+{
+	global	;assume-global mode of operation
+	a_Id.Push(Id), a_Library.Push(Library), a_Options.Push(Options), a_Triggerstring.Push(Triggerstring), a_OutputFunction.Push(OutFun)
+	a_EnableDisable.Push(EnDis), a_Hotstring.Push(Hotstring), a_Comment.Push(Comment)
+	v_TotalHotstringCnt := a_Id.Length
+}
+
+F_RemoveFromTables(key)
+{
+	global	;assume-global mode of operation
+	local	Table := []
+	for Table in [a_Id, a_Library, a_Options, a_Triggerstring, a_OutputFunction, a_EnableDisable, a_Hotstring, a_Comment]
+		Table.RemoveAt(key)
+	v_TotalHotstringCnt := a_Id.Length
+}
+
+F_SwitchOff(key)	;turns off hotstring. Some options have to run in "reversed" state, C2 is not known to AutoHotkey.
+{
+	global	;assume-global mode of operation
+	local	Options := StrReplace(a_Options[key], "C2", ""), Pair := []
+
+	if (a_EnableDisable[key] != "En")
+		return
+	for Pair in [["*", "*0"], ["B0", "B"], ["O", "O0"], ["Z", "Z0"]]
+		Options := StrReplace(Options, Pair[1], Pair[2])
+	F_ModifyHDef(a_Triggerstring[key], Options, a_Hotstring[key], a_OutputFunction[key], false, a_Library[key])
+}
+
+F_RefreshTips()	;creates table of triggerstring tips again
+{
+	global	;assume-global mode of operation
+	local	key := 0, value := "", Visible := Map()
+
+	for key, value in ini_ShowTipsLib
+		if (value)
+			Visible[StrLower(SubStr(key, 1, -4))] := true
+	a_Combined := []
+	for key, value in a_Library
+		if (Visible.Has(StrLower(value)))
+			a_Combined.Push(a_Triggerstring[key] . c_TextDelimiter . a_Options[key] . c_TextDelimiter . a_EnableDisable[key] . c_TextDelimiter . a_Hotstring[key])
+	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)
+}
+
+F_RefreshLibraries()	;after any change of the list of libraries
+{
+	F_ValidateIniLibSections()
+	F_RefreshListOfLibraries()	; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
+	F_UpdateSelHotLibDDL()
+	F_RefreshTips()
+}
+; - - - - - - - - - - - - - - database and library files - - - - - - - - - - - - - -
+F_OpenStore()	;definitions are kept in the database Hotstrings.db; .csv files are used only for import and export
+{
+	global	;assume-global mode of operation
+	local	Backup := v_ScriptDir . "\Hotstrings_backup.db", e := ""
+
+	try
 	{
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The library"] . "`n`n" . SelectedLibraryName . "`n`n" . TransA["has been renamed to"] . "`n`n" . v_NewLib)
-		if (WinExist("ahk_id" HS3GuiHwnd))
-			V1_Gui("HS3: -Disabled")
-		if (WinExist("ahk_id" HS4GuiHwnd))
-			V1_Gui("HS4: -Disabled")
-		V1_Gui("ALib: Destroy")
-		F_ValidateIniLibSections()
-		F_RefreshListOfLibraries()	; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
-		F_UpdateSelHotLibDDL()
-		for key, _ in a_Library
-			if (a_Library[key] = SubStr(SelectedLibraryName, 1, -4))
-				a_Library[key] := SubStr(v_NewLib, 1, -4)
-	}	
+		o_Store := T_HotstringStore(v_ScriptDir . "\Hotstrings.db")
+		if (o_Store.Count()) and (!FileExist(Backup) or DateDiff(A_Now, FileGetTime(Backup, "M"), "Hours") >= 24)	;once a day
+			o_Store.Backup(Backup)
+	}
+	catch as e
+	{
+		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], F_Text("The database with definitions cannot be opened.") . "`n`n" . v_ScriptDir . "\Hotstrings.db`n`n" . e.Message . "`n`n" . F_Text("Copy from the last day") . ":`n" . Backup)
+		ExitApp(17)
+	}
+	F_ImportChangedLibraries()
+}
+
+F_ImportChangedLibraries(params*)	;loads library files which are new or were changed outside of Hotstrings; without parameters: at start-up, only important messages
+{
+	global	;assume-global mode of operation
+	local	Name := "", Files := [], Newer := "", Imported := "", Refused := "", Path := ""
+
+	Loop Files, ini_HADL . "\*.csv"
+	{
+		Name := SubStr(A_LoopFileName, 1, -4), Path := A_LoopFilePath
+		if (!o_Store.Has(Name))
+			F_ImportCsv(Name, Path, &Imported, &Refused)
+		else
+			try
+				if (o_Store.IsFileChanged(Name, Path))
+					Files.Push(Name)
+			catch as e
+				Refused .= Name . ".csv: " . e.Message . "`n"
+	}
+	if (Files.Length)
+	{
+		for Name in Files
+			Newer .= Name . ".csv" . (F_IsInList(Name, o_Store.Changed()) ? "  (*)" : "") . "`n"
+		V1_MsgBox(c_MB_B_YesNo + c_MB_I_Question, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], F_Text("The following library files were changed outside of Hotstrings") . ":`n`n" . Newer . "`n" . F_Text("Do you want to load them? Definitions of these libraries will be replaced by content of the files.")
+			. (InStr(Newer, "(*)") ? "`n`n(*) " . F_Text("This library was changed also in Hotstrings. These changes would be lost.") : ""))
+		for Name in Files
+			if (V1_MsgResult = "Yes")
+				F_ImportCsv(Name, F_LibraryFile(Name), &Imported, &Refused)
+			else
+				o_Store.IgnoreFile(Name, F_LibraryFile(Name))
+	}
+	if (Refused)
+		V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], F_Text("The following library files were not loaded, because they contain errors") . ":`n`n" . Refused)
+	if (!params.Length)
+		return
+	F_RefreshLibraries()
+	if (F_SelectedLibrary() != "")
+		F_SelectLibrary()
+	if (Imported)
+		V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("The following libraries were loaded") . ":`n`n" . Imported)
+	else if (!Refused)
+		V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("There are no new or changed library files."))
+}
+
+F_IsInList(Item, List)
+{
+	local	value := ""
+	for value in List
+		if (value = Item)
+			return true
+	return false
+}
+
+F_ImportCsv(Name, Path, &Imported, &Refused)	;file with errors is refused as a whole, so nothing is lost without notice
+{
+	global	;assume-global mode of operation
+	local	Result := "", IsLoaded := F_IsInList(Name, a_Library), e := ""
+
+	try
+	{
+		if (IsLoaded)
+			F_UnloadHotstringsFromFile(Name . ".csv")
+		Result := o_Store.ImportCsv(Path, false, 1, Name)
+		o_Store.MarkSynchronized(Name, Path)
+		Imported .= Name . ".csv: " . Result.Count . "`n"
+	}
+	catch as e
+		Refused .= Name . ".csv: " . e.Message . "`n"
+	if (IsLoaded) or (f_StoreIsLoaded and Result)
+		F_LoadDefinitionsFromFile(Name . ".csv")
+}
+
+F_ExportChangedLibraries(params*)	;writes to .csv files only libraries which were changed in Hotstrings
+{
+	global	;assume-global mode of operation
+	local	Name := "", Saved := "", Conflicts := "", Failed := "", Names := o_Store.Changed(), Skip := [], e := ""
+
+	for Name in Names
+		try
+			if (FileExist(F_LibraryFile(Name))) and (o_Store.IsFileChanged(Name, F_LibraryFile(Name)))
+				Skip.Push(Name), Conflicts .= Name . ".csv`n"
+	if (Conflicts)
+	{
+		V1_MsgBox(c_MB_B_YesNo + c_MB_I_Question, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], F_Text("The following library files were changed outside of Hotstrings") . ":`n`n" . Conflicts . "`n" . F_Text("Do you want to overwrite them with definitions from Hotstrings?"))
+		if (V1_MsgResult = "Yes")
+			Skip := []
+	}
+	for Name in Names
+	{
+		if (F_IsInList(Name, Skip))
+			continue
+		try
+		{
+			o_Store.ExportCsv(Name, F_LibraryFile(Name)), o_Store.MarkSynchronized(Name, F_LibraryFile(Name))
+			Saved .= Name . ".csv`n"
+		}
+		catch as e
+			Failed .= Name . ".csv: " . e.Message . "`n"
+	}
+	if (Failed)
+		V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], F_Text("The following library files could not be saved") . ":`n`n" . Failed)
+	if (Saved)
+		V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("The following library files were saved") . ":`n`n" . Saved . "`n" . ini_HADL)
+	else if (!Conflicts) and (!Failed)
+		V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("All library files are up-to-date."))
+}
+
+F_LibraryText(Path)	;content of a library in format of .csv: from the database, or from the file if it is not there
+{
+	global	;assume-global mode of operation
+	local	Name := ""
+	SplitPath(Path, , , , &Name)
+	return o_Store.Has(Name) ? o_Store.LibraryToCsv(Name) : V1_FileRead(Path)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ExtractHeader(TheWholeFile)
@@ -78,61 +328,35 @@ F_ExtractHeader(TheWholeFile)
 F_DelLibByButton()
 {
 	global	;assume-global mode of operation
+	local	Name := F_SelectedLibrary()
 
-	V1_Gui(F_WhichGui() . ":" . A_Space . "Submit", "NoHide")
-	if (!v_SelectHotstringLibrary) or (v_SelectHotstringLibrary = TransA["↓ Click here to select hotstring library ↓"])
+	if (Name = "")
 	{
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["At first select library name which you intend to delete."])
 		return
 	}
-	V1_MsgBox(32+4, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], TransA["The selected library file will be permanently deleted."] . "`n" . TransA["Are you sure?"] . "`n`n" . v_SelectHotstringLibrary)
-	if (V1_MsgResult = "Yes")
+	V1_MsgBox(32+4, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], TransA["The selected library file will be permanently deleted."] . "`n" . TransA["Are you sure?"] . "`n`n" . Name . ".csv")
+	if (V1_MsgResult != "Yes")
+		return
+	F_UnloadHotstringsFromFile(Name . ".csv")
+	o_Store.DeleteLibrary(Name)
+	if (FileExist(F_LibraryFile(Name)))	;otherwise it would be loaded again at the next start
 	{
-		Critical("On")
-		F_GuiHS3_EnDis("Disable")	;EnDis = "Disable" or "Enable"
-		F_UnloadHotstringsFromFile(v_SelectHotstringLibrary)
-		V1_FileDelete(ini_HADL . "\" . v_SelectHotstringLibrary)
+		V1_FileDelete(F_LibraryFile(Name))
 		if (V1_ErrorLevel)
-			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Something went wrong on time of file removal."			])
-		F_ValidateIniLibSections()
-		F_RefreshListOfLibraries()	; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
-		F_UpdateSelHotLibDDL()	
-		a_Combined := []				;in order to refresh arrays of triggerstring tips
-		F_LoadHotstringsFromLibraries()	;in order to refresh arrays of triggerstring tips
-		F_LoadTTperLibrary()
-		F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)	;in order to refresh arrays of triggerstring tips
-		V1_LV_Delete()
-		F_GuiHS3_EnDis("Enable")	;EnDis = "Disable" or "Enable"
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The library has been deleted, its content have been removed from memory."] . "`n`n" . v_SelectHotstringLibrary)
-		Critical("Off")
-		return
+			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Something went wrong on time of file removal."])
 	}
-	if (V1_MsgResult = "No")
-		return
+	F_RefreshLibraries()
+	V1_Gui("HS3: Default")
+	V1_LV_Delete()
+	v_LibHotstringCnt := 0
+	UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)
+	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The library has been deleted, its content have been removed from memory."] . "`n`n" . Name . ".csv")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_DeleteLibrary()
+F_DeleteLibrary()	;position in menu
 {
-	global	;assume-global mode of operation
-	local	SelectedLibraryName := "", SelectedLibraryFile := "", temp := 0
-
-	SelectedLibraryName := V1_GuiControlGet("", IdDDL2)	;Select hotstring library (drop down list), retrieves the conntents of the control. v_SelectHotstringLibrary
-	if (!SelectedLibraryName) or (SelectedLibraryName = TransA["↓ Click here to select hotstring library ↓"])	;if SelectedLibraryName is empty
-	{
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["In order to Delete selected library filename at first select one from drop down list."])
-		return
-	}
-	F_UnloadHotstringsFromFile(SelectedLibraryName)
-	V1_FileDelete(ini_HADL . "\" . SelectedLibraryName)
-	if (V1_ErrorLevel)
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Something went wrong on time of file removal."	])
-	F_ValidateIniLibSections()
-	F_RefreshListOfLibraries()		; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
-	F_UpdateSelHotLibDDL()
-	a_Combined := []				;in order to refresh arrays of triggerstring tips
-	F_LoadHotstringsFromLibraries()	;in order to refresh arrays of triggerstring tips
-	F_LoadTTperLibrary()
-	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)	;in order to refresh arrays of triggerstring tips
+	F_DelLibByButton()
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ALibOK()
@@ -141,19 +365,12 @@ F_ALibOK()
 	local	LastChosenLibraryName := "", WhichGui := F_WhichGui()
 
 	V1_Gui("ALib: Submit", "NoHide")
-	if (v_NewLib == "")
-	{
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Enter a name for the new library"])
-		if (WhichGui = "HS3")
-			V1_Gui("HS3: -Disabled")
-		if (WhichGui = "HS4")
-			V1_Gui("HS4: -Disabled")
+	if (!F_IsLibraryNameCorrect(v_NewLib))
 		return
-	}
-	v_NewLib .= ".csv"
-	if !FileExist(ini_HADL . "\" . v_NewLib)
+	if (!o_Store.Has(v_NewLib)) and (!FileExist(F_LibraryFile(v_NewLib)))
 	{
-		V1_FileAppend("", ini_HADL . "\" . v_NewLib, "UTF-8")
+		o_Store.CreateLibrary(v_NewLib)
+		v_NewLib .= ".csv"
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The library"] . A_Space . v_NewLib . A_Space . TransA["has been created."])
 		if (WhichGui = "HS3")
 		{
@@ -167,9 +384,7 @@ F_ALibOK()
 		}
 		V1_Gui("ALib: Destroy")
 		
-		F_ValidateIniLibSections()
-		F_RefreshListOfLibraries()	; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
-		F_UpdateSelHotLibDDL()
+		F_RefreshLibraries()
 		if (WhichGui = "HS3")
 			V1_GuiControl("ChooseString", IdDDL2, LastChosenLibraryName)
 		if (WhichGui = "HS4")
@@ -289,221 +504,79 @@ F_DownloadPublicLibraries()
 	
 	if (V1_MsgResult = "Yes")
 	{
-		F_ValidateIniLibSections()
-		F_LoadHotstringsFromLibraries()
-		F_LoadTTperLibrary()
-		F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)
-		F_RefreshListOfLibraries()	; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
-		F_UpdateSelHotLibDDL()
+		F_ImportChangedLibraries("menu")
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_AddHotstring()
+F_AddHotstring()	;adds a new definition or changes the existing one
 {
-	global ;v_EnDis ;assume-global mode of operation
-	local 	vHotstring := "", NewOptions := "", OldOptions := ""
-		, 	f_ChangeExisting := false	;this flag is set if only existing definition must be changed (no need to create a new one)
- 		,	SendFun := "", Overwrite := ""
-		,	key := 0
-		,	DuplicatedKey := 0
-		, 	value := "", WhichGuiEnable := "", TheWholeFile := "", LibraryHeader := ""
-		,	HC2SubstOpt := ""	;hotstring (definition) C2 substitute options (string); variable to keep that user wants to set up C2 option for order of letters; actually what is set for Hotstring function is "" option instead of "C2" option
+	global ;assume-global mode of operation
+	local 	vHotstring := "", NewOptions := "", SendFun := ""
+		,	Library := "", Id := 0, key := 0, Row := 0
+		,	Item := "", Same := "", Similar := "", Other := "", Doubled := ""	;definitions with the same triggerstring
 
 	;1. Read all inputs.
-	WhichGuiEnable := F_WhichGui()
-	if (F_ReadUserInputs(&vHotstring, &NewOptions, &SendFun))	;return true (1) in case of any problem. 
+	F_WhichGui()
+	if (F_ReadUserInputs(&vHotstring, &NewOptions, &SendFun))	;return true (1) in case of any problem.
 		return
-	
-	;2. Create or modify (triggerstring, hotstring) definition according to inputs. 
+	Library := SubStr(v_SelectHotstringLibrary, 1, -4)
 	V1_Gui("HS3: Default")	;All of the ListView function operate upon the current default GUI window.
-	for key, value in a_Triggerstring	;at first check if the same triggerstring does not exist in the same library
+
+	;2. Look for the same triggerstring
+	for Item in o_Store.Find(v_Triggerstring)	;not case sensitive
 	{
-		if (a_Triggerstring[key] == v_Triggerstring) 
-			and (a_Library[key] = SubStr(v_SelectHotstringLibrary, 1, -4))	;case sensitive string comparison!
-		{
-			OldOptions 		:= a_Options[key]
-		,	f_ChangeExisting := true	;if exist in the same library, no new definition is required, so set the flag (existing definition will be just changed)
-		,	DuplicatedKey		:= key
-			break
-		}
-	}
-	if (!f_ChangeExisting)
-	{			;second check, look into the same library / definition if they do not differ from each other when case is checked
-		key := 0	;the seconu use of "for" loop require zeroing of index variable
-		for key, value in a_Triggerstring
-		{
-			if (a_Triggerstring[key] = v_Triggerstring) 
-				and (a_Library[key] = SubStr(v_SelectHotstringLibrary, 1, -4))	;case insensitive string comparison!
-			{
-				OldOptions 		:= a_Options[key]
-				if (InStr(OldOptions, "C", false)) and (InStr(NewOptions, "C", false))	;if old definitions had C option set and new definition has C option set and they are not identical.
-				{
-					f_ChangeExisting := false
-					break
-				}
-				else
-				{
-					V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["In order to add similar definition to existing one use C option for both definitions (old and new) and change the case of triggerstrings."])
-					return
-				}
-			}
-		}
+		if (Item.Library != Library)
+			Other := Other or !ini_LoadLib[Item.Library . ".csv"] ? Other : Item
+		else if (Item.Trigger == v_Triggerstring)
+			Same := Same ? Same : Item
+		else
+			Similar := Item
 	}
 
-	key := 0	;the seconu use of "for" loop require zeroing of index variable
-	for key, value in a_Triggerstring	;third check, this time check all other libraries if the same definition does not exist elsewhere. If it does, ask user what to do.
+	;3. Modify existing definition
+	if (Same)
 	{
-		if (a_Library[key] != SubStr(v_SelectHotstringLibrary, 1, -4))	
-			and (a_Triggerstring[key] = v_Triggerstring)				;case insensitive string comparison!
-		{
-			f_ChangeExisting := false
-			V1_MsgBox(c_MB_I_Info + c_MB_B_YesNo, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The triggerstring"] . A_Space . "`"" .  v_Triggerstring . "`"" . A_Space .  TransA["already exists in another library"] . ":" . A_Space . a_Library[key] . "." . "csv" . "`n`n" . TransA["Do you want to proceed?"] . "`n`n" . TransA["If you answer `"No`" edition of the current definition will be interrupted."] . "`n" . TransA["If you answer `"Yes`" definition existing in another library will not be changed."])
-			if (V1_MsgResult = "No")
-			{
-				Switch WhichGuiEnable, false	;Enable all GuiControls for time of adding / editing of d(t, o, h)	
-				{
-					Case "HS3":
-						V1_GuiControl("+Redraw", IdListView1)	; -Readraw: This option serves as a hint to the control that allows it to allocate memory only once rather than each time a row is added, which greatly improves row-adding performance (it may also improve sorting performance).
-						F_GuiHS3_EnDis("Enable")
-					Case "HS4": 	F_GuiHS4_EnDis("Enable")
-				}
-				return
-			}
-			if (V1_MsgResult = "Yes")
-				break
-		}
-	}
-	
-	; 3. Modify existing definition
-	if (f_ChangeExisting)	;modify existing definition
-	{
-		if (NewOptions = OldOptions) and (vHotstring == a_Hotstring[DuplicatedKey]) and (SendFun = a_OutputFunction[DuplicatedKey]) and (v_Comment == a_Comment[DuplicatedKey])
+		if (NewOptions = Same.Options) and (vHotstring == Same.Hotstring) and (SendFun = Same.Function) and (v_Comment == Same.Comment)
 		{
 			V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["New definition is identical with existing one. Please try again."])
 			return
 		}
-		Switch WhichGuiEnable, false	;Disable all GuiControls for time of adding / editing of d(t, o, h)	
-		{
-			Case "HS3":	F_GuiHS3_EnDis("Disable")
-			Case "HS4": 	F_GuiHS4_EnDis("Disable")
-		}
-
-		Overwrite := F_ChangeExistingDef(OldOptions, NewOptions, a_Triggerstring[DuplicatedKey], a_Library[DuplicatedKey], SendFun, vHotstring, v_Comment, a_EnableDisable[DuplicatedKey])
-		if (Overwrite = "Yes")
-		{
-			V1_Gui("HS3Search: Destroy")
-			F_ChangeDefInArrays(DuplicatedKey, NewOptions, SendFun, vHotstring, v_Comment)
-			F_ModifyLV(v_Triggerstring, NewOptions, SendFun, vHotstring, v_Comment)
-
-			;7. Delete library file.
-			TheWholeFile := V1_FileRead(ini_HADL . "\" . v_SelectHotstringLibrary)
-			LibraryHeader 	:= F_ExtractHeader(TheWholeFile)
-			if (LibraryHeader)
-				LibraryHeader 	:= "/*`n" . LibraryHeader . "`n*/`n`n"
-			,	TheWholeFile	:= ""
-			V1_FileDelete(ini_HADL . "\" . v_SelectHotstringLibrary)
-
-			;8. Save List View into the library file.
-			if (LibraryHeader)
-				V1_FileAppend(LibraryHeader, ini_HADL . "\" . v_SelectHotstringLibrary, "UTF-8")
-			F_SaveLVintoLibFile()
-			Switch WhichGuiEnable, false	;Enable all GuiControls for time of adding / editing of d(t, o, h)
-			{
-				Case "HS3":	F_GuiHS3_EnDis("Enable")	
-				Case "HS4": 	F_GuiHS4_EnDis("Enable")
-			}
-			V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . A_Space . TransA["information"], TransA["New settings are now applied."], "10")	;dissapears after 10 s
+		if (F_ChangeExistingDef(Same.Options, NewOptions, Same.Trigger, Library, SendFun, vHotstring, v_Comment, Same.Enabled ? "En" : "Dis") != "Yes")
 			return
-		}
-		if (Overwrite = "No")
-		{
-			Switch WhichGuiEnable, false	;Enable all GuiControls for time of adding / editing of d(t, o, h)	
-			{
-				Case "HS3":
-                         V1_GuiControl("+Redraw", IdListView1)	; -Readraw: This option serves as a hint to the control that allows it to allocate memory only once rather than each time a row is added, which greatly improves row-adding performance (it may also improve sorting performance).
-                         F_GuiHS3_EnDis("Enable")	
-				Case "HS4": 	F_GuiHS4_EnDis("Enable")
-			}
-			return
-		}
+		o_Store.Update(Same.Id, NewOptions, Same.Trigger, SendFun, vHotstring, v_Comment, Same.Enabled)
+		if (key := F_KeyOfId(Same.Id))
+			a_Options[key] := NewOptions, a_OutputFunction[key] := SendFun, a_Hotstring[key] := vHotstring, a_Comment[key] := v_Comment
+		if (Row := F_RowOfId(Same.Id))
+			V1_LV_Modify(Row, "Col3", NewOptions, SendFun, vHotstring, v_Comment)
+		V1_Gui("HS3Search: Destroy")
+		F_RefreshTips()
+		F_Confirm(TransA["New settings are now applied."], , , , , true)
+		return
 	}
-
-	; 4. Create new definition
-	Switch WhichGuiEnable, false	;Disable all GuiControls for time of adding / editing of d(t, o, h)	
+	if (Similar) and !(InStr(Similar.Options, "C") and InStr(NewOptions, "C"))
 	{
-		Case "HS3":	F_GuiHS3_EnDis("Disable")
-		Case "HS4": 	F_GuiHS4_EnDis("Disable")
+		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["In order to add similar definition to existing one use C option for both definitions (old and new) and change the case of triggerstrings."])
+		return
 	}
+	if (Other)
+	{
+		V1_MsgBox(c_MB_I_Info + c_MB_B_YesNo, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The triggerstring"] . A_Space . "`"" . v_Triggerstring . "`"" . A_Space . TransA["already exists in another library"] . ":" . A_Space . Other.Library . ".csv" . "`n`n" . TransA["Do you want to proceed?"] . "`n`n" . TransA["If you answer `"No`" edition of the current definition will be interrupted."] . "`n" . TransA["If you answer `"Yes`" definition existing in another library will not be changed."])
+		if (V1_MsgResult != "Yes")
+			return
+	}
+
+	;4. Create new definition
+	Id := o_Store.Add(Library, NewOptions, v_Triggerstring, SendFun, vHotstring, v_Comment)
 	F_ModifyHDef(v_Triggerstring, NewOptions, vHotstring, SendFun, true, v_SelectHotstringLibrary)
-
-	; 5. Update global arrays
-	F_UpdateGlobalArrays(NewOptions, SendFun, "En", vHotstring)
-
-	;6. Update and sort List View. ;future: gui parameter for sorting
-	V1_LV_Add("Select",  "En", v_Triggerstring, NewOptions, SendFun, vHotstring, v_Comment)
+	F_AddToTables(Id, Library, NewOptions, v_Triggerstring, SendFun, "En", vHotstring, v_Comment)
+	F_RefreshTips()
+	V1_LV_Add("", "En", v_Triggerstring, NewOptions, SendFun, vHotstring, v_Comment, Id)
 	V1_LV_ModifyCol(2, "Sort")
-	F_LV1_CopyContentToHS3()
-
-	;7. Delete library file. 
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . v_SelectHotstringLibrary)
-	LibraryHeader	:= F_ExtractHeader(TheWholeFile)
-	if (LibraryHeader)
-		LibraryHeader 	:= "/*`n" . LibraryHeader . "`n*/`n`n"
-,		TheWholeFile	:= ""	
-
-	V1_FileDelete(ini_HADL . "\" . v_SelectHotstringLibrary)
-
-	;8. Save List View into the library file.
-	if (LibraryHeader)
-		V1_FileAppend(LibraryHeader, ini_HADL . "\" . v_SelectHotstringLibrary, "UTF-8")
-	F_SaveLVintoLibFile()
-
-	;9. Increment library counter.
-	UpdateLibraryCounter(++v_LibHotstringCnt, ++v_TotalHotstringCnt)
-	Switch WhichGuiEnable, false	;Enable all GuiControls for time of adding / editing of d(t, o, h)	
-	{
-		Case "HS3":	F_GuiHS3_EnDis("Enable")
-		Case "HS4": 	F_GuiHS4_EnDis("Enable")
-	}
-	V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Hotstring added to the file"] . A_Space . v_SelectHotstringLibrary . "!", "10")	;this line should be the very last and user confirmation shouldn't be required (10 s, last parameter)
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_SaveLVintoLibFile()
-{
-	global	;assume-global mode of operation
-
-	V1_FileAppend(F_ConvertListViewIntoTxt(), ini_HADL . "\" . v_SelectHotstringLibrary, "UTF-8")
-	V1_GuiControl("+Redraw", IdListView1)	;Afterward, use GuiControl, +Redraw to re-enable redrawing (which also repaints the control).
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_UpdateGlobalArrays(NewOptions, SendFunFileFormat, EnDis, TextInsert)
-{
-	global	;assume-global mode of operation
-	local	temp := ""
-	a_Library			.Push(SubStr(v_SelectHotstringLibrary, 1, -4))
-	a_Triggerstring	.Push(v_Triggerstring)
-	a_Options	.Push(NewOptions)
-	a_OutputFunction	.Push(SendFunFileFormat)
-	a_EnableDisable	.Push(EnDis)
-	a_Hotstring		.Push(TextInsert)
-	a_Comment			.Push(v_Comment)
-	a_Combined		.Push(v_Triggerstring . c_TextDelimiter . NewOptions . c_TextDelimiter . EnDis . c_TextDelimiter . TextInsert)
-	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ChangeDefInArrays(key, NewOptions, SendFun, TextInsert, v_Comment)
-{
-	global	;assume-global mode of operation
-	local	index := 0
-
-	a_Triggerstring[key] 	:= v_Triggerstring
-, 	a_Options[key] 	:= NewOptions
-, 	a_OutputFunction[key] 	:= SendFun
-, 	a_Hotstring[key] 		:= TextInsert
-, 	a_Comment[key] 		:= v_Comment
-	for index, _ in a_Combined	;recreate array a_Combined
-		a_Combined[index] := a_Triggerstring[index] . c_TextDelimiter . a_Options[index] . c_TextDelimiter . a_EnableDisable[index] . c_TextDelimiter . a_Hotstring[index]
-	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)	
+	V1_LV_Modify(F_RowOfId(Id), "Vis +Select +Focus")
+	V1_Gui("HS3Search: Destroy")
+	UpdateLibraryCounter(++v_LibHotstringCnt, v_TotalHotstringCnt)
+	Doubled := F_Doubled(Id, v_Triggerstring)
+	F_Confirm(F_Text("New definition was added."), v_Triggerstring, NewOptions, vHotstring, "`n`n" . TransA["Library name:"] . A_Space . v_SelectHotstringLibrary . Doubled, Doubled = "")	;it does not disappear if there is something to read
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ChangeExistingDef(OldOptions, NewOptions, FoundTriggerstring, Library, SendFun, TextInsert, Comment, OldEnDis)	;FoundTriggerstring = a_Triggerstring[key]; Library = a_Library[key]
@@ -540,251 +613,96 @@ F_ChangeExistingDef(OldOptions, NewOptions, FoundTriggerstring, Library, SendFun
 F_Move()	;activated by pressing button "Move (F8)" within GUI window MoveLibs
 {
 	global	;assume-global mode
-	local 	NoOnTheList := 0, Temp1 := "", SourceLibrary := "", DestinationLibrary := "", SearchedTriggerstring := ""
-,			Triggerstring := "", TriggOpt := "", OutFun := "", EnDis := "", Hotstring := "", Comment := ""
-,			WhichRow := 0, TheWholeFile := "", LibraryHeader := ""
+	local 	NoOnTheList := 0, Destination := "", Id := 0, key := 0, Item := "", Existing := "", Source := ""
 
 	DetectHiddenWindows(true)
-	if WinExist("ahk_id"  HS3SearchHwnd)	;In case HS3Search was available (only hidden) on time of Move, it must be destroyed. If it is not destroyed, it shows old search results, so before Move.
+	if WinExist("ahk_id"  HS3SearchHwnd)	;If it is not destroyed, it shows old search results
 		V1_Gui("HS3Search: Destroy")
 	DetectHiddenWindows(false)
-	V1_Gui("HS3:			+Disabled")
 	V1_Gui("MoveLibs: 	Default")
-	V1_Gui("MoveLibs: 	Submit", "NoHide")
-	NoOnTheList := V1_LV_GetNext("S")
-	OutputDebug("NoOnTheList:" . NoOnTheList . "`n")
-	if (NoOnTheList = 0)
-	{
-		V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["There is the only one library, so you can't move definition to another library."])
-		V1_Gui("HS3:			-Disabled")
-		V1_Gui("MoveLibs: 	Destroy")
-		return
-	}	
-	F_GuiHS3_EnDis("Disable")			;Disable all GuiControls for deletion time d(t, o, h)
-
-	DestinationLibrary := V1_LV_GetText(NoOnTheList)	;row number DestinationLibrary into OutputVar = v_SelectHotstringLibrary
+	NoOnTheList := V1_LV_GetNext()
+	Destination := NoOnTheList ? SubStr(V1_LV_GetText(NoOnTheList), 1, -4) : ""
 	V1_Gui("HS3:			-Disabled")
 	V1_Gui("MoveLibs: 	Destroy")
-	SourceLibrary := V1_GuiControlGet("", IdDDL2)
-
 	V1_Gui("HS3:			Default")
-	WhichRow := V1_LV_GetNext(, "Focused")
-	EnDis := V1_LV_GetText(WhichRow, 1)
-	Triggerstring := V1_LV_GetText(WhichRow, 2)
-	TriggOpt := V1_LV_GetText(WhichRow, 3)
-	OutFun := V1_LV_GetText(WhichRow, 4)
-	Hotstring := V1_LV_GetText(WhichRow, 5)
-	Comment := V1_LV_GetText(WhichRow, 6)
-
-	V1_GuiControl("ChooseString", IdDDL2, DestinationLibrary)
-	V1_Gui("HS3: 		Submit", "NoHide")	;this line is necessary to v_SelectHotstringLibrary <- DestinationLibrary
-	F_SelectLibrary()	;DestinationLibrary 
-	Loop V1_LV_GetCount()
+	if (Destination = "")
 	{
-		Temp1 := V1_LV_GetText(A_Index, 2)
-		if (Temp1 == Triggerstring)
-		{
-			V1_MsgBox("308", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["The selected triggerstring already exists in destination library file:"] . "`n`n" 	. Triggerstring . "`n" 	. DestinationLibrary . "`n`n" . TransA["Do you want to replace it with source definition?"])
-			if (V1_MsgResult = "Yes")
-			{
-				V1_LV_Delete(A_Index)
-			}
-			if (V1_MsgResult = "No")
-			{
-				V1_Gui("HS3:			-Disabled")
-				V1_Gui("HS3:			Default")
-				F_GuiHS3_EnDis("Enable")
-				return
-			}
-		}
+		V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["There is the only one library, so you can't move definition to another library."])
+		return
 	}
-	
-	V1_LV_Add("", EnDis, Triggerstring, TriggOpt, OutFun, Hotstring, Comment) ;add to ListView
-	V1_LV_ModifyCol(2, "Sort")
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . DestinationLibrary)
-
-	LibraryHeader	:= F_ExtractHeader(TheWholeFile)
-	if (LibraryHeader)
-		LibraryHeader 	:= "/*`n" . LibraryHeader . "`n*/`n`n"
-,		TheWholeFile	:= ""	
-	V1_FileDelete(ini_HADL . "\" . DestinationLibrary)	;delete the old destination file.
-	if (LibraryHeader)
-		V1_FileAppend(LibraryHeader, ini_HADL . "\" . DestinationLibrary, "UTF-8")
-	V1_FileAppend(F_ConvertListViewIntoTxt(), ini_HADL . "\" . DestinationLibrary, "UTF-8")
-	
-	V1_GuiControl("ChooseString", IdDDL2, SourceLibrary)
-	V1_Gui("HS3: 		Submit", "NoHide")	;this line is necessary to v_SelectHotstringLibrary <- SourceLibrary
-	F_SelectLibrary() ;Remove the definition from source table / file.
-	Loop V1_LV_GetCount()
+	Id := V1_LV_GetText(V1_LV_GetNext(, "Focused"), 7), key := F_KeyOfId(Id)
+	if (!key)
+		return
+	for Item in o_Store.Find(a_Triggerstring[key])
+		if (Item.Library = Destination) and (Item.Trigger == a_Triggerstring[key])
+			Existing := Item
+	if (Existing)
 	{
-		Temp1 := V1_LV_GetText(A_Index, 2)
-		if (Temp1 == Triggerstring)
-		{
-			V1_LV_Delete(A_Index)
-			break
-		}
+		V1_MsgBox("308", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["The selected triggerstring already exists in destination library file:"] . "`n`n" . Existing.Trigger . "`n`n" . Existing.Hotstring . "`n`n" . TransA["Do you want to proceed?"])
+		if (V1_MsgResult != "Yes")
+			return
+		F_DeleteById(Existing.Id)
 	}
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . SourceLibrary)
-	LibraryHeader	:= F_ExtractHeader(TheWholeFile)
-	if (LibraryHeader)
-		LibraryHeader 	:= "/*`n" . LibraryHeader . "`n*/`n`n"
-,		TheWholeFile	:= ""	
-	V1_FileDelete(ini_HADL . "\" . SourceLibrary)	;delete the old source filename.
-	if (LibraryHeader)
-		V1_FileAppend(LibraryHeader, ini_HADL . "\" . SourceLibrary, "UTF-8")
-	V1_FileAppend(F_ConvertListViewIntoTxt(), ini_HADL . "\" . SourceLibrary, "UTF-8")
-	F_LoadLibrariesToTables()	; Hotstrings are already loaded by function F_LoadHotstringsFromLibraries(), but auxiliary tables have to be loaded again. Those (auxiliary) tables are used among others to fill in LV_ variables.
-	V1_GuiControl("ChooseString", IdDDL2, DestinationLibrary)
-	V1_Gui("HS3: 		Submit", "NoHide")	;this line is necessary to v_SelectHotstringLibrary <- DestinationLibrary
-	F_SelectLibrary()	;DestinationLibrary
-	Loop V1_LV_GetCount()
-	{
-		v_SearchedTriggerString := V1_LV_GetText(A_Index, 2)
-		if (v_SearchedTriggerString == Triggerstring)
-		{
-			V1_LV_Modify(A_Index, "Vis +Select +Focus")
-			break
-		}
-	}
-	F_GuiHS3_EnDis("Enable")			;Enable all GuiControls after deletion
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_RemoveFromSearchTable(triggerstring)
-{
-	global	;assume-global mode of operation
-	local	temp 	:= SubStr(v_SelectHotstringLibrary, 1, -4)
-		,	key 		:= 0
-		,	value 	:= ""
-
-	for key, value in a_Triggerstring
-		if (value == triggerstring) and (a_Library[key] = temp)
-		{
-			a_Library			.RemoveAt(key)
-			a_Triggerstring	.RemoveAt(key)
-			a_Options			.RemoveAt(key)
-			a_OutputFunction	.RemoveAt(key)
-			a_EnableDisable	.RemoveAt(key)
-			a_Hotstring		.RemoveAt(key)
-			a_Comment			.RemoveAt(key)
-			break
-		}
+	o_Store.Move(Id, Destination)
+	key := F_KeyOfId(Id)	;it could be changed by F_DeleteById
+	Source := a_Library[key], a_Library[key] := Destination
+	if (Existing)	;hotstring with the same triggerstring was switched off
+		F_ModifyHDef(a_Triggerstring[key], a_Options[key], a_Hotstring[key], a_OutputFunction[key], a_EnableDisable[key] = "En", Destination)
+	F_RefreshTips()
+	V1_GuiControl("ChooseString", IdDDL2, Destination . ".csv")
+	F_SelectLibrary()
+	V1_LV_Modify(F_RowOfId(Id), "Vis +Select +Focus")
+	F_Confirm(F_Text("The definition was moved to another library."), a_Triggerstring[key], a_Options[key], a_Hotstring[key], "`n`n" . Source . ".csv  →  " . Destination . ".csv" . F_Doubled(Id, a_Triggerstring[key]))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_DeleteHotstring()
 {
 	global ;assume-global mode
-	local 	LibraryFullPathAndName 	:= ini_HADL . "\" . v_SelectHotstringLibrary
-		, 	TheWholeFile 			:= ""
-		, 	LibraryHeader 			:= ""
-		,	SelectedRow 			:= 0
-		, 	EnDis 				:= ""
-		, 	OldOptions 			:= ""
-		,	triggerstring 			:= ""
-		, 	options 				:= ""
-		, 	hotstring 			:= ""
-		,	outfun 				:= ""
+	local 	SelectedRow := 0, Id := 0, key := 0, Triggerstring := "", Options := "", vHotstring := ""
 
 	V1_Gui("HS3: Default")
-	F_GuiHS3_EnDis("Disable")			;Disable all GuiControls for deletion time d(t, o, h)	
 	V1_Gui("HS3: +OwnDialogs")
-	
 	SelectedRow := V1_LV_GetNext()
-	if (!SelectedRow) 
+	if (!SelectedRow)
 	{
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Select a row in the list-view, please!"])
-		F_GuiHS3_EnDis("Enable")			;Enable all GuiControls for deletion time d(t, o, h)	
 		return
 	}
-	EnDis := V1_LV_GetText(SelectedRow, 1)	;enabled or disabled definition
-	triggerstring := V1_LV_GetText(SelectedRow, 2)	;triggerstring
-	options := V1_LV_GetText(SelectedRow, 3)	;options
-	outfun := V1_LV_GetText(SelectedRow, 4)	;output function
-	hotstring := V1_LV_GetText(SelectedRow, 5)	;hotstring
-	V1_MsgBox(c_MB_DB_2nd + c_MB_I_Info + c_MB_B_YesNo, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Selected definition d(t, o, h) will be deleted. Do you want to proceed?"] . "`n`n" . TransA["triggerstring"] . ":" 	. A_Space . triggerstring . "`n" . TransA["options"] . ":" 		. A_Space . options . "`n" . TransA["hotstring"] . ":" 		. A_Space . hotstring)
-	OldOptions := options		
-	if (V1_MsgResult = "No")
-	{
-		F_GuiHS3_EnDis("Enable")			;Enable all GuiControls for deletion time d(t, o, h)	
+	Id := V1_LV_GetText(SelectedRow, 7), key := F_KeyOfId(Id), Triggerstring := a_Triggerstring[key], Options := a_Options[key], vHotstring := a_Hotstring[key]
+	V1_MsgBox(c_MB_DB_2nd + c_MB_I_Info + c_MB_B_YesNo, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Selected definition d(t, o, h) will be deleted. Do you want to proceed?"] . "`n`n" . TransA["triggerstring"] . ":" . A_Space . Triggerstring . "`n" . TransA["options"] . ":" . A_Space . a_Options[key] . "`n" . TransA["hotstring"] . ":" . A_Space . a_Hotstring[key])
+	if (V1_MsgResult != "Yes")
 		return
-	}	
-	
-	;1. Remove selected library file.
-	TheWholeFile := V1_FileRead(LibraryFullPathAndName)
-	LibraryHeader :=  F_ExtractHeader(TheWholeFile)
-	if (LibraryHeader)
-		LibraryHeader 	:= "/*`n" . LibraryHeader . "`n*/`n`n"
-	,	TheWholeFile	:= ""
-	V1_FileDelete(LibraryFullPathAndName)
-
-	;2. Disable selected hotstring.
-
-	;In order to switch off, some options have to run in "reversed" state:
-	if (EnDis = "En")	;only if definition is enabled, at first try to disable it (if it is disabled, just delete it)
-	{
-		if (InStr(options, "C2"))
-			options := StrReplace(options, "C2", "")	;actually "C2" isn't allowed / existing argument of "Hotstring" function can understand so just before this function is called the "NewOptions" string is checked if there is "C2" available. If it does, "C2" is replaced with "".
-		if (InStr(options, "*"))
-			options := StrReplace(options, "*", "*0")
-		if (InStr(options, "B0"))
-			options := StrReplace(options, "B0", "B")
-		if (InStr(options, "O"))
-			options := StrReplace(options, "O", "O0")
-		if (InStr(options, "Z"))
-			options := StrReplace(options, "Z", "Z0")
-
-		F_ModifyHDef(triggerstring, options, hotstring, outfun, false, v_SelectHotstringLibrary)	;disable this definition
-	}
-	
-	;3. Remove selected row from List View.
+	F_DeleteById(Id)
 	V1_LV_Delete(SelectedRow)
-	
-	;4. Save List View into the library file.
-	if (LibraryHeader)
-		V1_FileAppend(LibraryHeader, LibraryFullPathAndName, "UTF-8")
-	V1_FileAppend(F_ConvertListViewIntoTxt(), LibraryFullPathAndName, "UTF-8")
-	
-	;5. Decrement library counter.
-	UpdateLibraryCounter(--v_LibHotstringCnt, --v_TotalHotstringCnt)
-	
-	;6. Remove from "Search" tables. Unfortunately index (SelectedRow) is sufficient only for one table, and in Searching there is "super table" containing all definitions from all available tables.
-	F_RemoveFromSearchTable(triggerstring)
-	;7. Recreate triggerstring tips.
-	F_Recreate_CombinedTable()
-	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)	
-	F_GuiHS3_EnDis("Enable")			;Enable all GuiControls for deletion time d(t, o, h)
+	V1_LV_Modify(Min(SelectedRow, V1_LV_GetCount()), "Vis +Select +Focus")	;so the next one can be deleted at once
 	V1_Gui("HS3Search: Destroy")
-	V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The definition"] . ":" . "`n`n" . TransA["triggerstring"] . ":" 	. A_Space . triggerstring . "`n" . TransA["options"] . ":" 		. A_Space . OldOptions . "`n" . TransA["hotstring"] . ":" 		. A_Space . hotstring . "`n`n" . TransA["was just deleted from"] . "`n`n" . TransA["Library name:"] 		. A_Space . v_SelectHotstringLibrary, "10")	;10 s timeout
-	F_SearchSimilarDef(triggerstring)		;try to enable other definition starting from the same triggestring
+	F_RefreshTips()
+	UpdateLibraryCounter(--v_LibHotstringCnt, v_TotalHotstringCnt)
+	F_Confirm(TransA["The definition"] . ":", Triggerstring, Options, vHotstring, "`n`n" . TransA["was just deleted from"] . "`n`n" . TransA["Library name:"] . A_Space . v_SelectHotstringLibrary)
+	F_SearchSimilarDef(Triggerstring)		;try to enable other definition starting from the same triggestring
 }
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ConvertListViewIntoTxt()
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_DeleteById(Id)	;from the database, tables and AutoHotkey
 {
-	local txt := "", txt1 := "", txt2 := "", txt3 := "", txt4 := "", txt5 := "", txt6 := ""
-	Loop V1_LV_GetCount()
-	{
-		txt1 := V1_LV_GetText(A_Index, 3)	;options
-		txt2 := V1_LV_GetText(A_Index, 2)	;triggerstring
-		txt3 := V1_LV_GetText(A_Index, 4)	;function
-		txt4 := V1_LV_GetText(A_Index, 1)	;EnDis
-		txt5 := V1_LV_GetText(A_Index, 5)	;hotstring
-		txt6 := V1_LV_GetText(A_Index, 6)	;comment
-		txt .= txt1 . c_TextDelimiter . txt2 . c_TextDelimiter . txt3 . c_TextDelimiter . txt4 . c_TextDelimiter . txt5 . c_TextDelimiter . txt6 . "`n"	;library file format: options‖triggerstring‖function‖EnDis‖hotstring‖comment
-	}
-	return txt
+	local	key := F_KeyOfId(Id)
+	if (key)
+		F_SwitchOff(key), F_RemoveFromTables(key)
+	o_Store.Delete(Id)
 }
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_SearchSimilarDef(Triggerstring)	;search for similar definition and enable it
 {
 	global	;assume-global mode of operation
-	local	key := 0
+	local	key := 0, value := ""
 
-	for key, _ in a_Triggerstring
+	for key, value in a_Triggerstring
 	{
-		if (a_Triggerstring[key] == Triggerstring) ;case sensitive string comparison!
+		if (value == Triggerstring) ;case sensitive string comparison!
 		and (a_EnableDisable[key] = "En")
 		{
 			V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . A_Space . TransA["information"], TransA["Found another definition which will be enabled"] . ":" . "`n`n" . TransA["triggerstring"] . ":" 	. A_Space . a_Triggerstring[key] 	. "`n" . TransA["options"] . ":" 		. A_Space . a_Options[key] 		. "`n" . TransA["hotstring"] . ":" 		. A_Space . a_Hotstring[key] 		. "`n" . TransA["output function"] . ":" 	. A_Space . a_OutputFunction[key] 	. "`n" . TransA["library"] . ":" 		. A_Space . a_Library[key])
 			F_ModifyHDef(a_Triggerstring[key], a_Options[key], a_Hotstring[key], a_OutputFunction[key], true, a_Library[key])
+			break	;only one of them can work
 		}
 	}
 }
@@ -794,7 +712,8 @@ F_LoadHotstringsFromLibraries()
 	global ; assume-global mode of operation
 	local key := "", value := ""
 
-	a_Library 		:= []	;initialization of global variable
+	a_Id			:= []	;numbers of definitions in the database
+,	a_Library 		:= []	;initialization of global variable
 , 	a_Options 		:= []
 , 	a_Triggerstring 	:= []
 , 	a_OutputFunction 	:= []
@@ -814,102 +733,7 @@ F_LoadHotstringsFromLibraries()
 	for key, value in ini_LoadLib ; Load (triggerstring, hotstring) definitions if enabled
 		if (value)
 			F_LoadDefinitionsFromFile(key)
-}
-; ------------------------------------------------------------------------------------------------------------------------------------
-F_LoadTTperLibrary()	;Load Triggerstring Tips per library, as specified in Config.ini (variable ini_ShowTipsLib)
-{
-	global 	;assume-global mode
-	local 	key := "", value := ""
-
-	for key, value in ini_ShowTipsLib
-		if (value) and (ini_LoadLib[key])
-			F_LoadTriggTipsFromFile(key)
-}
-; ------------------------------------------------------------------------------------------------------------------------------------
-F_LoadTriggTipsFromFile(LibraryFilename)
-{
-	global ;assume-global mode of operation
-	local	key := 0,	value := "", TheWholeFile := ""	;LibraryFilename containts extenstion
-,			BegCom := false, ExternalIndex := 0
-,			tmp1 := "", tmp2 := "", tmp3 := "", tmp4 := ""
-,			LibraryName := SubStr(LibraryFilename, 1, -4)	;LibraryFilename without extension
-
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . LibraryFilename)
-	Loop Parse, TheWholeFile, "`n", "`r" A_Space "" A_Tab
-	{
-		if (SubStr(A_LoopField, 1, 2) = "/*")	;ignore comments
-		{
-			BegCom := true
-			Continue
-		}
-		if (BegCom) and (SubStr(A_LoopField, -2) = "*/") ;ignore comments
-		{
-			BegCom := false
-			Continue
-		}
-		if (BegCom)
-			Continue
-		if (SubStr(A_LoopField, 1, 1) = ";")	;ignore comments
-			Continue
-		if (!A_LoopField)	;ignore empty lines
-			Continue
-		
-          ExternalIndex++
-		Loop Parse, A_LoopField, c_TextDelimiter
-		{
-			Switch A_Index, false
-			{
-				Case 1:	tmp2 := A_LoopField
-				Case 2:	tmp1 := A_LoopField
-				Case 4:	tmp3 := A_LoopField
-				Case 5:	tmp4 := A_LoopField
-			}
-		}
-		a_Combined.Push(tmp1 . c_TextDelimiter . tmp2 . c_TextDelimiter . tmp3 . c_TextDelimiter . tmp4)
-	}	
-}
-; ------------------------------------------------------------------------------------------------------------------------------------
-F_UnloadTriggTipsFromMemory(LibraryFilename)
-{
-	global ;assume-global mode of operation
-	local	key := 0,	value := ""
-		, 	LibraryName := SubStr(LibraryFilename, 1, -4)	;remove extension
-		,	key2 := 0
-	
-	for key, value in a_Library
-	{
-		if (value = LibraryName)
-		{
-			while (a_Library[key] = LibraryName)
-			{
-				a_Library			.RemoveAt(key)
-				a_Triggerstring	.RemoveAt(key)
-				a_Options			.RemoveAt(key)
-				a_EnableDisable	.RemoveAt(key)
-				a_OutputFunction	.RemoveAt(key)
-				a_Hotstring		.RemoveAt(key)
-				a_Comment			.RemoveAt(key)
-			}
-		}
-	}
-	F_Recreate_CombinedTable()
-}
-; ------------------------------------------------------------------------------------------------------------------------------------
-F_Recreate_CombinedTable()
-{
-	global ;assume-global mode of operation
-	local	key := 0,	key2 := 0, value := ""
-
-	a_Combined := []
-	for key, value in ini_ShowTipsLib
-	{
-		if (value)
-		{
-			for key2, _ in a_Library
-				if (a_Library[key2] = SubStr(key, 1, -4))	;remove extension
-					a_Combined.Push(a_Triggerstring[key2] . c_TextDelimiter . a_Options[key2] . c_TextDelimiter . a_EnableDisable[key2] . c_TextDelimiter . a_Hotstring[key2])
-		}
-	}
+	f_StoreIsLoaded := true
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------
 F_ToggleLibrary()	;load / unload d(t, o, h)
@@ -925,136 +749,62 @@ F_ToggleLibrary()	;load / unload d(t, o, h)
 	if (v_LibraryFlag)
 	{
  		F_LoadDefinitionsFromFile(V1_A_ThisMenuItem)	; load definitions from library file (.csv) into memory and to tables: -> F_CreateHotstring
-		F_LoadTriggTipsFromFile(V1_A_ThisMenuItem)
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The (triggerstring, hotstring) definitions have been uploaded from library file"] . ":" . "`n`n" . V1_A_ThisMenuItem)
 	}
 	else
 	{
 		F_UnloadHotstringsFromFile(V1_A_ThisMenuItem)
-		F_UnloadTriggTipsFromMemory(V1_A_ThisMenuItem)
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The (triggerstring, hotstring) definitions stored in the following library file have been unloaded from memory"] . ":" . "`n`n" . V1_A_ThisMenuItem)
 	}
 	F_ValidateIniLibSections()	; Load from / to Config.ini from Libraries folder
 	F_UpdateSelHotLibDDL()
 	F_Clear()					;clear all fields of HS3 / HS4 GUI
 	F_RefreshListOfLibraryTips()
+	F_RefreshTips()
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------
-F_UnloadHotstringsFromFile(nameoffile)
-{	
+F_UnloadHotstringsFromFile(nameoffile)	;removes library from memory, not from the database
+{
 	global ;assume-global mode of operation
-	local	v_TheWholeFile := ""
-		,	TriggerString 	:= ""
-		,	Options 		:= ""
-		,	HotString 	:= ""
-		,	OutFun		:= ""
-		,	Library		:= ""
-		, 	key := 0, value := ""
-		,	FilenameWitoutExt := SubStr(nameoffile, 1, -4)
-	
-	for key, value in a_Library
-	{
-		if (value = FilenameWitoutExt)
-		{
-			Options := a_Options[key]
-			if (InStr(Options, "*"))
-				Options := StrReplace(Options, "*", "*0")
-			if (InStr(Options, "B0"))
-				Options := StrReplace(Options, "B0", "B")
-			if (InStr(Options, "O"))
-				Options := StrReplace(Options, "O", "O0")
-			if (InStr(Options, "Z"))
-				Options := StrReplace(Options, "Z", "Z0")
-			TriggerString 	:= a_Triggerstring[key]
-		,	HotString		:= a_Hotstring[key]
-		,	OutFun		:= a_OutputFunction[key]
+	local	Name := SubStr(nameoffile, 1, -4), key := 0, value := "", Table := "", Column := "", Kept := [], Stopped := V1_Assoc()
 
-		if (a_EnableDisable[key] = "En")
-			F_ModifyHDef(TriggerString, Options, HotString, OutFun, false, FilenameWitoutExt)	
-		}
-	}
-	key := 0, value := ""
 	for key, value in a_Library
-	{
-		if (value = FilenameWitoutExt)
+		if (value = Name)
 		{
-			while (a_Library[key] = FilenameWitoutExt)
-			{
-				a_Library			.RemoveAt(key)
-				a_Triggerstring	.RemoveAt(key)
-				a_Options			.RemoveAt(key)
-				a_EnableDisable	.RemoveAt(key)
-				a_OutputFunction	.RemoveAt(key)
-				a_Hotstring		.RemoveAt(key)
-				a_Comment			.RemoveAt(key)
-				--v_TotalHotstringCnt
-			}
+			if (a_EnableDisable[key] = "En")
+				Stopped[a_Triggerstring[key]] := true
+			F_SwitchOff(key)
 		}
+		else
+			Kept.Push(key)
+	for Column in ["a_Id", "a_Options", "a_Triggerstring", "a_OutputFunction", "a_EnableDisable", "a_Hotstring", "a_Comment", "a_Library"]
+	{
+		Table := []
+		for key in Kept
+			Table.Push(%Column%[key])
+		%Column% := Table
 	}
+	for key, value in a_Triggerstring	;the same triggerstring may be defined also in another library
+		if (Stopped[value]) and (a_EnableDisable[key] = "En")
+			F_ModifyHDef(value, a_Options[key], a_Hotstring[key], a_OutputFunction[key], true, a_Library[key]), Stopped[value] := ""
+	v_TotalHotstringCnt := a_Id.Length
 	UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)
 }
-; ------------------------------------------------------------------------------------------------------------------------------------
-F_LoadDefinitionsFromFile(nameoffile) ; load definitions d(t, o, h) from library file (.csv) into memory and to tables: -> F_CreateHotstring
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_LoadDefinitionsFromFile(nameoffile)	;loads definitions d(t, o, h) of the library from the database into memory
 {
 	global ;assume-global mode
-	local 	name 		:= SubStr(nameoffile, 1, -4) ;filename without extension
-		, 	TheWholeFile 	:= ""
-		,	BegCom 		:= false
-		,	Triggerstring 	:= ""
-		,	Hotstring := ""
-		, 	options := ""
-	
-	F_CheckFileEncoding(ini_HADL . "\" . nameoffile)	;additional check if library files encoding is equal to UTF-8 with BOM 
-	TheWholeFile := V1_FileRead(ini_HADL . "\" . nameoffile)
+	local 	Name := SubStr(nameoffile, 1, -4), Item := ""
 
-	Loop Parse, TheWholeFile, "`n", "`r" A_Space "" A_Tab
+	for Item in o_Store.Definitions(Name)
 	{
-		if (SubStr(A_LoopField, 1, 2) = "/*")	;ignore comments
-		{
-			BegCom := true
-			Continue
-		}
-		if (BegCom) and (SubStr(A_LoopField, -2) = "*/") ;ignore comments
-		{
-			BegCom := false
-			Continue
-		}
-		if (BegCom)
-			Continue
-		if (SubStr(A_LoopField, 1, 1) = ";")	;ignore comments
-			Continue
-		if (!A_LoopField)	;ignore empty lines
-			Continue
-		
-		F_CreateHotstring(A_LoopField, nameoffile)
-		Loop Parse, A_LoopField, c_TextDelimiter
-		{
-			Switch A_Index, false
-			{
-				Case 1:	
-					options := A_LoopField
-					a_Options.Push(A_LoopField)
-				Case 2:	
-					Triggerstring := A_LoopField
-					a_Triggerstring.Push(Triggerstring)
-				Case 3:	a_OutputFunction.Push(A_LoopField)
-				Case 4:	a_EnableDisable.Push(A_LoopField)
-				Case 5:	
-					Hotstring := A_LoopField
-					if (InStr(A_LoopField, c_MHDelimiter))
-						options := "multi"
-					else
-						options := ""
-					a_Hotstring.Push(A_LoopField)
-				Case 6:	a_Comment.Push(A_LoopField)
-			}
-		}
-		++v_TotalHotstringCnt
-		a_Library.Push(name) ;for function Search
+		if (Item.Enabled)
+			F_ModifyHDef(Item.Trigger, Item.Options, Item.Hotstring, Item.Function, true, nameoffile)
+		F_AddToTables(Item.Id, Name, Item.Options, Item.Trigger, Item.Function, Item.Enabled ? "En" : "Dis", Item.Hotstring, Item.Comment)
 	}
 	UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)
 }
- ; ------------------------------------------------------------------------------------------------------------------------------------
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_CheckCreateLibraryFolder()
 {
 	global ;assume-global mode of operation
@@ -1093,8 +843,8 @@ F_ValidateIniLibSections() ;fills in ini_LoadLib[] and ini_ShowTipsLib[]
 	
 	TempLoadLib := V1_IniRead(ini_HADConfig, "LoadLibraries")	;Read the whole section. No way to detect errors.
 	
-	Loop Files, ini_HADL . "\*.csv"
-		o_Libraries.Push(A_LoopFileName)
+	for key, value in o_Store.Libraries()
+		o_Libraries.Push(value . ".csv")
 
 ;Check if Config.ini contains in section [Libraries] file names which are actually in library subfolder. Synchronize [Libraries] section with content of subfolder.
 ;Parse the TempLoadLib.
@@ -1151,222 +901,42 @@ F_ValidateIniLibSections() ;fills in ini_LoadLib[] and ini_ShowTipsLib[]
 	V1_IniWrite(SectionTemp, ini_HADConfig, "ShowTipsLibraries")	;Write the whole section. No way to detect errors.
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_LoadLibrariesToTables()
-{ 
-	global	;assume-global mode
-	local 	name := "", varSearch := "", tabSearch := "", BegCom := false
-
-		a_Library 				:= []
-	,	a_Options 			:= []
-	,	a_Triggerstring 			:= []
-	,	a_OutputFunction 			:= []
-	,	a_EnableDisable 			:= []
-	,	a_Hotstring				:= []
-	,	a_Comment 				:= []
-	
-	; Prepare TrayTip message taking into account value of command line parameter.
-	if (v_SilentMode == "l")
-		V1_TrayTip(A_ScriptName . " - Lite mode", TransA["Loading hotstrings from libraries..."], "1")
-	else 
-		V1_TrayTip(A_ScriptName, TransA["Loading hotstrings from libraries..."], "1")
-	
-	;Here content of libraries is loaded into set of tables
-	Loop Files, ini_HADL . "\*.csv"
-	{
-		Loop
-		{
-			varSearch := V1_FileReadLine(A_LoopFilePath, A_Index)
-			if (V1_ErrorLevel)
-				break
-			if (SubStr(varSearch, 1, 1) = ";")	;catch the comments
-				continue
-			if (SubStr(varSearch, 1, 2) = "/*")	;catch beginning of the first comment in the file = beginning of header
-			{
-				BegCom := true
-				continue
-			}
-			if (BegCom) and (SubStr(varSearch, -2) = "*/") ;catch the end of the last comment in the file = end of of header
-			{
-				BegCom := false
-				continue
-			}
-			if (BegCom)
-				continue
-			if (!varSearch)	;ignore empty lines
-				continue
-
-			name 	:= SubStr(A_LoopFileName, 1, -4)
-,			tabSearch := StrSplit(varSearch, c_TextDelimiter)
-,			a_Library			.Push(name)
-,			a_Options	.Push(tabSearch[1])
-,			a_Triggerstring	.Push(tabSearch[2])
-,			a_OutputFunction	.Push(tabSearch[3])
-,			a_EnableDisable	.Push(tabSearch[4])
-,			a_Hotstring		.Push(tabSearch[5])
-,			a_Comment			.Push(tabSearch[6])
-		}
-	}
-	V1_TrayTip(A_ScriptName, TransA["Hotstrings have been loaded"], "1")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ImportLibrary()
+F_ImportLibrary()	;static hotstrings from the file .ahk, e.g. :*:btw/::by the way
 {
 	global	;assume-global mode
-	local 	HS3GuiWinX := 0, HS3GuiWinY := 0, HS3GuiWinW := 0, HS3GuiWinH := 0
-,			ImportGuiWinW := 0, ImportGuiWinH := 0
-,			OutputFile := "", OutNameNoExt := ""
-,			TotalLines := 9999, line := "", Progress := 100
-,			a_Hotstring := [], Options := "", Trigger := "", Hotstring := ""
-,			TheWholeFile := ""
-,			OutVarTemp := 0, 	OutVarTempX := 0, 	OutVarTempY := 0, 	OutVarTempW := 0, 	OutVarTempH := 0
-,			xNext := 0, 		yNext := 0, 			wNext := 0, 			hNext := 0
-,			NewStr := "", LibraryName := ""
-,			key := "", value := 0, f_ExistedLib := false, BegCom := false
-,			EnDis := "En", OutFun := "SI", Comment := "", WhichGUI := ""
+	local 	File := "", Name := "", Rows := [], BegCom := false, M := "", Line := ""
 
-	WhichGUI := F_WhichGui()
-	V1_Gui(WhichGUI . ":" . A_Space . "+OwnDialogs")
-	LibraryName := V1_FileSelectFile("3", v_ScriptDir, TransA["Choose (.ahk) file containing (triggerstring, hotstring) definitions for import"], "AutoHotkey (*.ahk)")
-	if (!LibraryName)
+	V1_Gui(F_WhichGui() . ":" . A_Space . "+OwnDialogs")
+	File := V1_FileSelectFile("3", v_ScriptDir, TransA["Choose (.ahk) file containing (triggerstring, hotstring) definitions for import"], "AutoHotkey (*.ahk)")
+	if (!File)
 		return
-	SplitPath(LibraryName, , , , &OutNameNoExt)
-	OutputFile := ini_HADL . "\" . OutNameNoExt . ".csv"
-	
-	if (FileExist(OutputFile))
+	SplitPath(File, , , , &Name)
+	Loop Parse, V1_FileRead(File), "`n", "`r"
 	{
-		V1_MsgBox("52", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["Such file already exists"] . ":" . "`n`n" . OutputFile . "`n`n" . TransA["Do you want to overwrite it?"] . "`n`n" . TransA["If you answer `"Yes`", the existing file will be overwritten. This is recommended choice. If you answer `"No`", new content will be added to existing file."])
-		if (V1_MsgResult = "Yes")	;check if it was loaded. if yes, recommend restart of application, because "Total" counter and Hotstrings definitions will be incredible.
-		{
-			for key, value in ini_LoadLib
-				if (key = OutNameNoExt)
-					f_ExistedLib := true
-			V1_FileDelete(OutputFile)
-		}
+		Line := Trim(A_LoopField)
+		if (SubStr(Line, 1, 2) = "/*")
+			BegCom := true
+		if (!BegCom) and (RegExMatch(Line, "^:([^:]*):(.+?)::(.+)$", &M)) and (!InStr(Line, c_TextDelimiter))
+			Rows.Push([M[1], M[2], "SI", "En", M[3], "", 0])
+		if (SubStr(Line, -2) = "*/")
+			BegCom := false
 	}
-	
-	NewStr := RegExReplace(TransA["Import from .ahk to .csv"], "&", "")
-	
-	V1_Gui("Import: New", "+Border -Resize -MaximizeBox -MinimizeBox +HwndImportGuiHwnd +Owner +OwnDialogs", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . NewStr)
-	V1_Gui("Import: Margin", c_xmarg, c_ymarg)
-	V1_Gui("Import: Color", c_WindowColor, c_ControlColor)
-	V1_Gui("Import: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
-	
-	V1_Gui("Import: Add", "Text", "x0 y0 HwndIdImport_T1", TransA["Conversion of .ahk file into new .csv file (library) and loading of that new library"])
-	V1_Gui("Import: Add", "Progress", "x0 y0 HwndIdImport_P1 cBlue", "0")
-	V1_Gui("Import: Add", "Text", "x0 y0 HwndIdImport_T2", TransA["Converted"] . A_Space . Progress . A_Space . TransA["of"] . A_Space . TotalLines . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
-	TotalLines := 0
-, 	Progresss := 0
-	V1_P := V1_ControlPos("Pos", IdImport_T1), OutVarTempX := V1_P.X, OutVarTempY := V1_P.Y, OutVarTempW := V1_P.W, OutVarTempH := V1_P.H
-	xNext := c_xmarg
-,	yNext := c_ymarg
-	V1_GuiControl("Move", IdImport_T1, "x" xNext . A_Space . "y" yNext)
-;Gui, Import: Show, Center AutoSize
-	yNext += c_HofText + c_ymarg
-	V1_GuiControl("Move", IdImport_T2, "x" xNext . A_Space . "y" yNext)
-	V1_P := V1_ControlPos("Pos", IdImport_T1), OutVarTempX := V1_P.X, OutVarTempY := V1_P.Y, OutVarTempW := V1_P.W, OutVarTempH := V1_P.H
-	wNext := OutVarTempW
-,	hNext := c_HofText
-	V1_GuiControl("Move", IdImport_P1, "x" xNext . A_Space . "y" yNext . A_Space . "w" wNext . A_Space . "h" . hNext)
-	yNext += c_HofText + c_ymarg
-	V1_GuiControl("Move", IdImport_T2, "x" xNext . A_Space . "y" yNext)
-;Gui, Import: Show, Center AutoSize
-	V1_Gui("Import: Show", "Hide")
-	
-	Switch WhichGUI, false
-	{
-		Case "HS3": V1_P := V1_WinGetPos("ahk_id" . HS3GuiHwnd), HS3GuiWinX := V1_P.X, HS3GuiWinY := V1_P.Y, HS3GuiWinW := V1_P.W, HS3GuiWinH := V1_P.H
-		Case "HS4": V1_P := V1_WinGetPos("ahk_id" . HS4GuiHwnd), HS3GuiWinX := V1_P.X, HS3GuiWinY := V1_P.Y, HS3GuiWinW := V1_P.W, HS3GuiWinH := V1_P.H
-	}
-	DetectHiddenWindows(true)
-	V1_P := V1_WinGetPos("ahk_id" . ImportGuiHwnd), ImportGuiWinW := V1_P.W, ImportGuiWinH := V1_P.H
-	DetectHiddenWindows(false)
-	V1_Gui(WhichGUI . ":" . A_Space . "+Disabled")
-	V1_Gui("Import: Show", "x" . HS3GuiWinX + (HS3GuiWinW - ImportGuiWinW) / 2 . A_Space . "y" . HS3GuiWinY + (HS3GuiWinH - ImportGuiWinH) / 2 . A_Space . "AutoSize")
-	
-	TheWholeFile := V1_FileRead(LibraryName)
-	TotalLines := F_HowManyLines(TheWholeFile)
-	
-	if (TotalLines = 0)
+	if (!Rows.Length)
 	{
 		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["The selected file is empty. Process of import will be interrupted."])
 		return
 	}
-	if (WhichGui = "HS4") ;in order to have access to ListView even when HS4 is active, temporarily default gui is switched to HS3.
-		V1_Gui("HS3: Default")
-	V1_GuiControl("Count" . TotalLines . A_Space . "-Redraw", IdListView1)	;This option serves as a hint to the control that allows it to allocate memory only once rather than each time a row is added, which greatly improves row-adding performance (it may also improve sorting performance).
-	V1_LV_Delete()
-	
-	BegCom := false
-	Loop Parse, TheWholeFile, "`n", "`r" A_Space "" A_Tab
+	if (o_Store.Has(Name))
 	{
-		if (!A_LoopField)							;ignore empty lines
-			Continue
-		if (SubStr(A_LoopField, 1, 2) = "/*") ;don't read lines containing comments
-		{
-			BegCom := true
-			Continue
-		}
-		if (BegCom) and (SubStr(A_LoopField, -2) = "*/") ;ignore lines containing comments
-		{
-			BegCom := false
-			Continue
-		}
-		if (BegCom)								;ignore lines containing comments
-			Continue
-		if (SubStr(A_LoopField, 1, 1) = ";")			;ignore lines containing comments
-			Continue
-		Loop Parse, A_LoopField, ":", "`r"
-		{
-			Switch A_Index, false
-			{
-				Case 2: Options := A_LoopField
-				Case 3: Trigger := A_LoopField
-				Case 5: Hotstring := A_LoopField
-			}
-		}
-		V1_LV_Add("", EnDis, Trigger, Options, OutFun, Hotstring)
-		Progress := Round((A_Index / TotalLines) * 100)
-		V1_GuiControl("", IdImport_T2, TransA["Converted"] . A_Space . A_Index . A_Space . TransA["of"] . A_Space . TotalLines . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
-		V1_GuiControl("", IdImport_P1, Progress)
+		V1_MsgBox("52", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["Such file already exists"] . ":" . "`n`n" . Name . ".csv" . "`n`n" . TransA["Do you want to overwrite it?"])
+		if (V1_MsgResult != "Yes")
+			return
+		F_UnloadHotstringsFromFile(Name . ".csv")
 	}
-	V1_LV_ModifyCol(2, "Sort")
-	TheWholeFile := ""
-	V1_GuiControl("", IdImport_T1, TransA["Saving of sorted content into .csv file (library)"])
-	Loop V1_LV_GetCount()
-	{
-		Options := V1_LV_GetText(A_Index, 1)
-		Trigger := V1_LV_GetText(A_Index, 2)
-		Hotstring := V1_LV_GetText(A_Index, 3)
-		line := Options . c_TextDelimiter . Trigger . c_TextDelimiter . OutFun . c_TextDelimiter . EnDis . c_TextDelimiter . Hotstring . c_TextDelimiter . Comment
-		TheWholeFile .= line . "`n"
-		Progress := Round((A_Index / TotalLines) * 100)
-		V1_GuiControl("", IdImport_P1, Progress)
-		V1_GuiControl("", IdImport_T2, TransA["Saved"] . A_Space . A_Index . A_Space . TransA["of"] . A_Space . TotalLines . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
-	}	
-	V1_FileAppend(TheWholeFile, OutputFile, "UTF-8")
-	
-	V1_LV_Delete()
-	V1_GuiControl("+Redraw", IdListView1)	;Afterward, use GuiControl, +Redraw to re-enable redrawing (which also repaints the control).
-	V1_Gui(WhichGUI . ":" . A_Space . "-Disabled")
-	V1_Gui("Import: Destroy")
-	
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Library has been imported."])
-	if (f_ExistedLib)
-	{
-		V1_MsgBox("", "48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], "TransA[`"The already imported file already existed. As a consequence some (triggerstring, hotstring) definitions could also exist and `"`"Total`"`" could be incredible. Therefore application will be now restarted in order to correctly apply the changes.`"]")
-		F_SaveGUIPos()
-		ini_GuiReload := true
-		V1_IniWrite(ini_GuiReload, ini_HADConfig, "GraphicalUserInterface", "GuiReload")
-		Reload()
-	}
-	else 
-	{
-		F_ValidateIniLibSections()
-		F_RefreshListOfLibraries()	; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
-		F_UpdateSelHotLibDDL()
-		F_LoadDefinitionsFromFile(OutNameNoExt . ".csv")
-		F_LoadTriggTipsFromFile(OutNameNoExt . ".csv")
-	}
+	o_Store.Db.Transaction(() => (o_Store.ReplaceLibrary(Name, {Preamble: "", Eol: "`r`n", FinalEol: true, Rows: Rows}, 1), o_Store.Touch(o_Store.LibraryId(Name))))
+	F_LoadDefinitionsFromFile(Name . ".csv")
+	F_RefreshLibraries()
+	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Library has been imported."] . "`n`n" . Name . ".csv: " . Rows.Length)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_HowManyLines(TheWholeFile) ;how many not empty lines, not commented out, contains a file
@@ -1477,7 +1047,7 @@ FileEncoding, UTF-8		 		; Sets the default encoding for FileRead, FileReadLine, 
 	V1_Gui("Export: Show", "x" . HS3GuiWinX + (HS3GuiWinW - ExportGuiWinW) / 2 . A_Space . "y" . HS3GuiWinY + (HS3GuiWinH - ExportGuiWinH) / 2 . A_Space . "AutoSize")
 	V1_Gui(WhichGUI . ":" . A_Space . "+Disabled")
 	
-	TheWholeFile := V1_FileRead(LibraryName)
+	TheWholeFile := F_LibraryText(LibraryName)
 	TotalLines := F_HowManyLines(TheWholeFile)
 	
 	if (TotalLines = 0)
@@ -1646,7 +1216,7 @@ FileEncoding, UTF-8		 		; Sets the default encoding for FileRead, FileReadLine, 
 	V1_Gui("Export: Show", "x" . HS3GuiWinX + (HS3GuiWinW - ExportGuiWinW) / 2 . A_Space . "y" . HS3GuiWinY + (HS3GuiWinH - ExportGuiWinH) / 2 . A_Space . "AutoSize")
 	V1_Gui(WhichGUI . ":" . A_Space . "+Disabled")
 	
-	TheWholeFile := V1_FileRead(LibraryName)
+	TheWholeFile := F_LibraryText(LibraryName)
 	TotalLines := F_HowManyLines(TheWholeFile)
 	
 	if (TotalLines = 0)

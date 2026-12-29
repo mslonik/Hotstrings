@@ -1,6 +1,6 @@
 # Action plan: Hotstrings for AutoHotkey 2.x
 
-State on 2026-12-28, branch `v2-upgrade` (based on `free`).
+State on 2026-12-29, branch `v2-upgrade` (based on `free`).
 
 ## 1. Status
 
@@ -10,11 +10,11 @@ State on 2026-12-28, branch `v2-upgrade` (based on `free`).
 | 2 | Analysis of v1 code, list of bugs | done, see section 4 |
 | 3 | Measurement of adding a definition | done, see section 3 |
 | 4 | v1: slow sort, wrong options after edit | fixed in *Hotstrings.ahk* |
-| 5 | Database + import / export of .csv | done, *v2/lib/HotstringStore.ahk*, *v2/HotstringsDb.ahk* |
+| 5 | Database + import / export of .csv | done, used by *HotstringsV2*, see section 5 |
 | 6 | One recognizer with layers | logic done and tested, *v2/lib/Pipeline.ahk*; not connected to keyboard |
 | 7 | Conversion of *Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; manual test in progress, see section 7 |
 | 8 | ReadMe: requirements, building of .exe, screenshots | done |
-| 9 | Manager of instances, connected to the database and the pipeline | not started |
+| 9 | Manager of instances, connected to the pipeline | not started, next step |
 
 ## 2. Repositories
 
@@ -45,11 +45,14 @@ Reason of 133 s: `F_SortArrayByLength` scanned all definitions once per each pos
 | :--- | :--- | :--- |
 | `F_SortArrayByLength` | see above | fixed, the same order confirmed |
 | `F_ChangeExistingDef` | after removing `B0` or `Z` the new options were overwritten by the old ones; correct only after restart | fixed, not tested in GUI |
-| `F_AddHotstring`, `F_DeleteHotstring` | library file is deleted first and written afterwards; a crash in between loses the library | open; solved by the database |
-| `F_ModifyLV` | row is found without case sensitivity, so for `api` / `API` (option C) the wrong row may be changed and saved | open; solved by the database |
+| `F_AddHotstring`, `F_DeleteHotstring` | library file is deleted first and written afterwards; a crash in between loses the library | fixed in v2; open in v1 |
+| `F_ModifyLV` | row is found without case sensitivity, so for `api` / `API` (option C) the wrong row may be changed and saved | fixed in v2; open in v1 |
 | `F_DetermineOptions` | the first triggerstring with the same letters is taken, also from another library or with other case | open; solved by the pipeline |
 | `F_MenuLogEnDis` | log is written to the folder *Library*, which does not exist, so nothing is logged | fixed in v2; open in v1 |
-| `F_UnloadTriggTipsFromMemory` | hiding tips of a library removes also its definitions from memory; if the library is switched off later, its hotstrings stay active and the counter is wrong | open in both; solved by the database |
+| `F_UnloadTriggTipsFromMemory` | hiding tips of a library removes also its definitions from memory; if the library is switched off later, its hotstrings stay active and the counter is wrong | fixed in v2; open in v1 |
+| `F_AddHotstring` | if the triggerstring exists also in another library, its change creates the second copy instead of changing the existing one; probably the reason of many duplicates | fixed in v2; open in v1 |
+| `F_ImportLibrary` | columns are mixed up, imported library contains `En` instead of options | fixed in v2; open in v1 |
+| `F_DeleteLibrary` (menu) | library is deleted without question | fixed in v2; open in v1 |
 | hotkey `F2` | `return` is missing after `Switch`, in some cases it continues to `^s` | open |
 | `F_SendIsOflag` | EndChar is sent with SendLevel 0, see section 6 | open; solved by the pipeline |
 
@@ -62,6 +65,23 @@ Libraries: 397 triggerstrings are repeated inside of the same library. Only the 
 - .csv files stay as the exchange format, so *Hotstrings-Libraries* on GitHub works as before. 49 of 49 libraries are identical, byte by byte, after import and export.
 
 Alternatives: PostgreSQL / MariaDB / Firebird need a server or additional files; DuckDB is meant for analyses, not for many small changes.
+
+### How *HotstringsV2* uses it
+
+- *Hotstrings.db* is next to *Config.ini*. At the first start all libraries are imported from the folder *Libraries*.
+- Each change (add, change, enable, disable, delete, move, header) is saved at once as one record. Files .csv are not touched.
+- Menu *Libraries* → *Save changed libraries to .csv files*: writes only libraries which were changed. A new definition is put in alphabetical order, so the file differs only in one line.
+- Library files changed by an editor or Git are found at start-up or from menu *Load new and changed .csv files*. The program asks before it replaces anything. Files with errors are refused with number of the line.
+- Once a day a copy *Hotstrings_backup.db* is made.
+- Deletion of a library deletes also its .csv file, as before.
+
+With all libraries (7 696 definitions, 49 libraries):
+
+| Operation | v1 | v2 with files | v2 with database |
+| :--- | ---: | ---: | ---: |
+| add a definition | 133 s and a message to close | 0.7–1.5 s and a message to close | 0.19 s and a message to close |
+| delete a definition | not measured | not measured | 0.15 s |
+| start | not measured | about 8 s | 4–5 s |
 
 ## 6. Conflicts between instances
 
@@ -102,9 +122,11 @@ Confirmed by tests: `api. cat` → `Application Programming Interface. Cat`, `np
 | *v2/lib/GuiV1.ahk*, *CmdV1.ahk* | commands which work in a different way in v2, translated one to one | 1 004 |
 
 - The name is *HotstringsV2*, so it has its own folder *AppData\Local\HotstringsV2* and does not touch the present configuration.
-- Tested automatically: 77 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all windows) and layout compared with pictures of v1.
+- Tested automatically: 104 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all windows) and layout compared with pictures of v1.
 - Tested by simulated typing with 7 700 definitions: correct down to 30 ms between keys.
-- Not tested: hotkeys, clipboard output (CL, MCL), pictures (P), updates from GitHub, import from .ahk, change of language, more monitors.
+- Text functions of v1 and v2 (capital letters, escape sequences, gain) compared on 7 618 definitions, each typed as `abc`, `Abc` and `ABC`: no differences.
+- Hotstring menus (MSI, MCL) tested with real keys and mouse; examples 1 to 26 of *Examples_TestLib.csv* typed with real keys.
+- Not tested: configurable hotkeys, clipboard output (CL), pictures (P), updates from GitHub, download of public libraries, change of language, more monitors.
 - Export to .ahk still creates scripts for AutoHotkey 1.1.
 
 With 48 libraries (7 569 definitions): start-up about 8 s, selection of the biggest library 0.55 s (measured while other tests were running).
@@ -116,14 +138,25 @@ With 48 libraries (7 569 definitions): start-up about 8 s, selection of the bigg
 | No hotstring worked. *ShiftFunctions* was started before *HotstringsV2*: it takes over each key and sends it again, so *HotstringsV2* got each character twice (`aappii`). | *HotstringsV2* checks the order at start-up and restarts *ShiftFunctions*. It asks only once (*Config.ini*, `RestartShiftFunctions`). |
 | At quick typing (70 ms between keys or less) characters were mixed or lost. | Tips are found with an index instead of a search through all definitions, and their window is created after a break of 30 ms. |
 | Messages about missing parameters after creation of new *Config.ini*; one empty line too many. | All parameters are saved at once, text of messages corrected. |
+| Keys *F8* and *Del* did not delete the selected definition (found before the second manual test). | Corrected, tested with real key messages. |
 | *Config.ini* was not created in the default location if its folder already existed (also in v1). | Corrected in v2. |
+
+### Found in the manual test on 2026-12-29 (version with database)
+
+| Problem | Solution |
+| :--- | :--- |
+| Position of a hotstring menu could not be selected with keys (1 to 7, *Enter*, arrows, *Tab*), although the menu was displayed. In v1 a command without a name of control used the first control of the window, in v2 it uses the window itself, so the list was always empty. | Behaviour of v1 restored in *CmdV1.ahk*. Tested with real keys and mouse. |
+| No confirmations after adding, changing, enabling / disabling and deleting of a definition: they were replaced by a tooltip. | Message boxes restored as in v1. New: moving is confirmed too, and message boxes about adding and moving list other libraries with the same triggerstring. |
+| Error *Default window has no ListView* during a search. In v1 each thread had its own default window, in v2 it was common for the whole program, so the window with triggerstring tips replaced the search window in the middle of the search. | Each thread has its own default window again (*GuiV1.ahk*), which protects all windows. Functional tests run each step in a separate thread, as in reality. |
+| Window *Move definition to another library*: two narrow columns, names of libraries were cut. | One column, as wide as the longest name. |
+| Error message after a click with the middle mouse button on a menu, or after a number typed in other window when the static window shows a menu (found by new tests). | Corrected. |
+| *Enter* could choose the position selected in the previous menu instead of the highlighted one (also in v1, found by new tests). | Position is read from the menu. |
 
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. Database instead of arrays and .csv files: faster adding, no loss of files, correct work of `api` / `API`.
-3. Manager: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances.
-4. Release; *HotstringsStartup.ps1* reduced to one program.
+2. Manager: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances.
+3. Release; *HotstringsStartup.ps1* reduced to one program.
 
 ## 9. Tests
 

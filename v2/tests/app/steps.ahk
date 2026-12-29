@@ -1,7 +1,20 @@
-Step(Name, Fn)
+Step(Name, Fn)	;each step in its own thread without a default window, as events, hotkeys and menus are run in reality
 {
-	global T_Errors, T_Steps
+	global T_Steps, T_IsRunning := true
 	T_Steps++
+	SetTimer(T_RunStep.Bind(Name, Fn), -1)
+	while (T_IsRunning)
+		Sleep(1)
+}
+T_RunStep(Name, Fn)
+{
+	global T_Errors, T_IsRunning
+	T_V1.Default := "1"
+	T_Try(Name, Fn), T_IsRunning := false
+}
+T_Try(Name, Fn)
+{
+	global T_Errors
 	try
 	{
 		local r := Fn()

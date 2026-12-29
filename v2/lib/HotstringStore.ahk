@@ -15,7 +15,7 @@ class T_HotstringStore
 		this.Db := T_SQLite(Path)
 		this.Db.Run("PRAGMA journal_mode=WAL")
 		this.Db.Run("PRAGMA foreign_keys=ON")
-		if (this.Db.Scalar("PRAGMA user_version") = 0)
+		if (this.Db.Scalar("PRAGMA user_version") < 2)
 			this.Db.Transaction(() => this.CreateSchema())
 	}
 
@@ -27,7 +27,14 @@ class T_HotstringStore
 		this.Db.Run("CREATE TABLE IF NOT EXISTS definition (id INTEGER PRIMARY KEY, library_id INTEGER NOT NULL REFERENCES library(id) ON DELETE CASCADE, position INTEGER NOT NULL, options TEXT NOT NULL, triggerstring TEXT NOT NULL, trigger_key TEXT NOT NULL, function TEXT NOT NULL, enabled INTEGER NOT NULL, hotstring TEXT NOT NULL, comment TEXT NOT NULL, gap INTEGER NOT NULL DEFAULT 0)")
 		this.Db.Run("CREATE INDEX IF NOT EXISTS definition_key ON definition (trigger_key)")
 		this.Db.Run("CREATE INDEX IF NOT EXISTS definition_library ON definition (library_id, position)")
-		this.Db.Run("PRAGMA user_version=1")
+		;file_time, file_size: library file at the last import or export; changed: database is newer than this file
+		if (!this.Db.Scalar("SELECT COUNT(*) FROM pragma_table_info('library') WHERE name='changed'"))
+		{
+			this.Db.Run("ALTER TABLE library ADD COLUMN file_time TEXT NOT NULL DEFAULT ''")
+			this.Db.Run("ALTER TABLE library ADD COLUMN file_size INTEGER NOT NULL DEFAULT 0")
+			this.Db.Run("ALTER TABLE library ADD COLUMN changed INTEGER NOT NULL DEFAULT 0")
+		}
+		this.Db.Run("PRAGMA user_version=2")
 	}
 
 	; - - - - - - - - - - - - - - definitions - - - - - - - - - - - - - -
@@ -37,9 +44,47 @@ class T_HotstringStore
 			throw ValueError("Triggerstring is empty", -1)
 		this.CheckFields(Options, Trigger, Fun, Hotstring, Comment)
 		local LibId := this.LibraryId(Library)
-		this.Db.Run("INSERT INTO definition (library_id, position, options, triggerstring, trigger_key, function, enabled, hotstring, comment) VALUES (?1, (SELECT IFNULL(MAX(position), 0) + 1 FROM definition WHERE library_id = ?1), ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
-			, LibId, String(Options), String(Trigger), StrLower(Trigger), String(Fun), Enabled ? 1 : 0, String(Hotstring), String(Comment))
-		return this.Db.LastId()
+		return this.Db.Transaction(Insert)
+		Insert()
+		{
+			local Position := this.MakePlace(LibId, StrLower(Trigger)), Id
+			this.Db.Run("INSERT INTO definition (library_id, position, options, triggerstring, trigger_key, function, enabled, hotstring, comment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+				, LibId, Position, String(Options), String(Trigger), StrLower(Trigger), String(Fun), Enabled ? 1 : 0, String(Hotstring), String(Comment))
+			Id := this.Db.LastId(), this.Touch(LibId)
+			return Id
+		}
+	}
+
+	MakePlace(LibId, Key)	;position before the first definition which is alphabetically later, so a sorted library remains sorted
+	{
+		local Position := this.Db.Scalar("SELECT MIN(position) FROM definition WHERE library_id=? AND trigger_key > ?", LibId, Key)
+		if (Position = "")
+			return this.Db.Scalar("SELECT IFNULL(MAX(position), 0) + 1 FROM definition WHERE library_id=?", LibId)
+		this.Db.Run("UPDATE definition SET position=position + 1 WHERE library_id=? AND position >= ?", LibId, Position)
+		return Position
+	}
+
+	Touch(LibId) => this.Db.Run("UPDATE library SET changed=1 WHERE id=?", LibId)
+
+	LibraryOf(Id)	;id of the library which contains the definition
+	{
+		local LibId := this.Db.Scalar("SELECT library_id FROM definition WHERE id=?", Id)
+		if (LibId = "")
+			throw TargetError("Definition does not exist", -1, Id)
+		return LibId
+	}
+
+	SetEnabled(Id, Enabled)
+	{
+		local LibId := this.LibraryOf(Id)
+		this.Db.Transaction(() => (this.Db.Run("UPDATE definition SET enabled=? WHERE id=?", Enabled ? 1 : 0, Id), this.Touch(LibId)))
+	}
+
+	Move(Id, Library)
+	{
+		local From := this.LibraryOf(Id), To := this.LibraryId(Library), Key := this.Db.Scalar("SELECT trigger_key FROM definition WHERE id=?", Id)
+		if (From != To)
+			this.Db.Transaction(() => (this.Db.Run("UPDATE definition SET library_id=?, position=?, gap=0 WHERE id=?", To, this.MakePlace(To, Key), Id), this.Touch(From), this.Touch(To)))
 	}
 
 	Update(Id, Options, Trigger, Fun, Hotstring, Comment, Enabled)
@@ -49,15 +94,13 @@ class T_HotstringStore
 		this.CheckFields(Options, Trigger, Fun, Hotstring, Comment)
 		this.Db.Run("UPDATE definition SET options=?, triggerstring=?, trigger_key=?, function=?, enabled=?, hotstring=?, comment=? WHERE id=?"
 			, String(Options), String(Trigger), StrLower(Trigger), String(Fun), Enabled ? 1 : 0, String(Hotstring), String(Comment), Id)
-		if (this.Db.Changes() != 1)
-			throw TargetError("Definition does not exist", -1, Id)
+		this.Touch(this.LibraryOf(Id))
 	}
 
 	Delete(Id)
 	{
-		this.Db.Run("DELETE FROM definition WHERE id=?", Id)
-		if (this.Db.Changes() != 1)
-			throw TargetError("Definition does not exist", -1, Id)
+		local LibId := this.LibraryOf(Id)
+		this.Db.Transaction(() => (this.Db.Run("DELETE FROM definition WHERE id=?", Id), this.Touch(LibId)))
 	}
 
 	Find(Trigger)	;not case sensitive, in all libraries
@@ -96,6 +139,55 @@ class T_HotstringStore
 	{
 		this.Db.Run("INSERT INTO library (name, preamble, eol, final_eol, layer) VALUES (?, ?, ?, ?, ?)", String(Name), Preamble, Eol, FinalEol ? 1 : 0, Layer)
 		return this.Db.LastId()
+	}
+
+	Has(Name) => this.Db.Scalar("SELECT COUNT(*) FROM library WHERE name=?", String(Name))
+
+	Rename(Name, NewName)
+	{
+		if (this.Has(NewName) and StrLower(Name) != StrLower(NewName))
+			throw ValueError("Library already exists", -1, NewName)
+		this.Db.Run("UPDATE library SET name=? WHERE id=?", String(NewName), this.LibraryId(Name))
+	}
+
+	DeleteLibrary(Name) => this.Db.Run("DELETE FROM library WHERE id=?", this.LibraryId(Name))
+
+	Preamble(Name) => this.Db.Scalar("SELECT preamble FROM library WHERE id=?", this.LibraryId(Name))	;everything before the first definition
+
+	SetPreamble(Name, Text) => this.Db.Run("UPDATE library SET preamble=?, changed=1 WHERE id=?", String(Text), this.LibraryId(Name))
+
+	Eol(Name) => this.Db.Scalar("SELECT eol FROM library WHERE id=?", this.LibraryId(Name))
+
+	; - - - - - - - - - - - - - - library files - - - - - - - - - - - - - -
+	Changed()	;names of libraries which were changed after the last import or export
+	{
+		local Out := [], Row
+		for Row in this.Db.Query("SELECT name FROM library WHERE changed=1 ORDER BY name")
+			Out.Push(Row[1])
+		return Out
+	}
+
+	MarkSynchronized(Name, Path) => this.Db.Run("UPDATE library SET file_time=?, file_size=?, changed=0 WHERE id=?", FileGetTime(Path, "M"), FileGetSize(Path), this.LibraryId(Name))
+
+	IgnoreFile(Name, Path) => this.Db.Run("UPDATE library SET file_time=?, file_size=?, changed=1 WHERE id=?", FileGetTime(Path, "M"), FileGetSize(Path), this.LibraryId(Name))	;the file is different, but the database is valid
+
+	IsFileChanged(Name, Path)	;by something else than Hotstrings, e.g. by editor or Git
+	{
+		local Row := this.Db.Query("SELECT file_time, file_size FROM library WHERE id=?", this.LibraryId(Name))[1]
+		if (Row[1] = FileGetTime(Path, "M") and Row[2] = FileGetSize(Path))
+			return false
+		if !(T_HotstringStore.ReadUtf8(Path) == this.LibraryToCsv(Name))
+			return true
+		this.MarkSynchronized(Name, Path)	;only time of the file is different
+		return false
+	}
+
+	Backup(Path)	;consistent copy of the whole database; the previous one is replaced only if everything went well
+	{
+		if (FileExist(Path ".tmp"))
+			FileDelete(Path ".tmp")
+		this.Db.Run("VACUUM INTO ?", Path ".tmp")
+		FileMove(Path ".tmp", Path, true)
 	}
 
 	LibraryId(Name)

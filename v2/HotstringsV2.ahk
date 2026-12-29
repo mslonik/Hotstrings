@@ -76,6 +76,7 @@ global AppVersion		:= "3.6.25"	;beginning on 2024-05-13 (Monday), only free vers
 #Include lib\GuiV1.ahk
 #Include lib\CmdV1.ahk
 #Include lib\Processes.ahk
+#Include lib\HotstringStore.ahk
 #Include src\Globals.ahk
 ; - - - - - - - - - - - - - - - - - - - - - - - S E C T I O N    O F    G L O B A L     V A R I A B L E S - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 global	v_SilentMode 			:= ""	 	; the only one parameter of Hotstrings app available to user: l like "siLent mode"
@@ -188,6 +189,7 @@ if (ini_GuiReload) and (FileExist(A_ScriptDir . "\" . "temp.exe"))	;flag ini_Gui
 F_Validate_IniParam(&ini_HADL, ini_HADConfig, "Configuration", "HADL")
 F_Validate_IniParam(&ini_RWin_EndChar, ini_HADConfig, "Configuration", "RWin_EndChar")
 F_CheckCreateLibraryFolder()
+F_OpenStore()						;database with definitions; new and changed .csv files are imported
 F_ValidateIniLibSections() 			;fills in ini_LoadLib[] and ini_ShowTipsLib[]
 F_CheckCreateLogFolder()
 
@@ -239,8 +241,7 @@ if (ini_HK_IntoEdit != "none")
 ; 4. Load definitions of (triggerstring, hotstring) from Library subfolder.
 V1_Gui("1: Default")	;this line is necessary to not show too many Guis on time of loading hotstrings from library
 F_LoadHotstringsFromLibraries()	;→ F_LoadDefinitionsFromFile() -> F_CreateHotstring
-F_LoadTTperLibrary()
-F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)
+F_RefreshTips()
 F_InitiateInputHook()
 
 V1_TrayTip(A_ScriptName, TransA["Hotstrings have been loaded"], "", "1")	;1 = Info icon
@@ -359,6 +360,9 @@ V1_Menu("LibrariesSubmenu", "Add")	;To add a menu separator line, omit all three
 V1_Menu("LibrariesSubmenu", "Add", TransA["Visit public libraries webpage"], "F_PublicLibraries")
 V1_Menu("LibrariesSubmenu", "Add", TransA["Open libraries folder in Windows Explorer"], "F_OpenLibrariesFolderInExplorer")
 V1_Menu("LibrariesSubmenu", "Add", TransA["Download public libraries"], "F_DownloadPublicLibraries")
+V1_Menu("LibrariesSubmenu", "Add")	;line separator
+V1_Menu("LibrariesSubmenu", "Add", F_Text("Load new and changed .csv files"), "F_ImportChangedLibraries")
+V1_Menu("LibrariesSubmenu", "Add", F_Text("Save changed libraries to .csv files"), "F_ExportChangedLibraries")
 V1_Menu("LibrariesSubmenu", "Add")	;To add a menu separator line, omit all three parameters.
 V1_Menu("LibrariesSubmenu", "Add", TransA["Import from .ahk to .csv"], "F_ImportLibrary")
 V1_Menu("ExportSubmenu", "Add", TransA["Static hotstrings"], "F_ExportLibraryStatic")
