@@ -318,125 +318,53 @@ F_CheckUpdOnStart()
 	V1_Iniwrite(ini_CheckRepo, ini_HADConfig, "Configuration", "CheckRepo")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_VerUpdDownload()	
+F_VerUpdDownload()	;HotstringsV2 consists of several files, so they are replaced by the user; overwriting of this script with one downloaded file would destroy the application
 {
 	global	;assume-global mode
-	local	URLscript := 	"https://raw.githubusercontent.com/mslonik/Hotstrings/master/Hotstrings/Hotstrings.ahk"
-			,URLexe := 	"https://raw.githubusercontent.com/mslonik/Hotstrings/master/Hotstrings/Hotstrings.exe"
-			,whr := "", Result := "", e := ""
 	
-	if (A_IsCompiled)
+	V1_MsgBox("65", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("The web browser will download the current version as a .zip file.") . "`n`n"
+		. "1. " . F_Text("Exit Hotstrings.") . "`n" . "2. " . F_Text("Unpack the folder v2 from the .zip file and replace the old files in the folder:") . "`n    " . A_ScriptDir . "`n" . "3. " . F_Text("Run Hotstrings again.") . "`n`n"
+		. F_Text("Your settings, libraries and database are not a part of the .zip file, so they stay unchanged."))
+	if (V1_MsgResult = "OK")
+		V1_Run("https://github.com/mslonik/Hotstrings/archive/HEAD.zip")	;HEAD: main branch, whatever its name is
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_WebText(Address)	;text from the Internet, "" if it is not available
+{
+	local	whr := ComObject("WinHttp.WinHttpRequest.5.1")
+
+	try
 	{
-		try
-			V1_FileMove(A_ScriptFullPath, A_ScriptDir . "\" . "temp.exe")
-		Catch Error as e
-		{
-			V1_MsgBox("", "Error", "V1_ErrorLevel" . A_Tab . V1_ErrorLevel . "`n`n" . "A_LastError" . A_Tab . A_LastError . "`n`n" . "Exception" . A_Tab . e)	;183 : Cannot create a file when that file already exists.
-			try	;if no try, some warnings are still catched; with try no more warnings		
-				ExitApp(4) ; File move unsuccessful.		
-		}
-		try
-			V1_URLDownloadToFile(URLexe, A_ScriptFullPath)
-		Catch Error as e
-			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], A_ThisFunc . A_Space TransA["caused problem on line URLDownloadToFile."])
-		if (!V1_ErrorLevel)		
-		{
-			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["According to your wish the new version of application was found on the server and downloaded."] . A_Space . TransA["The old version is already overwritten."] . "`n" . TransA["Next the default language file (English.txt) will be deleted,"] . "`n" . TransA["reloaded and fresh language file (English.txt) will be recreated."])
-			V1_FileDelete(v_ScriptDir . "\Languages\English.txt")	;this file is deleted because often after update of Hotstrings.exe the language definitions are updated too.
-			V1_Gui("VersionUpdate: Destroy")
-			F_ReloadApplication()
-		}
-		return
+		whr.Open("GET", Address, true)	;Using 'true' allows the script to remain responsive.
+		whr.SetRequestHeader("User-Agent", "Hotstrings")	;required by GitHub
+		whr.Send()
+		whr.WaitForResponse(20)
+		if (whr.Status = 200)
+			return whr.ResponseText
 	}
-	else
-	{
-		try
-			V1_URLDownloadToFile(URLscript, A_ScriptFullPath)
-		Catch
-			V1_MsgBox("17", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], "Something went wrong on time of downloading AutoHotkey script file.")
-		if (!V1_ErrorLevel)
-		{
-			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["According to your wish the new version of application was found on the server and downloaded."] . A_Space . TransA["The old version is already overwritten."] . "`n" . TransA["Next the default language file (English.txt) will be deleted,"] . "`n" . TransA["reloaded and fresh language file (English.txt) will be recreated."])
-			V1_FileDelete(v_ScriptDir . "\Languages\English.txt")	;this file is deleted because often after update of Hotstrings.exe the language definitions are updated too.
-			V1_Gui("VersionUpdate: Destroy")
-			F_ReloadApplication()
-			return
-		}
-	}
+	return ""
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ServerVersion()	;version from the main branch of the repository, "" if it is not available
+{
+	local	M := ""
+	return RegExMatch(F_WebText("https://raw.githubusercontent.com/mslonik/Hotstrings/HEAD/v2/HotstringsV2.ahk"), 'AppVersion\s*:=\s*"(\d+\.\d+\.\d+)"', &M) ? M[1] : ""
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_VerUpdCheckServ(param*)	;param[1] := {"OnStartUp", "ReturnResult" or by default just show server version}
 {
 	global	;assume-global mode
-	local	whr := ""		;Win Http Request
-		, 	URLscript := "https://raw.githubusercontent.com/mslonik/Hotstrings/master/Hotstrings.ahk"
-		, 	ToBeFiltered := ""
-		, 	ServerVer := ""
-		, 	StartingPos := 0
-		, 	ServerVer1 := 0
-		, 	ServerVer2 := 0
-		, 	ServerVer3 := 0
-		, 	AppVersion1 := 0
-		, 	AppVersion2 := 0
-		, 	AppVersion3 := 0
-		, 	whr := ComObject("WinHttp.WinHttpRequest.5.1")
+	local	ServerVer := F_ServerVersion()
 
-	whr.Open("GET", URLscript, true)	;Using 'true' allows the script to remain responsive.
-	whr.Send()	
-	whr.WaitForResponse()
-	ToBeFiltered := whr.ResponseText
-	
-	Loop Parse, ToBeFiltered, "`n"
-		if (InStr(A_LoopField, "AppVersion", A_StringCaseSense))
-		{
-			RegExMatch(A_LoopField, "\d+.\d+.\d+", &ServerVer)
-			Break
-		}
 	Switch param[1], false
 	{
 		Case "OnStartUp":
-			if ((ServerVer&&ServerVer[0]) != AppVersion)
-			{
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["On start-up the local version of application was compared with repository version and difference was discovered:"] . "`n`n" . TransA["Local version"] . ":"	 . A_Tab . A_Tab . AppVersion . "`n" .   TransA["Repository version"] . ":" . A_Tab . A_Tab . (ServerVer&&ServerVer[0]))
-			}
-			whr := ""		
-		return
-
+			if (ServerVer != "") and (ServerVer != AppVersion)
+				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["On start-up the local version of application was compared with repository version and difference was discovered:"] . "`n`n" . TransA["Local version"] . ":"	 . A_Tab . A_Tab . AppVersion . "`n" .   TransA["Repository version"] . ":" . A_Tab . A_Tab . ServerVer)
 		Case "ReturnResult":
-			whr := ""
-			if ((ServerVer&&ServerVer[0]) != AppVersion)
-			{
-				Loop Parse, (ServerVer&&ServerVer[0]), "."
-				{
-					Switch A_Index, false
-					{
-						Case 1: ServerVer[1] := A_LoopField
-						Case 2: ServerVer[2] := A_LoopField
-						Case 3: ServerVer[3] := A_LoopField
-					}
-				}
-				Loop Parse, AppVersion, "."
-				{
-					Switch A_Index, false
-					{
-						Case 1: AppVersion1 := A_LoopField
-						Case 2: AppVersion2 := A_LoopField
-						Case 3: AppVersion3 := A_LoopField
-					}
-				}
-				if (ServerVer[1] > AppVersion1)	
-					return true
-				if (ServerVer[1] = AppVersion1) and (ServerVer[2] > AppVersion2)
-					return true
-				if (ServerVer[1] = AppVersion1) and (ServerVer[2] = AppVersion2) and (ServerVer[3] > AppVersion3)
-					return true
-			}
-		return false
-
+			return ServerVer != "" and VerCompare(ServerVer, AppVersion) > 0
 		Default:
-			whr := ""
-			V1_GuiControl("", IdVerUpd4, (ServerVer&&ServerVer[0]))
-		return
+			V1_GuiControl("", IdVerUpd4, ServerVer = "" ? "?" : ServerVer)
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

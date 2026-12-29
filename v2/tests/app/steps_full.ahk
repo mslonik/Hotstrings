@@ -442,6 +442,18 @@ Menus()	;no menu has the same item twice, positions of the menu Libraries
 	Expect(F_ParseHotkey("~^#c", "space"), "Ctrl+Win+C"), Expect(F_ParseHotkey("~#z", "space"), "Win+Z"), Expect(F_ParseHotkey("~#z"), "Win+Z"), Expect(F_ParseHotkey("none", "space"), "None")
 }
 Step("menus: items", Menus)
+PublicLibraries()	;answer of GitHub
+{
+	local L := F_PublicLibrariesFrom('[{"name": "Forms\u0026Frameworks.csv","path": "x","size": 12,"_links": 1,"download_url": "https://x/Forms%26Frameworks.csv","type": "file"},{"name": "README.md","size": 5,"download_url": "https://x/README.md"},{"name": "..\\\\a.csv","size": 1,"download_url": "https://x/a.csv"},{"name":"B.csv","size":3,"download_url":"https://x/B.csv"}]')
+	Expect(L.Length, 2), Expect(L[1].Name "|" L[1].Size "|" L[1].Url, "Forms&Frameworks.csv|12|https://x/Forms%26Frameworks.csv"), Expect(L[2].Name, "B.csv"), Expect(F_PublicLibrariesFrom("<html>404</html>").Length, 0)
+}
+Step("public libraries: list of files", PublicLibraries)
+Update()	;the script must not be overwritten: address in v1 does not exist any more, so it contained only "404: Not Found" afterwards
+{
+	local Before := FileRead(A_ScriptFullPath, "UTF-8")
+	Told("RUN https://github.com/mslonik/Hotstrings/archive/HEAD.zip", F_VerUpdDownload, A_ScriptDir), Expect(FileRead(A_ScriptFullPath, "UTF-8") == Before, 1)
+}
+Step("download of a new version", Update)
 Step("help of AutoHotkey 2", () => Told("https://www.autohotkey.com/docs/v2/Hotstrings.htm", F_GuiAboutLink2))
 Step("log", () => (Set("V1_A_ThisMenuItem", TransA["enable"]), F_MenuLogEnDis(), Fire(":*Z:akpia/", "tekst", "SI", "akpia/"), F_ViewCurrentLog()))
 ExportImport(Fn, First)	;export to .ahk and import back

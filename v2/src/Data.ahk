@@ -443,61 +443,68 @@ F_CheckFileEncoding(filepath)
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_PublicLibrariesFrom(Json)	;list of .csv files from the answer of GitHub: array of {Name, Size, Url}
+{
+	local	Out := [], M := "", U := "", Pos := 1, Name := ""
+	
+	while (Pos := RegExMatch(Json, '"name"\s*:\s*"([^"]+\.csv)"[^{}]*?"size"\s*:\s*(\d+)[^{}]*?"download_url"\s*:\s*"([^"]+)"', &M, Pos))
+	{
+		Name := M[1]
+		while (RegExMatch(Name, "\\u([0-9a-fA-F]{4})", &U))
+			Name := StrReplace(Name, U[0], Chr("0x" . U[1]))
+		if (!RegExMatch(Name, '[\\/:*?"<>|]'))
+			Out.Push({Name: Name, Size: Integer(M[2]), Url: M[3]})
+		Pos += M.Len
+	}
+	return Out
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_DownloadPublicLibraries()
 {
 	global	;assume-global mode
-	local	ToBeFiltered := "",	Result := "",	ToBeDownloaded := [], DownloadedFile := "", whr := ""
-		,	URLconst 	:= "https://github.com/mslonik/Hotstrings-Libraries/"
-		,	URLraw 	:= "https://raw.githubusercontent.com/mslonik/Hotstrings-Libraries/main/"
-		,	ExistingLibraries := "", NewLibraries := "", part := 0, key := "", value := "", rest := 0
+	local	Files := F_PublicLibrariesFrom(F_WebText("https://api.github.com/repos/mslonik/Hotstrings-Libraries/contents")), Item := "", Path := ""
+		,	Existing := "", New := "", Failed := "", Title := SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"]
 	
-	whr := ComObject("WinHttp.WinHttpRequest.5.1")
-	whr.Open("GET", URLconst, true)
-	whr.Send()	; Using 'true' above and the call below allows the script to remain responsive.
-	whr.WaitForResponse()
-	ToBeFiltered := whr.ResponseText
-	
-	Loop Parse, ToBeFiltered, "`n"
-		if (InStr(A_LoopField, ".csv"))
-		{
-			RegExMatch(A_LoopField, "i)title=`".*.csv`" ", &Result)	;i) = case sensitive matching
-			if ((Result&&Result[0]) != "")
-				ToBeDownloaded.Push(SubStr((Result&&Result[0]), 8, -2))			;start from 8th character, omit last 2 characters
-		}
-	
+	if (!Files.Length)
+	{
+		V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], F_Text("List of public libraries could not be downloaded. Check your Internet connection or download the files manually:") . "`n`nhttps://github.com/mslonik/Hotstrings-Libraries")
+		return
+	}
 	V1_Gui("DLG: New", "+HwndDLGHwnd +OwnDialogs", A_ScriptName)	;DLG: Download Libraries Gui
 	V1_Gui("DLG: Add", "Text", "", TransA["Downloading public library files"] . A_Space . "(0 ÷ 100%):")
 	V1_Gui("DLG: Add", "Progress", "w400 h20 HwndLibProgress", "cBlue, 0")
 	V1_Gui("DLG: Show", "AutoSize")
-	part := 100 // ToBeDownloaded.Count()		;floor divide, because progress bar requires integer values
-,	rest := 100 - ToBeDownloaded.Count() * part	;rest which have to be used to reach 100
-	for key, value in ToBeDownloaded
+	for Item in Files
 	{
-		if (rest)
-		{
-			V1_GuiControl("", LibProgress, "+" . part + 1)
-			rest--
-		}
-		else
-			V1_GuiControl("", LibProgress, "+" . part)
-		if (FileExist(ini_HADL . "\" . value))
-			ExistingLibraries .= value . "`n"
+		Path := ini_HADL . "\" . Item.Name
+		if (FileExist(Path))
+			Existing .= (Existing = "" ? "" : ", ") . Item.Name
 		else
 		{
-			NewLibraries  .= value . "`n"
-			V1_URLDownloadToFile(URLraw . value, ini_HADL . "\" . value)
+			V1_URLDownloadToFile(Item.Url, Path . ".part")
+			if (!V1_ErrorLevel) and (FileExist(Path . ".part")) and (FileGetSize(Path . ".part") = Item.Size)	;otherwise it would be e.g. a page with an error
+			{
+				V1_FileMove(Path . ".part", Path)
+				New .= (New = "" ? "" : ", ") . Item.Name
+			}
+			else
+			{
+				V1_FileDelete(Path . ".part")
+				Failed .= (Failed = "" ? "" : ", ") . Item.Name
+			}
 		}
+		V1_GuiControl("", LibProgress, Round(A_Index / Files.Length * 100))
 	}
 	V1_Gui("DLG: Destroy")
-	if (ExistingLibraries)
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The following file(s) haven't been downloaded as they are already present in the location"] . ":" . "`n" . ini_HADL . "`n`n" . ExistingLibraries)
-	
-	if (NewLibraries)
-		V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Public library:"] . "`n`n" . NewLibraries . "`n" . TransA["has been downloaded to the location"] . "`n" . ini_HADL . "`n`n" . TransA["After downloading libraries aren't automaticlly loaded into memory. Would you like to upload content of libraries folder into memory?"])
-	
-	if (V1_MsgResult = "Yes")
+	if (Existing)
+		V1_MsgBox("64", Title, TransA["The following file(s) haven't been downloaded as they are already present in the location"] . ":" . "`n" . ini_HADL . "`n`n" . Existing)
+	if (Failed)
+		V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], F_Text("The following files could not be downloaded") . ":`n`n" . Failed)
+	if (New)
 	{
-		F_ImportChangedLibraries("menu")
+		V1_MsgBox("68", Title, TransA["Public library:"] . "`n`n" . New . "`n`n" . TransA["has been downloaded to the location"] . "`n" . ini_HADL . "`n`n" . TransA["After downloading libraries aren't automaticlly loaded into memory. Would you like to upload content of libraries folder into memory?"])
+		if (V1_MsgResult = "Yes")
+			F_ImportChangedLibraries("menu")
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
