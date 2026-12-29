@@ -17,14 +17,14 @@ State on 2026-12-29, version 4.0.0, branches `master` and `v2-upgrade`.
 | 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
 | 10 | Comparison of version 2 with version 1 | done, see section 7; confirmed by the author |
 | 11 | Main branch `master` instead of `free` | done |
-| 12 | Release 4.0.0 | tag `v4.0.0`; page with the release on GitHub is created by the author |
-| 13 | Language review of all message boxes | **next step**, see section 8 |
-| 14 | Counter of menu positions | planned, see section 8 |
+| 12 | Release 4.0.0 | done, published on 2026-12-29 |
+| 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
+| 14 | Counter of menu positions | **next step**, see section 8 |
 | 15 | Manager of instances, connected to the pipeline | planned, see section 8 |
 
 ## 2. Repositories
 
-- *Hotstrings*: `master` is the main branch, `v2-upgrade` is the branch for work. Both are always equal on GitHub. `v1-old` is the state before version 2 (commit `eecc9e8`), it is created by the author on the web page.
+- *Hotstrings*: `master` is the main branch, `v2-upgrade` is the branch for work. Both are always equal on GitHub. `v1-old` is the state before version 2 (commit `eecc9e8`).
 - *Hotstrings-Libraries*: equal to `origin/main`; *zapp.yaml* is not tracked.
 - *Hotstrings-Powershell*: has no remote; *HotstringsStartup.ps1* has a not committed change (sleep 10 s → 15 s).
 - *Hotstrings2*, *Hotstrings-Libraries2*, *Hotstrings-Libraries3*, *Hotstrings-Documentation*, *Hotstrings-Releases* are not Git repositories, so there is no history or copy on GitHub.
@@ -129,7 +129,7 @@ Confirmed by tests: `api. cat` → `Application Programming Interface. Cat`, `np
 
 - The name is *HotstringsV2*, so it has its own folder *AppData\Local\HotstringsV2* and does not touch the present configuration.
 - Compared with v1: the same menus (two positions more: load and save .csv files), 66 hotkeys, 12 built-in commands (`hsstats/` etc.), settings in *Config.ini* and controls in windows.
-- Tested automatically: 83 unit tests and 169 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call about 90 % of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
+- Tested automatically: 83 unit tests and 172 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call about 90 % of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
 - Tested with real keys: *F9*, *F10*, *F11* in the main window and typing in another window after each of them.
 - Tested by simulated typing with 7 700 definitions: correct down to 30 ms between keys.
 - Text functions of v1 and v2 (capital letters, escape sequences, gain) compared on 7 618 definitions, each typed as `abc`, `Abc` and `ABC`: no differences.
@@ -191,24 +191,31 @@ With 48 libraries (7 569 definitions): start-up about 8 s, selection of the bigg
 | Ticks at *Suspend Hotstrings and all tips* and *Suspend all tips* meant "suspended" (as in v1), which looked like the opposite of the real state. | New names: *Hotstrings active* (*F10*) and *Triggerstring tips active* (*F11*). A tick means that it works. Ticks are also correct after the start and after changes by `hstoggle/`, the shortcut and the configuration window. |
 | *F11* pressed after *F10* informed that tips are active, but they were not displayed (also in v1). | Tips are displayed, although hotstrings are suspended. |
 
+### Language review
+
+All 159 message boxes, menus, labels and descriptions under ⓘ were read; 234 texts were changed and 12 added, see *docs/LanguageReview.md*. Found at the same time and corrected:
+
+- Two messages displayed source code instead of a text, one displayed *A&pplication* (also in v1).
+- The built-in help (`hstoggle/`), the place of library files, and the ranges of sound and timeout were described incorrectly.
+- If the script could not make a copy of itself before a change of encoding, it could delete the original file (also in v1). Now it stops first.
+- *English.txt* was written up to three times into the same file. Now it is written again only if the texts of the application change, and the previous file is kept as *English.old*. Translations in other files stay valid, because names of texts (left side) have not changed.
+- Texts in columns are aligned in each language and on each scale of the screen.
+
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. **Language review of all message boxes** (requested on 2026-12-29).
-   - All 159 message boxes: natural English, grammar, spelling. Examples to correct: *udno*, *necesssary*, *aplly*, *befor reload takes place*, *susscessful*, *on time of processint*.
-   - Texts which are written directly in the source code (about 10 message boxes, e.g. the question about *ShiftFunctions*) go to the language file.
-   - The user can have an older *English.txt* with old texts. Corrected texts have to reach also this user, but own translations must stay.
-   - A test checks that each text exists in the language file (ready).
-3. **Counter of menu positions** (requested on 2026-12-29).
+2. **Counter of menu positions** (requested on 2026-12-29).
    - Above the table, next to the present counters: `0 / 7701 / 7706`, that is definitions in the selected library / all definitions / all definitions together with menu positions.
    - Third number = all definitions + number of positions of all menus. Example: 7701 definitions, one of them is a menu with 5 positions: 7706.
    - All counters are updated after selection of a library, adding, changing, moving, deleting, and switching of libraries.
    - Description under ⓘ explains all three numbers.
    - Present libraries of the author: 7 700 definitions, 831 menus with 2 459 positions, so the third number would be 10 159.
-4. **Manager**: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances. It solves `api. cat` → *Application Programming Interface. Cat*. Then *HotstringsStartup.ps1* is reduced to one program.
+3. **Manager**: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances. It solves `api. cat` → *Application Programming Interface. Cat*. Then *HotstringsStartup.ps1* is reduced to one program.
 
 Ideas, not decided yet:
 
+- Menu *Application* → *Convert to executable (.exe)* is not active in version 2: it looks for the compiler in another folder and uses files of AutoHotkey 1. Conversion as described in the ReadMe works.
+- *English.txt* contains 174 texts which are not used any more, e.g. about license keys. They could be removed, so a translator would have less work.
 - Faster *F10*: now 3 to 5 s with 10 000 definitions.
 - Sounds in the background. Now the application waits until a sound ends (250 ms by default), and a hotstring menu appears after the sound.
 - One question about the location of files at the first start instead of three.

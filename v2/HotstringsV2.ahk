@@ -183,7 +183,7 @@ if (ini_GuiReload) and (FileExist(A_ScriptDir . "\" . "temp.exe"))	;flag ini_Gui
 		V1_FileDelete(A_ScriptDir . "\" . "temp.exe")
 	Catch Error as e
 	{
-		V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], "V1_ErrorLevel" . A_Tab . V1_ErrorLevel . "`n`n" . "A_LastError" . A_Tab . A_LastError . "`n`n" . "Exception" . A_Tab . e)	;16 = Icon Hand (stop/error) ;183 : Cannot create a file when that file already exists.
+		V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], "temp.exe" . A_Space . TransA["file couldn't be deleted for some reason."] . "`n`n" . e.Message)	;16 = Icon Hand (stop/error) ;183 : Cannot create a file when that file already exists.
 	}
 }
 

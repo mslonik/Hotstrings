@@ -114,7 +114,7 @@ F_ViewCurrentLog()
 	TheWholeFile := V1_FileRead(v_LogFileName)
 	if (!TheWholeFile)
 	{
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Content of current log file (read only)"] . "`n" . v_LogFileName . "`n`n" . TransA["is empty at the moment."])
+		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("The current log file") . "`n" . v_LogFileName . "`n`n" . TransA["is empty at the moment."])
 		return
 	}
 
@@ -240,7 +240,7 @@ LibHeaderGuiEscape()
 	LibraryHeader := V1_GuiControlGet("", IdLHG_Edit1)
 	if (LibraryHeader)
 	{
-		V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], "You've pressed Esc key which cancels header edition. However edit field isn't empty. Would you like to save it?")
+		V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("You have pressed Esc, which cancels editing of the header, but the edit field is not empty. Would you like to save it?"))
 		if (V1_MsgResult = "Yes")
 			LHB_Button_Save()
 		if (V1_MsgResult = "No")
@@ -1355,10 +1355,10 @@ F_GuiEvents()
 	{
 		NewWinPosX := Round(Window1X + (Window1W / 2) - (Window2W / 2))
 	,	NewWinPosY := Round(Window1Y + (Window1H / 2) - (Window2H / 2))
-		V1_Gui("GuiEvents: Show", "AutoSize" . A_Space . "x" . NewWinPosX . A_Space . "y" . NewWinPosY, A_ScriptName . ":" . A_Space . TransA["Events: styling"])
+		V1_Gui("GuiEvents: Show", "AutoSize" . A_Space . "x" . NewWinPosX . A_Space . "y" . NewWinPosY, A_ScriptName . ":" . A_Space . TransA["Events: signalling"])
 	}
 	else
-		V1_Gui("GuiEvents: Show", "Center AutoSize", A_ScriptName . ":" . A_Space . TransA["Events: styling"])
+		V1_Gui("GuiEvents: Show", "Center AutoSize", A_ScriptName . ":" . A_Space . TransA["Events: signalling"])
 
 	F_GuiMain("Disabled")
 }
@@ -1781,7 +1781,7 @@ F_EvTab3()
 			Case TransA["Menu hotstring is triggered"]:
 				if (EvMH_R1R2 != PreviousEvMH_R1R2) or (EvMH_R3R4 != PreviousEvMH_R3R4) or (EvMH_S1 != PreviousEvMH_S1) or (EvMH_S1 != PreviousEvMH_S2)
 				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
+					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 					if (V1_MsgResult = "Yes")
 					{
 						F_EvMH_B2()	;Apply changes
@@ -1820,7 +1820,7 @@ F_EvTab3()
 			Case TransA["Undid the last hotstring"]:
 				if (EvUH_R1R2 != PreviousEvUH_R1R2) or (EvUH_R3R4 != PreviousEvUH_R3R4) or (EvUH_R5R6 != PreviousEvUH_R5R6) or (EvUH_R7R8 != PreviousEvUH_R7R8) or (EvUH_S1 != PreviousEvUH_S1) or (EvUH_S2 != PreviousEvUH_S2) or (EvUH_S3 != PreviousEvUH_S3)
 				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
+					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 					if (V1_MsgResult = "Yes")
 					{
 						F_EvUH_B3() ;Apply changes
@@ -1877,7 +1877,7 @@ F_EvTab3()
 			Case TransA["Triggerstring tips"]:
 				if (EvTt_R1R2 != PreviousEvTt_R1R2) or (EvTt_R3R4 != PreviousEvTt_R3R4) or (EvTt_R5R6 != PreviousEvTt_R5R6) or (EvTt_C1 != PreviousEvTt_C1) or (EvTt_C2 != PreviousEvTt_C2) or (EvTt_S1 != PreviousEvTt_S1) or (EvTt_S2 != PreviousEvTt_S2) or (EvTt_DDL1 != PreviousEvTt_DDL1) or (EvTt_DDL2 != PreviousEvTt_DDL2)
 				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
+					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 					if (V1_MsgResult = "Yes")
 					{
 						F_EvTt_B2() ;Apply changes
@@ -1944,7 +1944,7 @@ F_EvTab3()
 			Case TransA["Active triggerstring tips"]:
 				if (EvAT_R1R2 != PreviousEvAT_R1R2)
 				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
+					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 					if (V1_MsgResult = "Yes")
 					{
 						F_EvAT_B2() ;Apply changes
@@ -1971,7 +1971,7 @@ F_EvTab3()
 			Case TransA["Static triggerstring / hotstring menus"]:
 				if (EvSM_R1R2 != PreviousEvSM_R1R2)
 				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
+					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 					if (V1_MsgResult = "Yes")
 					{
 						F_EvSM_B2() ;Apply changes
@@ -4393,7 +4393,7 @@ F_EventsStylingTab3_Update(WhichItem, OneTime*)
 
 	if (%DynVarRef1% != %DynVarRef2%) or (%DynVarRef3% != %DynVarRef4%) or (%DynVarRef5% != %DynVarRef6%) or (%DynVarRef7% != %DynVarRef8%)
 	{
-		V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
+		V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 		if (V1_MsgResult = "Yes")	;here MsgBox threadis over
 			F_EventsStyling_Apply(WhichItem), F_EventsStylingTab3_Update(WhichItem, true)	;button: Apply
 		if (V1_MsgResult = "No")	;restore previous values to each GuiControl
@@ -5580,7 +5580,7 @@ F_ReadUserInputs(&TextInsert, &NewOptions, &SendFun) ;return true (1) in case of
 		}
 		if (!FileExist(v_EnterHotstring))
 		{
-			V1_MsgBox(c_MB_I_Question + c_MB_B_YesNo, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Content of this text field is not recognized as file path or file wasn't found."] . TransA["Do you want to continue?"] . "`n`n" . TransA["If you answer `"Yes`", new definition will be added just as you've entered it."] . "`n" . TransA["If you answer `"No`", you'll get a chance to try again."] . "`n`n" . TransA["Leave this field empty and then press `"Add/Edit hotstring (F9)`" again to get GUI enabling file selection."])
+			V1_MsgBox(c_MB_I_Question + c_MB_B_YesNo, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Content of this text field is not recognized as file path or file wasn't found."] . "`n`n" . TransA["Do you want to continue?"] . "`n`n" . TransA["If you answer `"Yes`", new definition will be added just as you've entered it."] . "`n" . TransA["If you answer `"No`", you'll get a chance to try again."] . "`n`n" . TransA["Leave this field empty and then press `"Add/Edit hotstring (F9)`" again to get GUI enabling file selection."])
 			if (V1_MsgResult = "No")
 				return true
 		}	

@@ -13,7 +13,7 @@ Styling(Tab, P, Defaults*)
 	}
 	T_Messages := "", Press(%Id "B6"%), Expect(T_Messages, ""), Expect(Saved(Section, P "BackgroundColorCustom"), "00FF01"), Expect(Saved(Section, P "TypefaceColorCustom"), "00FF02")
 	Press(%Id "B8"%), F_EventsStyling("x", 1, "Configuration"), ChooseTab("EventsStyling", "EventsStylingTab3", Tab), Expect(V1_GuiControlGet("", %Id "E1"%) " " V1_GuiControlGet("", %Id "E2"%), "00FF01 00FF02", "custom colors after opening")
-	T_Answer := "No", Choose(%Id "DDL1"%, 4), Choose(%Id "DDL2"%, 5), T_Messages := "", ChooseTab("EventsStyling", "EventsStylingTab3", Other), Expect(InStr(T_Messages, "didn't yet apply") > 0, 1, "question"), T_Answer := "Yes"
+	T_Answer := "No", Choose(%Id "DDL1"%, 4), Choose(%Id "DDL2"%, 5), T_Messages := "", ChooseTab("EventsStyling", "EventsStylingTab3", Other), Expect(InStr(T_Messages, "have not applied") > 0, 1, "question"), T_Answer := "Yes"
 	ChooseTab("EventsStyling", "EventsStylingTab3", Tab), Expect(V1_GuiControlGet("", %Id "DDL1"%) " " V1_GuiControlGet("", %Id "E1"%) " " V1_GuiControlGet("", %Id "DDL2"%) " " V1_GuiControlGet("", %Id "E2"%), "custom 00FF01 custom 00FF02", "answer No")
 	for i, Name in Names
 		Choose(%Id "DDL" i%, i + 2), Values.Push(V1_GuiControlGet("", %Id "DDL" i%))

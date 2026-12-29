@@ -61,13 +61,29 @@ F_PathtoClipboard()
 	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Required content is copied to the Clipboard"])
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_Column(Label, Column)	;label and as many tabs as necessary to reach the column of a message box; their number depends on the language and on the scale of the screen
+{
+	static	DeviceContext := 0, TabWidth := 0
+	local	Metrics := Buffer(504, 0), Width := 0
+	if (!DeviceContext)	;the font of message boxes
+	{
+		NumPut("UInt", 504, Metrics), DllCall("SystemParametersInfoW", "UInt", 0x29, "UInt", 504, "Ptr", Metrics, "UInt", 0)	;SPI_GETNONCLIENTMETRICS; 408 = lfMessageFont
+		DeviceContext := DllCall("CreateCompatibleDC", "Ptr", 0, "Ptr"), DllCall("SelectObject", "Ptr", DeviceContext, "Ptr", DllCall("CreateFontIndirectW", "Ptr", Metrics.Ptr + 408, "Ptr"))
+		TabWidth := DllCall("GetTabbedTextExtentW", "Ptr", DeviceContext, "Str", "`t", "Int", 1, "Int", 0, "Ptr", 0, "UInt") & 0xFFFF
+	}
+	Width := DllCall("GetTabbedTextExtentW", "Ptr", DeviceContext, "Str", Label, "Int", StrLen(Label), "Int", 0, "Ptr", 0, "UInt") & 0xFFFF
+	loop Max(1, Column - Width // TabWidth)
+		Label .= "`t"
+	return Label
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_AppStats()
 {
 	global	;assume-global mode of operation
 	local	TimeNow := A_Now, HowManyHours := TimeNow, HowManyMinutes := TimeNow
 	HowManyHours := DateDiff((HowManyHours != "" ? HowManyHours : A_Now), (AppStartTime != "" ? AppStartTime : A_Now), "Hours")
 	HowManyMinutes := DateDiff((HowManyMinutes != "" ? HowManyMinutes : A_Now), (AppStartTime != "" ? AppStartTime : A_Now), "Minutes")
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Application statistics"] . ":" . "`n`n" . TransA["Start-up time"] . A_Tab . A_Tab . A_Tab . SubStr(AppStartTime, 1, 4) . "-" . SubStr(AppStartTime, 5, 2) . "-" . SubStr(AppStartTime, 7, 2) . A_Space . SubStr(AppStartTime, 9, 2) . ":" . SubStr(AppStartTime, 11, 2) . "`n" . TransA["Current time"]  . A_Tab . A_Tab . A_Tab . SubStr(TimeNow, 1, 4) . "-" . SubStr(TimeNow, 5, 2) . "-" . SubStr(TimeNow, 7, 2) . A_Space . SubStr(TimeNow, 9, 2) . ":" . SubStr(TimeNow, 11, 2) . "`n" . F_Text("Application has been running for") . A_Tab . HowManyHours . A_Space . "h" . A_Space . F_Text("and") . A_Space . Mod(HowManyMinutes, 60) . A_Space . "min." . "`n`n" . TransA["Number of loaded d(t, o, h)"] . A_Tab . A_Tab . v_TotalHotstringCnt . "`n" . TransA["Number of fired hotstrings"]  . A_Tab . A_Tab . v_LogCounter . "`n" . TransA["Cumulative gain [characters]"] . A_Tab . v_CntCumGain . "`n" . TransA["Logging of d(t, o, h)"] . A_Tab . A_Tab . (ini_THLog ? TransA["yes"] : TransA["no"]))
+	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Application statistics"] . ":" . "`n`n" . F_Column(TransA["Start-up time"], 4) . SubStr(AppStartTime, 1, 4) . "-" . SubStr(AppStartTime, 5, 2) . "-" . SubStr(AppStartTime, 7, 2) . A_Space . SubStr(AppStartTime, 9, 2) . ":" . SubStr(AppStartTime, 11, 2) . "`n" . F_Column(TransA["Current time"], 4) . SubStr(TimeNow, 1, 4) . "-" . SubStr(TimeNow, 5, 2) . "-" . SubStr(TimeNow, 7, 2) . A_Space . SubStr(TimeNow, 9, 2) . ":" . SubStr(TimeNow, 11, 2) . "`n" . F_Column(F_Text("Application has been running for"), 4) . HowManyHours . A_Space . "h" . A_Space . F_Text("and") . A_Space . Mod(HowManyMinutes, 60) . A_Space . "min." . "`n`n" . F_Column(TransA["Number of loaded d(t, o, h)"], 4) . v_TotalHotstringCnt . "`n" . F_Column(TransA["Number of fired hotstrings"], 4) . v_LogCounter . "`n" . F_Column(TransA["Cumulative gain [characters]"], 4) . v_CntCumGain . "`n" . F_Column(TransA["Logging of d(t, o, h)"], 4) . (ini_THLog ? TransA["yes"] : TransA["no"]))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ToggleTt()
@@ -232,7 +248,7 @@ F_InitiateTrayMenus(v_SilentMode)
 		V1_Menu("Tray", "NoStandard")	; remove all the rest of standard tray menu
 		if (!FileExist(AppIcon)) and (!A_IsCompiled)					; if the file is compiled, then icon is inside of .exe file.
 		{
-			V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Information"], TransA["The icon file"] . ":" . "`n`n" . AppIcon . "`n`n" . TransA["doesn't exist in application folder"] . "." . A_Space . TransA["Would you like to download the icon file?"] . "`n`n" . TransA["If you answer `"Yes`", the icon file will be downloaded. If you answer `"No`", the default AutoHotkey icon will be used."])
+			V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Information"], F_Text("The following icon file does not exist in the application folder") . ":" . "`n`n" . AppIcon . "`n`n" . F_Text("Would you like to download it?") . "`n`n" . TransA["If you answer `"Yes`", the icon file will be downloaded. If you answer `"No`", the default AutoHotkey icon will be used."])
 			if (V1_MsgResult = "Yes")
 			{
 				V1_URLDownloadToFile("https://raw.githubusercontent.com/mslonik/Hotstrings/HEAD/hotstrings.ico", AppIcon)
@@ -259,7 +275,7 @@ F_InitiateTrayMenus(v_SilentMode)
 			; OutputDebug, % "AppIcon:" . AppIcon . "`n" . "v_ScriptDir:" . A_Tab . v_ScriptDir .  "`n" . "A_WorkingDir:" . A_Tab . A_WorkingDir . "`n" . "FileExist(AppIcon):" . A_Tab . FileExist(AppIcon) . "`n"
 			if (!FileExist(AppIcon)) and (!A_IsCompiled)				; if the file is compiled, then icon is inside of .exe file.
 			{
-				V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Information"], TransA["The icon file"] . ":" . "`n`n" . AppIcon . "`n`n" . TransA["doesn't exist in application folder"] . "." . A_Space . TransA["Would you like to download the icon file?"] . "`n`n" . TransA["If you answer `"Yes`", the icon file will be downloaded. If you answer `"No`", the default AutoHotkey icon will be used."])
+				V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Information"], F_Text("The following icon file does not exist in the application folder") . ":" . "`n`n" . AppIcon . "`n`n" . F_Text("Would you like to download it?") . "`n`n" . TransA["If you answer `"Yes`", the icon file will be downloaded. If you answer `"No`", the default AutoHotkey icon will be used."])
 				if (V1_MsgResult = "Yes")
 				{
 					; OutputDebug, % "AppIcon:" . A_Tab . AppIcon
@@ -462,11 +478,11 @@ F_AddToAutostart()
 			}
 			Catch
 			{
-				V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], A_ThisFunc . A_Space . TransA["Something went wrong with link file (.lnk) creation"] . ":" . A_Space . V1_ErrorLevel)
+				V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Something went wrong with link file (.lnk) creation"] . "`n`n" . A_ThisFunc . ":" . A_Space . V1_ErrorLevel)
 			}
 			F_WhichGui()
 			if (!V1_ErrorLevel)
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Link file (.lnk) was created in AutoStart folder"] . ":" . "`n`n" . A_Startup . "\" . SubStr(A_ScriptName, 1, -4) . "_DM" . "." . "lnk" . "," . A_Space . TransA["Default mode"])
+				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Link file (.lnk) was created in AutoStart folder"] . ":" . "`n`n" . A_Startup . "\" . SubStr(A_ScriptName, 1, -4) . "_DM" . "." . "lnk" . A_Space . "(" . TransA["Default mode"] . ")")
 		Case TransA["Silent mode"]:
 			Try
 			{
@@ -477,11 +493,11 @@ F_AddToAutostart()
 			}
 			Catch
 			{
-				V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], A_ThisFunc . A_Space . TransA["Something went wrong with link file (.lnk) creation"] . ":" . A_Space . V1_ErrorLevel)
+				V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Something went wrong with link file (.lnk) creation"] . "`n`n" . A_ThisFunc . ":" . A_Space . V1_ErrorLevel)
 			}
 			F_WhichGui()
 			if (!V1_ErrorLevel)
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Link file (.lnk) was created in AutoStart folder"] . ":" . "`n`n" . A_Startup . "\" . SubStr(A_ScriptName, 1, -4) . "_SM" . "." . "lnk" . "," . A_Space . TransA["Silent mode"])
+				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Link file (.lnk) was created in AutoStart folder"] . ":" . "`n`n" . A_Startup . "\" . SubStr(A_ScriptName, 1, -4) . "_SM" . "." . "lnk" . A_Space . "(" . TransA["Silent mode"] . ")")
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 

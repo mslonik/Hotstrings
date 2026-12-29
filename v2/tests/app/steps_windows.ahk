@@ -21,10 +21,23 @@ OldLanguageFile()	;texts which did not exist in an older version must not be emp
 {
 	global
 	FileAppend("Exit application = Koniec`r`n", ini_HADL "\..\Languages\Old.txt", "UTF-8")
-	ini_Language := "Old.txt", F_LoadCreateTranslationTxt("load", ini_HADL "\..\Languages"), Expect(TransA["Exit application"], "Koniec"), Expect(TransA["Exiting."], "Exiting.")
+	ini_Language := "Old.txt", F_LoadCreateTranslationTxt("load", ini_HADL "\..\Languages"), Expect(TransA["Exit application"], "Koniec"), Expect(TransA["Exiting."], "The application will be closed.")
 	ini_Language := "English.txt", F_LoadCreateTranslationTxt("load", ini_HADL "\..\Languages"), Expect(TransA["Exit application"], "Exit application")
 }
 Step("language file of an older version", OldLanguageFile)
+EnglishFile()	;English.txt belongs to the application: old texts are replaced, the previous file is kept as English.old
+{
+	global
+	local Folder := ini_HADL "\..\Languages", File := Folder "\English.txt", Text := FileRead(File, "UTF-8"), Changed := ""
+	Expect(StrLen(Text) > 20000, 1), StrReplace(Text, "`nAbout this application...", , , &Changed), Expect(Changed, 1, "each text is in the file only once")
+	FileDelete(File), FileAppend("Exiting. = old text`r`n", File, "UTF-8"), F_LoadCreateTranslationTxt("load", Folder)
+	Expect(TransA["Exiting."], "The application will be closed."), Expect(FileRead(File, "UTF-8"), Text, "file is written again"), Expect(FileRead(Folder "\English.old", "UTF-8"), "Exiting. = old text`r`n")
+	Changed := FileGetTime(File), FileDelete(Folder "\English.old"), Sleep(1100), F_LoadCreateTranslationTxt("load", Folder), Expect(FileGetTime(File), Changed, "file is not written without a reason"), Expect(FileExist(Folder "\English.old"), "")
+	FileAppend("Exiting. =`r`nApply = a = b`r`nwithout sign`r`n; Clear (F5) = x`r`nCancel=Anuluj`r`n", Folder "\Test.txt", "UTF-8"), ini_Language := "Test.txt", F_LoadCreateTranslationTxt("load", Folder)
+	Expect(TransA["Exiting."], "The application will be closed.", "empty text"), Expect(TransA["Apply"], "a = b"), Expect(TransA["Clear (F5)"], "Clear (F5)", "comment"), Expect(TransA["Cancel"], "Anuluj")
+	ini_Language := "English.txt", F_LoadCreateTranslationTxt("load", Folder), Expect(TransA["Cancel"], "Cancel"), FileDelete(Folder "\Test.txt")
+}
+Step("English.txt is up-to-date", EnglishFile)
 
 ;- - - - - - - - - - - - - - window Signaling of events - - - - - - - - - - - - - -
 Events(Tab, Prefix, On, Off, Tests, First, Section, Key, SavedOn := 1, SavedOff := 0)	;First: number of the button Apply; Close and Cancel are the next ones
@@ -74,12 +87,25 @@ Compositions()	;1: tips, 2: tips + triggers, 3: tips + triggers + hotstrings, 4:
 	loop 3
 		F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", 4), Choose(IdEvTt_DDL2, A_Index), Press(IdEvTt_B1), Press(IdEvTt_B2), Press(IdEvTt_B4), TypeAk(A_Index)
 	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", 6), Press(IdEvSM_R1), Press(IdEvSM_B2), Press(IdEvSM_B1), Press(IdEvSM_B4), TypeAk(4)
-	F_RecreateGuiStatic(), Told("Position of this window is saved", F_TT_C4_B1), HK93_Down(), HK94_Control_UP(), HK95_Esc(), HK96_BS(), HK97_Del(), HK78_Down()
+	F_RecreateGuiStatic(), Told("The position of this window has been saved", F_TT_C4_B1), HK93_Down(), HK94_Control_UP(), HK95_Esc(), HK96_BS(), HK97_Del(), HK78_Down()
 	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", 6), Press(IdEvSM_R2), Press(IdEvSM_B3), Expect(ini_TTCn, 2), TypeAk(2)
 }
 Step("events: compositions of tips", Compositions)
 
 ;- - - - - - - - - - - - - - keys of the main window and of the other windows - - - - - - - - - - - - - -
+Step("built-in help", () => (Told("hstoggle/", F_InternalHot), Expect(RegExMatch(T_Messages, "hstoggle/`t+switch triggerstring tips on or off") > 0, 1)))
+Columns(Expected, Fn, Scale := 1)	;texts after tabs begin in the same column, in the font of message boxes
+{
+	global T_Messages := ""
+	local Metrics := Buffer(504, 0), DC := DllCall("GetDC", "Ptr", 0, "Ptr"), Left := "", X := 0, Tab := 0, n := 0
+	Fn(), NumPut("UInt", 504, Metrics), DllCall("SystemParametersInfoW", "UInt", 0x29, "UInt", 504, "Ptr", Metrics, "UInt", 0), DllCall("SelectObject", "Ptr", DC, "Ptr", DllCall("CreateFontIndirectW", "Ptr", Metrics.Ptr + 408, "Ptr"))
+	Tab := DllCall("GetTabbedTextExtentW", "Ptr", DC, "Str", "`t", "Int", 1, "Int", 0, "Ptr", 0, "UInt") & 0xFFFF
+	loop parse, T_Messages, "`n"
+		if (InStr(A_LoopField, "`t"))
+			Left := RegExReplace(A_LoopField, "[^`t]*$"), X := DllCall("GetTabbedTextExtentW", "Ptr", DC, "Str", Left, "Int", StrLen(Left), "Int", 0, "Ptr", 0, "UInt") & 0xFFFF, Expect(X // Tab, Expected, Left), n++
+	Expect(n > 6, 1)
+}
+Step("columns in message boxes", () => (Columns(4, F_AppStats), Columns(2, F_InternalHot), Columns(3, HK18_)))
 Step("F1, Ctrl+F1", () => (Told("RUN https://github.com/mslonik/Hotstrings", HK28_F1), Told("RUN https://www.autohotkey.com/docs/v2/Hotstrings.htm", HK29_F1)))
 Step("Ctrl+S, Shift+Ctrl+S", () => (HK31_s(), Told("Application statistics", HK43_s)))
 SearchWindow()
@@ -102,7 +128,7 @@ MenuKeysDirectly()
 {
 	global
 	local Hwnd
-	T_Sent := "", v_InputString := "x/", F_HMenu_Output.Bind("one¦two", false, "MSI")(":*Z:x/"), Hwnd := HMenuAHKHwnd, Told("Shortcuts available for hotstring menu", HK18_)
+	T_Sent := "", v_InputString := "x/", F_HMenu_Output.Bind("one¦two", false, "MSI")(":*Z:x/"), Hwnd := HMenuAHKHwnd, Told("Keys which work in the hotstring menu", HK18_)
 	T_Sent := "", HK1_Esc(), Expect(DllCall("IsWindow", "Ptr", Hwnd), 0), Expect(T_Sent, "<0>{Raw}x/"), v_InputString := ""
 }
 Step("menu: MButton or F1, Esc", MenuKeysDirectly)

@@ -1,6 +1,6 @@
 ﻿CsvFile := ini_HADL "\AcademicDegrees.csv"
 Step("numbers of definitions", () => (Expect(a_Triggerstring.Length, v_TotalHotstringCnt), Expect(a_Library.Length, v_TotalHotstringCnt), v_TotalHotstringCnt))
-Step("first start: no complaints about Config.ini", () => (Expect(InStr(T_Messages, "Problem with"), 0), Expect(InStr(T_Messages, "Default value of"), 0)))
+Step("first start: no complaints about Config.ini", () => (Expect(InStr(T_Messages, "There was a problem"), 0), Expect(InStr(T_Messages, "The default value of"), 0)))
 Step("first start: Config.ini in the default location", () => (Expect(V1_IniRead(ini_HADConfig, "Configuration", "HADL"), ini_HADL), Expect(InStr(ini_HADConfig, "\AppData\HotstringsV2\Config.ini") > 0, 1)))
 OldTips(Text, Inside)	;search used before F_TipsIndex: all definitions one by one
 {
@@ -150,16 +150,16 @@ Confirmations()	;as in v1, and information about the same triggerstring in other
 {
 	local Out := ""
 	SelectLibrary("AcademicDegrees")
-	Out .= Told("New definition was added", () => AddOne("zzm/", "first text"), "zzm/", "first text", "AcademicDegrees.csv", "!exists also", "[closes after 5 s]") "  ##  "
-	Out .= Told("New settings are now applied.", () => AddOne("zzm/", "changed text"), "[closes after 5 s]") "  ##  "
+	Out .= Told("The new definition has been added", () => AddOne("zzm/", "first text"), "zzm/", "first text", "AcademicDegrees.csv", "!also exists", "[closes after 5 s]") "  ##  "
+	Out .= Told("The new settings have been applied.", () => AddOne("zzm/", "changed text"), "[closes after 5 s]") "  ##  "
 	SelectLibrary("CircledNumbers")
-	Out .= Told("New definition was added", () => AddOne("ZZM/", "second text"), "CircledNumbers.csv", "exists also", "AcademicDegrees.csv", "changed text", "!closes after") "  ##  "
-	Out .= Told("was moved", () => MoveTo("ZZM/", "AbbreviationsPolish"), "second text", "CircledNumbers.csv", "AbbreviationsPolish.csv", "exists also", "AcademicDegrees.csv") "  ##  "
-	Out .= Told("New settings are now applied.", () => (SelectRow("ZZM/"), F_LV1_EnDisDefinition()), "[closes after 5 s]") "  ##  "
+	Out .= Told("The new definition has been added", () => AddOne("ZZM/", "second text"), "CircledNumbers.csv", "also exists", "AcademicDegrees.csv", "changed text", "!closes after") "  ##  "
+	Out .= Told("has been moved", () => MoveTo("ZZM/", "AbbreviationsPolish"), "second text", "CircledNumbers.csv", "AbbreviationsPolish.csv", "also exists", "AcademicDegrees.csv") "  ##  "
+	Out .= Told("The new settings have been applied.", () => (SelectRow("ZZM/"), F_LV1_EnDisDefinition()), "[closes after 5 s]") "  ##  "
 	SelectLibrary("AcademicDegrees")
-	Out .= Told("was moved", () => MoveTo("zzm/", "CircledNumbers"), "exists also", "AbbreviationsPolish.csv", "switched off", "!closes after") "  ##  "
-	Out .= Told("was just deleted from", () => (SelectRow("zzm/"), F_DeleteHotstring()), "zzm/", "changed text", "CircledNumbers.csv", "!closes after") "  ##  "
-	SelectLibrary("AbbreviationsPolish"), Told("was just deleted from", () => (SelectRow("ZZM/"), F_DeleteHotstring()), "!Found another")
+	Out .= Told("has been moved", () => MoveTo("zzm/", "CircledNumbers"), "also exists", "AbbreviationsPolish.csv", "switched off", "!closes after") "  ##  "
+	Out .= Told("The following definition has been deleted", () => (SelectRow("zzm/"), F_DeleteHotstring()), "zzm/", "changed text", "CircledNumbers.csv", "!closes after") "  ##  "
+	SelectLibrary("AbbreviationsPolish"), Told("The following definition has been deleted", () => (SelectRow("ZZM/"), F_DeleteHotstring()), "!Found another")
 	Expect(o_Store.Find("zzm/").Length, 0), Expect(o_Store.Count(), a_Id.Length), SelectLibrary("CircledNumbers")
 	return Out
 }
@@ -278,10 +278,10 @@ Step("header edit", F_EditLibHeader), Step("header close", LibHeaderGuiEscape)
 Step("header show", F_ShowLibHeader)
 Statistics()
 {
-	global	AppStartTime
+	global	AppStartTime, T_Messages
 	local	Old := AppStartTime, Before := v_LogCounter
 	Expect(ini_THLog, 0), Fire(":*Z:akpia/", "tekst", "SI", "akpia/"), Expect(v_LogCounter, Before + 1), MenuKeys("<0>one {+}", "MSI", "1"), Expect(v_LogCounter, Before + 2), F_RunApplication("x.exe", false, "R"), Expect(v_LogCounter, Before + 3)
-	AppStartTime := DateAdd(A_Now, -65, "Minutes"), Told("Number of fired hotstrings`t`t" Before + 3, F_AppStats, "running for`t1 h and 5 min."), AppStartTime := Old
+	AppStartTime := DateAdd(A_Now, -65, "Minutes"), Told("Application statistics", F_AppStats), T_Messages := RegExReplace(T_Messages, "`t+", ": "), Expect(InStr(T_Messages, "Number of triggered hotstrings: " Before + 3) > 0, 1, T_Messages), Expect(InStr(T_Messages, "running for: 1 h and 5 min.") > 0, 1, T_Messages), AppStartTime := Old
 }
 Step("statistics", Statistics)
 Step("built-in list", F_InternalHot)
@@ -532,7 +532,7 @@ Language()	;translated copy of English.txt
 	global	ini_Language, TransA
 	local	Old := TransA["Search (F3)"], Dir := v_ScriptDir "\Languages\", Text := RegExReplace(FileRead(Dir "English.txt", "UTF-8"), "m)^(Search \(F3\)\s*=\s*).*$", "$1Szukaj ż (F3)", &Count)
 	Expect(Count > 0, 1), FileOpen(Dir "Polski.txt", "w", "UTF-8").Write(Text), V1_SetVar("V1_A_ThisMenuItem", "Polski.txt")
-	Told("Application language changed to: Polski", F_ChangeLanguage), Expect(V1_IniRead(ini_HADConfig, "GraphicalUserInterface", "Language"), "Polski.txt")
+	Told("The language of the application has been changed to: Polski", F_ChangeLanguage), Expect(V1_IniRead(ini_HADConfig, "GraphicalUserInterface", "Language"), "Polski.txt")
 	F_CheckCreateLanguageTxt("Polski.txt"), Expect(TransA["Search (F3)"], "Szukaj ż (F3)")
 	V1_IniWrite("English.txt", ini_HADConfig, "GraphicalUserInterface", "Language"), ini_Language := "English.txt", TransA["Search (F3)"] := Old	;the application is restarted after a change of language
 }
@@ -543,9 +543,9 @@ Step("log", () => (Set("V1_A_ThisMenuItem", TransA["enable"]), F_MenuLogEnDis(),
 ExportImport(Fn, First)	;export to .ahk and import back
 {
 	local File := ini_HADL "\ExportedLibraries\AcademicDegrees.ahk", Script, Item, Old := "", New := ""
-	SelectLibrary("AcademicDegrees"), V1_SetVar("T_File", ini_HADL "\AcademicDegrees.csv"), Told("Library has been exported", Fn), Script := FileRead(File, "UTF-8")
+	SelectLibrary("AcademicDegrees"), V1_SetVar("T_File", ini_HADL "\AcademicDegrees.csv"), Told("The library has been exported", Fn), Script := FileRead(File, "UTF-8")
 	Expect(InStr(Script, "#Requires AutoHotkey v2.0") > 0, 1), Expect(InStr(Script, "#NoEnv"), 0), Expect(InStr(Script, First) > 0, 1, First), Expect(T_V1.Guis.Has("Export"), 0), Expect(WinGetStyle(HS3GuiHwnd) & 0x8000000, 0, "main window is enabled")
-	FileMove(File, A_ScriptDir "\Back.ahk", 1), V1_SetVar("T_File", A_ScriptDir "\Back.ahk"), Told("Library has been imported", F_ImportLibrary)
+	FileMove(File, A_ScriptDir "\Back.ahk", 1), V1_SetVar("T_File", A_ScriptDir "\Back.ahk"), Told("The library has been imported", F_ImportLibrary)
 	for Item in o_Store.Definitions("AcademicDegrees")
 		Old .= Item.Trigger "|" StrSplit(Item.Hotstring, "¦")[1] "|" Item.Comment "`n"
 	for Item in o_Store.Definitions("Back")
@@ -558,7 +558,7 @@ Skipped()	;user knows what was not imported
 {
 	local F := FileOpen(A_ScriptDir "\Functions.ahk", "w", "UTF-8")
 	F.Write(":*:zzok/::text`r`n:*:zzfn/::{`r`n	MsgBox(1)`r`n}`r`n"), F.Close(), V1_SetVar("T_File", A_ScriptDir "\Functions.ahk")
-	Told("Library has been imported", F_ImportLibrary, ":*:zzfn/::{"), Expect(o_Store.Definitions("Functions").Length, 1), SelectLibrary("Functions"), F_DelLibByButton()
+	Told("The library has been imported", F_ImportLibrary, ":*:zzfn/::{"), Expect(o_Store.Definitions("Functions").Length, 1), SelectLibrary("Functions"), F_DelLibByButton()
 }
 Step("import: functions are reported", Skipped)
 WithoutBom()

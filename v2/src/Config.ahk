@@ -933,7 +933,7 @@ F_CheckCreateConfigIni()
 				if (V1_ErrorLevel)
 				{
 					ExitValue := 9
-					V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . v_ScriptDir . "`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
+					V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . v_ScriptDir . "`n`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
 					ExitApp(ExitValue) ; subfolder wasn't created for some reason.
 				}	
 			}
@@ -951,7 +951,7 @@ F_CheckCreateConfigIni()
 				if (V1_ErrorLevel)
 				{
 					ExitValue := 15
-					V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], "English.txt" . A_Space . TransA["file couldn't be deleted for some reason."] . TransA["Exiting."] . "`n`n" . v_ScriptDir . "\Languages\English.txt" . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
+					V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], "English.txt" . A_Space . TransA["file couldn't be deleted for some reason."] . A_Space . TransA["Exiting."] . "`n`n" . v_ScriptDir . "\Languages\English.txt" . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
 					ExitApp(ExitValue)	;Unexpected problem on time of deleting the file ""\Languages\English.txt"".
 				}	
 			}	
@@ -1017,14 +1017,17 @@ F_LoadCreateTranslationTxt(decision*)	;decision[1] := {"create", "load"}, decisi
 ;Warning. If right side contains `n chars it's necessary to replace them with StrReplace, e.g. TransA["Enables Convenient Definition"] := StrReplace(TransA["Enables Convenient Definition"], "``n", "`n")
 	TransConst := "
 (Join`n `
-; This file contains definitions of text strings used by Hotstrings application. The left column (preceding equal sign) contains definitions of text strings as defined in source code. 
-; The right column contains text strings which are replaced instead of left column definitions. Exchange text strings in right columnt with localized translations of text strings. 
-; You don't have to remove lines starting with semicolon. Those lines won't be read by Hotstrings application.
+; Texts of the user interface of Hotstrings. Each line: name of the text, equal sign, displayed text.
+; To translate the application, copy this file under another name, e.g. Polski.txt, and translate the texts on the right side of the equal signs.
+; Then choose the new file in the menu Configuration → Graphical User Interface → Change language.
+; Do not change the left side. It is only the name of the text, so it can differ from the displayed text.
+; Do not change English.txt: the application writes this file again after each change of its texts, and the previous file is kept as English.old.
+; `n means a new line, {1} and {2} are replaced with names of programs. Lines which begin with a semicolon are ignored.
 )"
 
 	TransConst .= "`n`n
 (Join`n `
-1 or 2												= 1 or 2
+1 or 2													= (1 or 2)
 About / Help 											= &About / Help
 About this application...								= About this application...
 Above information is saved to configuration file.				= Above information is saved to configuration file.
@@ -1039,18 +1042,19 @@ Add comment (optional) 									= Add comment (optional)
 Add / Edit hotstring (F9) 								= Add / Edit hotstring (F9)
 Add new library file									= Add new library file
 Add to Autostart										= Add to Autostart
-After downloading libraries aren't automaticlly loaded into memory. Would you like to upload content of libraries folder into memory? = After downloading libraries aren't automaticlly loaded into memory. Would you like to upload content of libraries folder into memory?
-A library with that name already exists! 					= A library with that name already exists!
+After downloading libraries aren't automaticlly loaded into memory. Would you like to upload content of libraries folder into memory?	= Downloaded libraries are not loaded into memory automatically. Would you like to load them now?
+A library with that name already exists!				= A library with this name already exists.
 All library files are up-to-date.						= All library files are up-to-date.
-All of them are "immediate execute" (*)					= All of them are "immediate execute" (*)
-All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE. = All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE.
-All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now SUSPENDED. = All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now SUSPENDED.
+All of them are "immediate execute" (*)					= All of them are executed immediately, without an EndChar,
+All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE.	= All tips (triggerstring tips and tooltips displayed after a hotstring is triggered or undone) are now ACTIVE.
+All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now SUSPENDED.	= All tips (triggerstring tips and tooltips displayed after a hotstring is triggered or undone) are now SUSPENDED.
 Alphabetically 										= Alphabetically
 already exists in another library							= already exists in another library
-and active in whole operating system (any window)				= and active in whole operating system (any window)
+and active in whole operating system (any window)		= and they work in the whole operating system (in any window)
 Apostrophe ' 											= Apostrophe '
 "AppData\Hotstrings" subfolder wasn't created for some reason. Exiting. = "AppData\Hotstrings" subfolder wasn't created for some reason. Exiting.
 and														= and
+Another instance of this application is already running	= Another instance of this application is already running
 Application											= A&pplication
 Application has been running for						= Application has been running for
 Application has been running since							= Application has been running since
@@ -1058,21 +1062,20 @@ Application help										= Application help
 Application hotkeys										= Application hotkeys
 Application hotstrings									= Application hotstrings
 Application hotstrings && hotkeys							= Application hotstrings && hotkeys
-Application language changed to: 							= Application language changed to:
+Application language changed to:						= The language of the application has been changed to:
 Application mode										= Application mode
 Application statistics									= Application statistics
 Application will exit now.								= Application will exit now.
-Application will exit with error no. 3 (not-recognized bom).	= Application will exit with error no. 3 (not-recognized bom).
+Application will exit with error no. 3 (not-recognized bom).	= The application will exit with error no. 3 (BOM not recognized).
 Apply												= Apply
 Apply new hotkey										= Apply new hotkey
 aqua													= aqua
 Are you sure?											= Are you sure?
 Are you sure you want to close this window?					= Are you sure you want to close this window?
-Are you sure you want to exit this application now?			= Are you sure you want to exit this application now?
+Are you sure you want to exit this application now?		= Are you sure you want to exit the application now?
 Are you sure you want to move "Hotstrings" folder and all its content to the new location? = Are you sure you want to move "Hotstrings" folder and all its content to the new location?
-Are you sure you want to reload this application now?			= Are you sure you want to reload this application now?
+Are you sure you want to reload this application now?	= Are you sure you want to reload the application now?
 As a consequence the default language file English.txt will be recreated. = As a consequence the default language file English.txt will be recreated.
-At first select library name which you intend to delete.		= At first select library name which you intend to delete.
 AutoHotkey version										= AutoHotkey version
 Background color										= Background color
 Backslash \ 											= Backslash \
@@ -1081,10 +1084,9 @@ black												= black
 blue													= blue
 Both optional locations for library folder are empty (do not contain any library files). The second one will be used. = Both optional locations for library folder are empty (do not contain any library files). The second one will be used.
 Both optional library folder locations contain *.csv files. Would you like to use the first one? = Both optional library folder locations contain *.csv files. Would you like to use the first one?
-Built with Autohotkey.exe version							= Built with Autohotkey.exe version
+Built with Autohotkey.exe version						= Built with AutoHotkey.exe version
 By length 											= By length
 Call Graphical User Interface								= Call Graphical User Interface
-Cancel 												= &Cancel
 Cancel												= Cancel
 Capitalize each word (C2)								= Capitalize each word (C2)
 caret												= caret
@@ -1092,12 +1094,12 @@ Case Sensitive (C) 										= Case Sensitive (C)
 Case-Conforming										= Case-Conforming
 caused problem on line URLDownloadToFile.					= caused problem on line URLDownloadToFile.
 Change language 										= Change language
-Check if update is available on startup?					= Check if update is available on startup?
+Check if update is available on startup?				= Check for updates at startup
 Check repository version									= Check repository version
-Choose existing hotstring library file before saving new (triggerstring, hotstring) definition!	= Choose existing hotstring library file before saving new (triggerstring, hotstring) definition!
-Choose (.ahk) file containing (triggerstring, hotstring) definitions for import	= Choose (.ahk) file containing (triggerstring, hotstring) definitions for import
-Choose library file (.csv) for export 						= Choose library file (.csv) for export
-Choose new library file name:								= Choose new library file name:
+Choose existing hotstring library file before saving new (triggerstring, hotstring) definition!	= Select an existing library file before you save a new definition.
+Choose (.ahk) file containing (triggerstring, hotstring) definitions for import	= Choose an .ahk file with definitions to import
+Choose library file (.csv) for export					= Choose a library file (.csv) to export
+Choose new library file name:							= Enter a new name for the library file:
 Choose menu position 									= Choose menu position
 Choose sending function! 								= Choose sending function!
 Choose the method of sending the hotstring! 					= Choose the method of sending the hotstring!
@@ -1106,7 +1108,7 @@ Clear (F5) 											= Clear (F5)
 Clipboard Delay (F7)									= Clipboard &Delay (F7)
 Clipboard paste delay in [ms]:  							= Clipboard paste delay in [ms]:
 Close												= Cl&ose
-Close and interrupt										= Close and interrupt
+Close and interrupt										= close the menu
 Closing Curly Bracket } 									= Closing Curly Bracket }
 Closing it will exit application.							= Closing it will exit application.
 Closing Round Bracket ) 									= Closing Round Bracket )
@@ -1121,32 +1123,33 @@ Computer name											= Computer name
 Config.ini file: move it to script / app location				= Config.ini file: move it to script / app location
 Config.ini file: restore it to default location				= Config.ini file: restore it to default location
 Config.ini file was successfully moved to the new location.		= Config.ini file was successfully moved to the new location.
-The default Config.ini has now been created in location: = The default Config.ini has now been created in location:
+The default Config.ini has now been created in location:	= The default Config.ini has been created in this location:
 Configuration 											= &Configuration
-Content of current log file (read only)						= Content of current log file (read only)
+Content of current log file (read only)					= Content of the current log file (read-only)
 Convert to executable (.exe)								= Convert to executable (.exe)
-Content of clipboard contain new line characters. Do you want to remove them? = Content of clipboard contain new line characters. Do you want to remove them?
-Content of this text field is not file path or file wasn't found. For ouput function "Picture (P)" it is required to enter correct filepath. = Content of this text field is not file path or file wasn't found. For ouput function "Picture (P)" it is required to enter correct filepath.
-Content of this text field is not recognized as file path or file wasn't found.  = Content of this text field is not recognized as file path or file wasn't found. 
+Content of clipboard contain new line characters. Do you want to remove them?	= The content of the clipboard contains line breaks. Do you want to remove them?
+Content of this text field is not file path or file wasn't found. For ouput function "Picture (P)" it is required to enter correct filepath.	= The content of this field is not a path to a file, or the file was not found. The output function "Picture (P)" requires a correct path.
+Content of this text field is not recognized as file path or file wasn't found.	= The content of this field is not a path to a file, or the file was not found.
 Continue reading the library file? If you answer "No" then application will exit! = Continue reading the library file? If you answer "No" then application will exit!
 Conversion of .ahk file into new .csv file (library) and loading of that new library = Conversion of .ahk file into new .csv file (library) and loading of that new library
-Conversion of .csv library file into new .ahk file containing static (triggerstring, hotstring) definitions = Conversion of .csv library file into new .ahk file containing static (triggerstring, hotstring) definitions
-Conversion of .csv library file into new .ahk file containing dynamic (triggerstring, hotstring) definitions = Conversion of .csv library file into new .ahk file containing dynamic (triggerstring, hotstring) definitions
+Conversion of .csv library file into new .ahk file containing static (triggerstring, hotstring) definitions	= Converting a .csv library file into a new .ahk file with static definitions
+Conversion of .csv library file into new .ahk file containing dynamic (triggerstring, hotstring) definitions	= Converting a .csv library file into a new .ahk file with dynamic definitions
 Converted												= Converted
-Copy clipboard content into "Enter hotstring"				= Copy clipboard content into "Enter hotstring"
+Copy clipboard content into "Enter hotstring"			= Copy the content of the clipboard into "Enter hotstring"
 Copy Config.ini folder path to Clipboard					= Copy Config.ini folder path to Clipboard
-Copy from the last day									= Copy from the last day
+Copy from the last day									= Latest backup copy
 Copy Libraries folder path to Clipboard						= Copy Libraries folder path to Clipboard
 Copy Log folder path to Clipboard							= Copy Log folder path to Clipboard
-Open picture in MSPaint and copy to Clipboard				= Open picture in MSPaint and copy to Clipboard
-Copy picture to Clipboard								= Copy picture to Clipboard
-Copy picture path to Clipboard							= Copy picture path to Clipboard
+Open picture in MSPaint and copy to Clipboard			= Open the picture in Paint and copy it to the clipboard
+Copy picture to Clipboard								= Copy the picture to the clipboard
+Copy picture path to Clipboard							= Copy the path of the picture to the clipboard
+could not be read. English texts will be used.			= could not be read. English texts will be used.
 Created at											= Created at
 Cumulative gain [characters]								= Cumulative gain [characters]
 Current Config.ini file location:							= Current Config.ini file location:
-(Current configuration will be saved befor reload takes place).	= (Current configuration will be saved befor reload takes place).
+(Current configuration will be saved befor reload takes place).	= (The current configuration will be saved before the reload.)
 Current "Libraries" location:							= Current "Libraries" location:
-Current script / application location						= Current script / application location
+Current script / application location					= Folder of the application
 Current shortcut (hotkey):								= Current shortcut (hotkey):
 Current time											= Current time
 cursor												= cursor
@@ -1158,60 +1161,58 @@ default 												= default
 Default Config.ini file location:							= Default Config.ini file location:
 Default shortcut (hotkey):								= Default shortcut (hotkey):
 Default mode											= Default mode
-Default value of										= Default value of
+Default value of										= The default value of
 Default location										= Default location
-Delete selected library file								= Delete selected library file
+Delete selected library file							= Delete the selected library file
 Delete hotstring (F8) 									= Delete hotstring (F8)
-Delete selected definition								= Delete selected definition
+Delete selected definition								= Delete the selected definition
 Deleting hotstring... 									= Deleting hotstring...
 Deleting hotstring. Please wait... 						= Deleting hotstring. Please wait...
-Disable 												= Disable
 disable												= disable
-disable triggerstring tips and hotstrings					= disable triggerstring tips and hotstrings
+disable triggerstring tips and hotstrings				= suspend hotstrings and triggerstring tips
 DISABLED												= DISABLED
-Do you want to load them? Definitions of these libraries will be replaced by content of the files.	= Do you want to load them? Definitions of these libraries will be replaced by content of the files.
-Do you want to overwrite them with definitions from Hotstrings?	= Do you want to overwrite them with definitions from Hotstrings?
-does not exist. Instead default English.txt will be created. Where would you like to create it? = does not exist. Instead default English.txt will be created. Where would you like to create it?
+Do you want to load them? Definitions of these libraries will be replaced by content of the files.	= Do you want to load them? The definitions in these libraries will be replaced with the content of the files.
+Do you want to overwrite them with definitions from Hotstrings?	= Do you want to overwrite them with the definitions from Hotstrings?
+does not exist. Instead default English.txt will be created. Where would you like to create it?	= does not exist. The default file English.txt will be created. Where would you like to create it?
 Do you want to replace it with source definition?				= Do you want to replace it with source definition?
-Download if update is available on startup?					= Download if update is available on startup?
+Do you want to restart {1} now?							= Do you want to restart {1} now?
+Download if update is available on startup?				= Download available updates at startup
 Download public libraries								= Download public libraries
-Do you wish to apply your changes?							= Do you wish to apply your changes?
+Do you wish to apply your changes?						= Do you want to apply your changes?
 Do you want to overwrite it?								= Do you want to overwrite it?
 Do you want to proceed? 									= Do you want to proceed?
 Dot . 												= Dot .
-Do you want to reload application now?						= Do you want to reload application now?
-doesn't exist in application folder						= doesn't exist in application folder
+Do you want to reload application now?					= Do you want to reload the application now?
 Do you want to continue?									= Do you want to continue?
 down													= down
 Download repository version								= Download repository version
-Downloading public library files							= Downloading public library files
+Downloading public library files						= Downloading public libraries
 Dynamic hotstrings 										= &Dynamic hotstrings
 Edit library header										= Edit library header
 Edit Hotstrings 										= Edit Hotstrings
-Editing of library header is possible only if library is enabled (not DISABLED). = Editing of library header is possible only if library is enabled (not DISABLED).
+Editing of library header is possible only if library is enabled (not DISABLED).	= The header can be edited only if the library is enabled (not DISABLED).
 En/Dis|Triggerstring|Trigg Opt|Out Fun|Hotstring|Comment 		= En/Dis|Triggerstring|Trigg Opt|Out Fun|Hotstring|Comment
-Enable												= Enable
 enable												= enable
 ENABLED												= ENABLED
 En/Dis												= En/Dis
 En. / Dis.											= En. / Dis.
 Enable/disable libraries									= Enable/disable &libraries
-Enable/disable selected definition							= Enable/disable selected definition
+Enable/disable selected definition						= Enable/disable the selected definition
 Enable/disable triggerstring tips 							= Enable/disable triggerstring tips	
-Enables Convenient Definition 							= Enables convenient definition and use of hotstrings (triggered by shortcuts longer text strings). `n2022 Copyright  by Maciej Słojewski (🐘).
-enable triggerstring tips and hotstrings					= enable triggerstring tips and hotstrings
+Enables Convenient Definition							= Lets you define and use hotstrings: long texts triggered by short abbreviations. `nCopyright 2022 Maciej Słojewski (🐘).
+enable triggerstring tips and hotstrings				= activate hotstrings and triggerstring tips
 EnDis parameter is missing								= EnDis parameter is missing
 Enter 												= Enter 
-Enter a name for the new library 							= Enter a name for the new library
+Enter a name for the new library						= Enter a name for the new library.
 Enter a new library name									= Enter a new library name
 Enter hotstring 										= Enter hotstring
-enter selected hotstring									= enter selected hotstring
+enter selected hotstring								= enter the selected hotstring
 Enter triggerstring										= Enter triggerstring
 Entered license key										= Entered license key
 Entered license key was not found.							= Entered license key was not found.
 Error												= Error
 Error no.												= Error no.
-ERROR was read											= ERROR was read
+ERROR was read											= The value "ERROR" was read.
 ErrorLevel was triggered by NewInput error. 					= ErrorLevel was triggered by NewInput error.
 Error reading library file:								= Error reading library file:
 Events: styling										= Events: styling
@@ -1220,27 +1221,26 @@ exists in the currently selected library					= exists in the currently selected 
 exists in the library									= exists in the library
 Exit													= Exit
 Exit application										= Exit application
-exit Hotstrings application								= exit Hotstrings application
+exit Hotstrings application								= exit the application
 Exit Hotstrings.										= Exit Hotstrings.
-Exiting												= Exiting
-Exiting.												= Exiting.
+Exiting													= The application will be closed
+Exiting.												= The application will be closed.
 Expiration date										= Expiration date
 Expires at											= Expires at
 Export from .csv to .ahk 								= &Export from .csv to .ahk
 Export to .ahk with static definitions of hotstrings			= Export to .ahk with static definitions of hotstrings
 Export to .ahk with dynamic definitions of hotstrings			= Export to .ahk with dynamic definitions of hotstrings
 Exported												= Exported
-Facilitate working with AutoHotkey triggerstring and hotstring concept, with GUI and libraries = Facilitate working with AutoHotkey triggerstring and hotstring concept, with GUI and libraries
-Found another definition which will be enabled				= Found another definition which will be enabled
-F3 or Esc: Close Search hotstrings | ↓ ↑ → ←: to change position | Enter: Select definition and close = F3 or Esc: Close Search hotstrings | ↓ ↑ → ←: to change position | Enter: Select definition and close
-Filecopy was not susscessful.								= Filecopy was not susscessful.
-Filedelete was not susscessful.							= Filedelete was not susscessful.
-File couldn't be created for some reason.					= File couldn't be created for some reason.
-file couldn't be deleted for some reason.				= file couldn't be deleted for some reason.
+Facilitate working with AutoHotkey triggerstring and hotstring concept, with GUI and libraries	= Text expander based on AutoHotkey hotstrings, with a graphical user interface and libraries
+Found another definition which will be enabled			= Another definition with the same triggerstring will be enabled
+F3 or Esc: Close Search hotstrings | ↓ ↑ → ←: to change position | Enter: Select definition and close	= F3 or Esc: close this window | ↓ ↑ → ←: change the position | Enter: select the definition and close
+Filecopy was not susscessful.							= The file could not be copied.
+Filedelete was not susscessful.							= The file could not be deleted.
+File couldn't be created for some reason.				= could not be created.
+file couldn't be deleted for some reason.				= could not be deleted.
 file! 												= file!
 Finite timeout?										= Finite timeout?
-Folder couldn't be created for some reason.				= Folder couldn't be created for some reason.
-folder was created										= folder was created
+folder was created										= This folder has been created
 Font type												= Font type
 free													= free
 from the file											= from the file
@@ -1253,19 +1253,19 @@ green												= green
 	TransConst .= "`n
 (Join`n `
 has been created. 										= has been created.
-has been downloaded to the location						= has been downloaded to the location
+has been downloaded to the location						= Location:
 has been renamed to										= has been renamed to
 have to be escaped in the following form:					= have to be escaped in the following form:
-Header of library										= Header of library
+Header of library										= Header of the library
 Help: AutoHotkey Hotstrings reference guide					= Help: AutoHotkey Hotstrings reference guide
 Help: Hotstrings application								= Help: Hotstrings application
 Hotstrings active										= Hotstrings active
 Hotstring 											= Hotstring
 Hotstring added to the file								= Hotstring added to the file
 Hotstrings application technical support e-mail: support@hotstrings.com = Hotstrings application technical support e-mail: support@hotstrings.com
-Hotstring definitions are now ACTIVE.						= Hotstring definitions are now ACTIVE.
-Hotstring definitions are now SUSPENDED.					= Hotstring definitions are now SUSPENDED.
-Hotstring definitions are still active.						= Hotstring definitions are still active.
+Hotstring definitions are now ACTIVE.					= Hotstrings are now ACTIVE.
+Hotstring definitions are now SUSPENDED.				= Hotstrings are now SUSPENDED.
+Hotstring definitions are still active.					= Hotstrings are still active.
 Hotstring has been deleted. Now application will restart itself in order to apply changes, reload the libraries (.csv) = Hotstring has been deleted. Now application will restart itself in order to apply changes, reload the libraries (.csv)
 Hotstring menu styling									= Hotstring menu styling
 Hotstring was triggered! 								= Hotstring was triggered!
@@ -1275,58 +1275,59 @@ Hotstring paste from Clipboard delay 						= Hotstring paste from Clipboard dela
 Hotstrings											= Hotstrings
 Hotstrings have been loaded 								= Hotstrings have been loaded
 HTML color RGB value, e.g. 00FF00							= HTML color RGB value, e.g. 00FF00
-I wish you good work with Hotstrings and DFTBA (Don't Forget to be Awsome)! = I wish you good work with Hotstrings and DFTBA (Don't Forget to be Awsome)!
-If not finite, define tooltip timeout						= If not finite, define tooltip timeout
-If sound is enabled, define it							= If sound is enabled, define it
+I wish you good work with Hotstrings and DFTBA (Don't Forget to be Awsome)!	= Enjoy working with Hotstrings, and DFTBA (Don't Forget To Be Awesome)!
+If not finite, define tooltip timeout					= If yes, set the tooltip timeout
+If sound is enabled, define it							= If the sound is enabled, set it up
 (Any existing files in destination folder will be overwritten). 	= (Any existing files in destination folder will be overwritten).
 If you answer "Yes" it will overwritten.					= If you answer "Yes" it will overwritten.
-If you answer "Yes" definition existing in another library will not be changed. = If you answer "Yes" definition existing in another library will not be changed.
-If you answer "Yes" it will be overwritten with chosen settings. = If you answer "Yes" it will be overwritten with chosen settings.
-If you answer "Yes", new definition will be added just as you've entered it. = If you answer "Yes", new definition will be added just as you've entered it.
-If you answer "Yes", new definition will be added with no triggerstring option selected. = If you answer "Yes", new definition will be added with no triggerstring option selected.
-If you answer "Yes", the existing file will be deleted. If you answer "No", the current task will be continued and new content will be added to existing file.	= If you answer "Yes", the existing file will be deleted. If you answer "No", the current task will be continued and new content will be added to existing file.
+If you answer "Yes" definition existing in another library will not be changed.	= If you answer "Yes", the definition in the other library will not be changed.
+If you answer "Yes" it will be overwritten with chosen settings.	= If you answer "Yes", it will be overwritten with the chosen settings.
+If you answer "Yes", it will also be done automatically in the future.	= If you answer "Yes", it will also be done automatically in the future.
+If you answer "Yes", new definition will be added just as you've entered it.	= If you answer "Yes", the new definition will be added exactly as you entered it.
+If you answer "Yes", new definition will be added with no triggerstring option selected.	= If you answer "Yes", the new definition will be added without any triggerstring option.
+If you answer "Yes", the existing file will be deleted. If you answer "No", the current task will be continued and new content will be added to existing file.	= If you answer "Yes", the existing file will be deleted. If you answer "No", the new content will be added to the existing file.
 If you answer "Yes", the icon file will be downloaded. If you answer "No", the default AutoHotkey icon will be used. = If you answer "Yes", the icon file will be downloaded. If you answer "No", the default AutoHotkey icon will be used.
-If you answer "Yes", the old file will be saved with extension changed from .csv to .old and new file with the filename and BOM will be saved. = If you answer "Yes", the old file will be saved with extension changed from .csv to .old and new file with the filename and BOM will be saved.
+If you answer "Yes", the old file will be saved with extension changed from .csv to .old and new file with the filename and BOM will be saved.	= If you answer "Yes", the old file will be kept with the extension .old, and a new file with the BOM will be saved under the original name.
 If you answer "Yes", the existing file will be overwritten. This is recommended choice. If you answer "No", new content will be added to existing file. = If you answer "Yes", the existing file will be overwritten. This is recommended choice. If you answer "No", new content will be added to existing file.
-If you answer "Yes", then new definition will be created, but seleced special character will not be visible. = If you answer "Yes", then new definition will be created, but seleced special character will not be visible.
+If you answer "Yes", then new definition will be created, but seleced special character will not be visible.	= If you answer "Yes", the new definition will be created, but the special character will not be visible.
 If you answer "No", application will exit.					= If you answer "No", application will exit.
-If you answer "No", the application will exit with error no. 3 (not-recognized bom). = If you answer "No", the application will exit with error no. 3 (not-recognized bom).
-If you answer "No" edition of the current definition will be interrupted. = If you answer "No" edition of the current definition will be interrupted.
-If you answer "No", you'll get a chance to try again.		= If you answer "No", you'll get a chance to try again.
+If you answer "No", the application will exit with error no. 3 (not-recognized bom).	= If you answer "No", the application will exit with error no. 3 (BOM not recognized).
+If you answer "No" edition of the current definition will be interrupted.	= If you answer "No", the new definition will not be added.
+If you answer "No", you'll get a chance to try again.	= If you answer "No", you can correct it and try again.
 (If you answer "No", the second one will be used).			= (If you answer "No", the second one will be used).
-If you answer "No", then you will get a chance to fix your new created definition. = If you answer "No", then you will get a chance to fix your new created definition.
-If you apply "SI" or "MSI" or "SE" output function then some characters like = If you apply "SI" or "MSI" or "SE" output function then some characters like
-If you don't apply it, previous changes will be lost.			= If you don't apply it, previous changes will be lost.
+If you answer "No", then you will get a chance to fix your new created definition.	= If you answer "No", you can correct the new definition.
+If you apply "SI" or "MSI" or "SE" output function then some characters like	= If you use the output function "SI", "MSI" or "SE", characters such as
+If you don't apply it, previous changes will be lost.	= If you do not apply it, the change will be lost.
 Immediate Execute (*) 									= Immediate Execute (*)
 Import from .ahk to .csv 								= &Import from .ahk to .csv
-Incorrect value. Select custom RGB hex value. Please try again.	= Incorrect value. Select custom RGB hex value. Please try again.
+Incorrect value. Select custom RGB hex value. Please try again.	= Incorrect value. Enter the custom color as an RGB value in hexadecimal form, e.g. 00FF00, and try again.
 (In default folder Config.ini is protected among others against changes implied by other users). = (In default folder Config.ini is protected among others against changes implied by other users).
-In order to display library content please at first select hotstring library = In order to display library content please at first select hotstring library
-In order to restore default configuration, the current Config.ini file will be deleted. This action cannot be undone. Next application will be reloaded and upon start the Config.ini with default settings will be created. = In order to restore default configuration, the current Config.ini file will be deleted. This action cannot be undone. Next application will be reloaded and upon start the Config.ini with default settings will be created.
-information											= information
+In order to display library content please at first select hotstring library	= To display the content of a library, select the library first
+In order to restore default configuration, the current Config.ini file will be deleted. This action cannot be undone. Next application will be reloaded and upon start the Config.ini with default settings will be created.	= To restore the default configuration, the current Config.ini file will be deleted. This action cannot be undone. Then the application will be reloaded, and a new Config.ini with default settings will be created.
+information												= Information
 Inside Word (?) 										= Inside Word (?)
-In order to add similar definition to existing one use C option for both definitions (old and new) and change the case of triggerstrings. = In order to add similar definition to existing one use C option for both definitions (old and new) and change the case of triggerstrings.
-In order to aplly new font style it's necesssary to reload the application. 	= In order to aplly new font style it's necesssary to reload the application.
-In order to aplly new font type it's necesssary to reload the application. 	= In order to aplly new font type it's necesssary to reload the application.
-In order to aplly new size of margin it's necesssary to reload the application. = In order to aplly new size of margin it's necesssary to reload the application.
-In order to aplly new style it's necesssary to reload the application. 		= In order to aplly new style it's necesssary to reload the application.
-In order to change existing library filename at first select one from drop down list. = In order to change existing library filename at first select one from drop down list.
-In order to edit library header please at first select library name from drop down list. = In order to edit library header please at first select library name from drop down list.
+In order to add similar definition to existing one use C option for both definitions (old and new) and change the case of triggerstrings.	= A definition with the same triggerstring, but in a different case of letters, already exists in this library. To keep both of them, use the option "Case Sensitive (C)" in both definitions.
+In order to aplly new font style it's necesssary to reload the application.	= The application has to be reloaded to apply the new font size.
+In order to aplly new font type it's necesssary to reload the application.	= The application has to be reloaded to apply the new font type.
+In order to aplly new size of margin it's necesssary to reload the application.	= The application has to be reloaded to apply the new margin size.
+In order to aplly new style it's necesssary to reload the application.	= The application has to be reloaded to apply the new style.
+In order to change existing library filename at first select one from drop down list.	= To rename a library file, first select it from the drop-down list.
+In order to edit library header please at first select library name from drop down list.	= To edit the header of a library, first select the library from the drop-down list.
 In order to Delete selected library filename at first select one from drop down list. = In order to Delete selected library filename at first select one from drop down list.
-In order to display library header please at first select library name from drop down list. = In order to display library header please at first select library name from drop down list.
+In order to display library header please at first select library name from drop down list.	= To display the header of a library, first select the library from the drop-down list.
 Insufficient length of license key. Do you want to try again?	= Insufficient length of license key. Do you want to try again?
 is added in section  [GraphicalUserInterface] of Config.ini		= is added in section  [GraphicalUserInterface] of Config.ini
 is empty at the moment.									= is empty at the moment.
 Introduction											= Introduction
 It had expired.										= It had expired.
-It means other script threads are still running. Triggerstring tips are off for your convenience. = It means other script threads are still running. Triggerstring tips are off for your convenience.
-It means triggerstring tips state is restored and hotstring definitions will be triggered as usual.		= It means triggerstring tips state is restored and hotstring definitions will be triggered as usual.
+It means other script threads are still running. Triggerstring tips are off for your convenience.	= The application keeps running. Triggerstring tips are switched off as well.
+It means triggerstring tips state is restored and hotstring definitions will be triggered as usual.	= They are triggered as usual, and triggerstring tips are restored to their previous state.
 Key to trigger definition								= Key to trigger definition
 Keyboard or mouse scrolling								= Keyboard or mouse scrolling
 Keyboard or mouse selection								= Keyboard or mouse selection
 \Languages\`nMind that Config.ini Language variable is equal to 	= \Languages\`nMind that Config.ini Language variable is equal to
-Last hotstring undo function is currently unsuported for those characters, sorry. = Last hotstring undo function is currently unsuported for those characters, sorry.
-Leave this field empty and then press "Add/Edit hotstring (F9)" again to get GUI enabling file selection. = Leave this field empty and then press "Add/Edit hotstring (F9)" again to get GUI enabling file selection.
+Last hotstring undo function is currently unsuported for those characters, sorry.	= Sorry, hotstrings with these keys cannot be undone yet.
+Leave this field empty and then press "Add/Edit hotstring (F9)" again to get GUI enabling file selection.	= To select the file in a window, leave this field empty and press "Add / Edit hotstring (F9)" again.
 Let's make your PC personal again... 						= Let's make your PC personal again...
 User Data: move it to new location					= User Data: move it to new location
 User Data: restore it to default location				= User Data: restore it to default location
@@ -1335,8 +1336,8 @@ Library content (F2, context menu)							= Library content (F2, context menu)
 Library 												= Library
 Library name:											= Library name:
 Library export. Please wait... 							= Library export. Please wait...
-Library has been exported 								= Library has been exported
-Library has been imported. 								= Library has been imported.
+Library has been exported								= The library has been exported
+Library has been imported.								= The library has been imported.
 License												= License
 License activation unsuccessful.							= License activation unsuccessful.
 License activated										= License activated
@@ -1352,8 +1353,8 @@ License type											= License type
 Licensed to											= Licensed to
 Light (default)										= Light (default)
 lime													= lime
-Link file (.lnk) was created in AutoStart folder				= Link file (.lnk) was created in AutoStart folder
-List of public libraries could not be downloaded. Check your Internet connection or download the files manually:	= List of public libraries could not be downloaded. Check your Internet connection or download the files manually:
+Link file (.lnk) was created in AutoStart folder		= A shortcut has been created in the Autostart folder
+List of public libraries could not be downloaded. Check your Internet connection or download the files manually:	= The list of public libraries could not be downloaded. Check your Internet connection or download the files manually:
 Load new and changed .csv files							= Load new and changed .csv files
 Location of application specific data						= Location of application specific data
 Loading of (triggerstring, hotstring) definitions from the library file = Loading of (triggerstring, hotstring) definitions from the library file
@@ -1363,12 +1364,12 @@ Loading hotstrings from libraries... 						= Loading hotstrings from libraries..
 Loading imported library. Please wait...					= Loading imported library. Please wait...
 Loaded												= Loaded
 Local version											= Local version
-Logging of d(t, o, h)									= Logging of d(t, o, h)
+Logging of d(t, o, h)									= Log of triggered hotstrings
 Logon name											= Logon name
 Log triggered hotstrings									= Log triggered hotstrings
 LS:													= LS:
 maroon												= maroon
-Max. no. of shown tips									= Max. no. of shown tips
+Max. no. of shown tips									= Max. number of displayed tips
 Menu hotstring is triggered								= Menu hotstring is triggered
 Menu position											= Menu position
 Menu position: caret									= Menu position: caret
@@ -1379,36 +1380,35 @@ MIT license											= MIT license
 Mode of operation										= Mode of operation
 Move definition to another library							= Move definition to another library
 Move (F8)												= Move (F8)
-MSPaint.exe (Paint application) wasn't found or couldn't be run. = MSPaint.exe (Paint application) wasn't found or couldn't be run.
-Name of the library cannot contain any of the following characters	= Name of the library cannot contain any of the following characters
+MSPaint.exe (Paint application) wasn't found or couldn't be run.	= Microsoft Paint (mspaint.exe) was not found or could not be run.
+Name of the library cannot contain any of the following characters	= The name of a library cannot contain any of the following characters
 navy													= navy
-New definition is identical with existing one. Please try again.	= New definition is identical with existing one. Please try again.
-New definition was added.								= New definition was added.
+New definition is identical with existing one. Please try again.	= The new definition is identical to the existing one, so nothing was changed.
+New definition was added.								= The new definition has been added.
 New location:											= New location:
 New location (default):									= New location (default):
-New settings are now applied.							     = New settings are now applied.
+New settings are now applied.							= The new settings have been applied.
 New shortcut (hotkey)									= New shortcut (hotkey)
 never												= never
 Next the default language file (English.txt) will be deleted,	= Next the default language file (English.txt) will be deleted,
-No													= No
-no													= no
+no														= No
 No Backspace (B0) 										= No Backspace (B0)
 No EndChar (O) 										= No EndChar (O)
 No libraries have been found!								= No libraries have been found!
 No license key was found in Config.ini.						= No license key was found in Config.ini.
-Non-existing or corrupted file.							= Non-existing or corrupted file.
+Non-existing or corrupted file.							= The file does not exist or is corrupted.
 Not Case-Conforming (C1)									= Not Case-Conforming (C1)
 not relevant											= not relevant
 Nothing to do to me, Config.ini is already where you want it to be.	= Nothing to do to me, Config.ini is already where you want it to be.
 Now application must be restarted (into default mode) in order to apply settings from new location. = Now application must be restarted (into default mode) in order to apply settings from new location.
 Number of characters for tips 							= &Number of characters for tips
-Number of fired hotstrings								= Number of fired hotstrings
-Number of loaded d(t, o, h)								= Number of loaded d(t, o, h)
+Number of fired hotstrings								= Number of triggered hotstrings
+Number of loaded d(t, o, h)								= Number of loaded definitions
 of													= of
 OK													= &OK
 Old location:											= Old location:
 olive												= olive
-On start-up the local version of application was compared with repository version and difference was discovered: = On start-up the local version of application was compared with repository version and difference was discovered:
+On start-up the local version of application was compared with repository version and difference was discovered:	= The version of your application is different from the version in the repository:
 Open current log (view only)								= Open current log (view only)
 Open Config.ini in your default editor						= Open Config.ini in your default editor
 Open Config.ini folder in Windows Explorer					= Open Config.ini folder in Windows Explorer
@@ -1417,21 +1417,20 @@ Open libraries folder in Windows Explorer					= Open libraries folder in Windows
 Opening Curly Bracket { 									= Opening Curly Bracket {
 Opening Round Bracket ( 									= Opening Round Bracket (
 Opening Square Bracket [ 								= Opening Square Bracket [
-options												= options
+options													= Options
 or													= or
 Out. Fun.												= Out. Fun.
-output function										= output function
+output function											= Output function
 pro														= pro
-question												= question
 Question Mark ? 										= Question Mark ?
 Quote " 												= Quote "
 )"
 	TransConst .= "`n
 (Join`n `
-Parameter has no value.									= Parameter has no value.
-Parameter is missing within Config.ini or file is corrupted.	= Parameter is missing within Config.ini or file is corrupted.
-Path to executable file is blank. Do you want to select it now from inteactive GUI? = Path to executable file is blank. Do you want to select it now from inteactive GUI?
-Path to picture file is blank. Do you want to select it now from inteactive GUI?			= Path to picture file is blank. Do you want to select it now from inteactive GUI?
+Parameter has no value.									= The parameter has no value.
+Parameter is missing within Config.ini or file is corrupted.	= The parameter is missing from Config.ini, or the file is corrupted.
+Path to executable file is blank. Do you want to select it now from inteactive GUI?	= The path to the executable file is empty. Do you want to select the file now?
+Path to picture file is blank. Do you want to select it now from inteactive GUI?	= The path to the picture file is empty. Do you want to select the file now?
 Pause												= Pause
 Phrase to search for:									= Phrase to search for:
 Picture (P)											= Picture (P)
@@ -1440,27 +1439,27 @@ Please contact support at support@hotstrings.com if in doubts. Press Ctrl + C to
 Please enter below your license number						= Please enter below your license number
 Please try again.										= Please try again.
 Please wait, uploading .csv files... 						= Please wait, uploading .csv files...
-Position of this window is saved in Config.ini.				= Position of this window is saved in Config.ini.	
+Position of this window is saved in Config.ini.			= The position of this window has been saved in Config.ini.
 premium												= premium
 Preview												= &Preview
-Problem with reading parameter							= Problem with reading parameter
-Problem with writing parameter							= Problem with writing parameter
+Problem with reading parameter							= There was a problem with reading the parameter
+Problem with writing parameter							= There was a problem with writing the parameter
 Programm												= Programm
-Public library:										= Public library:
+Public library:											= Downloaded public libraries:
 purple												= purple
-question												= question
-Recognized encoding of the file:							= Recognized encoding of the file:
+question												= Question
+Recognized encoding of the file:						= Detected encoding of the file:
 red													= red
 Reload												= Reload
-reload Hotstrings application								= reload Hotstrings application
+reload Hotstrings application							= reload the application
 Reload in default mode									= Reload in default mode
 Reload in silent mode									= Reload in silent mode
 reloaded and fresh language file (English.txt) will be recreated. = reloaded and fresh language file (English.txt) will be recreated.
-Rename selected library filename							= Rename selected library filename
+Rename selected library filename						= Rename the selected library file
 Right Windows Key										= Right Windows Key
-Hotstring text is blank. Do you want to proceed? 				= Hotstring text is blank. Do you want to proceed?
+Hotstring text is blank. Do you want to proceed?		= The hotstring is empty. Do you want to proceed?
 Repository version										= Repository version
-Required content is copied to the Clipboard					= Required content is copied to the Clipboard
+Required content is copied to the Clipboard				= The path has been copied to the clipboard.
 Required encoding: UTF-8 with BOM.	= Required encoding: UTF-8 with BOM.
 Reset Recognizer (Z)									= Reset Recognizer (Z)
 Restore default										= Restore default
@@ -1469,11 +1468,11 @@ Restore default hotkey									= Restore default hotkey
 Row													= Row
 Run (R)												= Run (R)
 Run Hotstrings again.									= Run Hotstrings again.
-run web browser, enter Hotstrings webpage					= run web browser, enter Hotstrings webpage
+run web browser, enter Hotstrings webpage				= open the web page of Hotstrings
 Sandbox												= Sandbox
 Save && Close											= Save && Close
 Save changed libraries to .csv files					= Save changed libraries to .csv files
-Save position of application window	 					= &Save position of application window
+Save position of application window						= &Save the position of the window
 Save window position									= Save window position
 Saved												= Saved
 Saving of sorted content into .csv file (library)				= Saving of sorted content into .csv file (library)
@@ -1482,15 +1481,15 @@ Application Data: restore it to default location				= Application Data: restore 
 Search by: 											= Search by:
 Search Hotstrings 										= Search Hotstrings
 Search (F3)											= &Search (F3)
-Select a row in the list-view, please! 						= Select a row in the list-view, please!
-Select executable file									= Select executable file
+Select a row in the list-view, please!					= First select a row in the table.
+Select executable file									= Select an executable file
 Select folder where "Hotstrings" folder will be moved.		= Select folder where "Hotstrings" folder will be moved.
 Select folder where libraries (*.csv  files) will be moved.		= Select folder where libraries (*.csv  files) will be moved.
 Select hotstring library									= Select hotstring library
-Selected definition d(t, o, h) will be deleted. Do you want to proceed? 	= Selected definition d(t, o, h) will be deleted. Do you want to proceed?
+Selected definition d(t, o, h) will be deleted. Do you want to proceed?	= The selected definition will be deleted. Do you want to proceed?
 Select hotstring output function 							= Select hotstring output function
 Select library file to be deleted							= Select library file to be deleted
-Select picture filename									= Select picture filename
+Select picture filename									= Select a picture file
 Select the target library: 								= Select the target library:
 Select triggerstring option(s)							= Select triggerstring option(s)
 selection												= selection
@@ -1504,15 +1503,15 @@ Set parameters of menu sound								= Set parameters of menu sound
 Set parameters of triggerstring sound						= Set parameters of triggerstring sound
 Shortcut (hotkey) definition								= Shortcut (hotkey) definition
 Shortcut (hotkey) definitions								= Shortcut (hotkey) definitions
-Shortcuts available for active triggerstring tips:			= Shortcuts available for active triggerstring tips:
-Shortcuts available for hotstring menu:						= Shortcuts available for hotstring menu:
-show application statistics								= show application statistics
+Shortcuts available for active triggerstring tips:		= Keys which work in active triggerstring tips:
+Shortcuts available for hotstring menu:					= Keys which work in the hotstring menu:
+show application statistics								= show the statistics
 Show intro											= Show intro
-Show Introduction window after application is restarted?		= Show Introduction window after application is restarted?
+Show Introduction window after application is restarted?	= Show the Introduction window at startup
 Show library header										= Show library header
-show main application GUI								= show main application GUI
+show main application GUI								= open the main window
 Show Sandbox											= Show Sandbox
-Events: signalling										= Events: signalling
+Events: signalling										= Events: signaling
 silent													= silent
 Silent mode											= Silent mode
 silver												= silver
@@ -1520,28 +1519,28 @@ Size of font											= Size of font
 Size of margin:										= Size of margin:
 Slash / 												= Slash /
 Something went wrong during hotstring setup					= Something went wrong during hotstring setup
-Something went wrong on time of file removal.				= Something went wrong on time of file removal.
+Something went wrong on time of file removal.			= The file could not be deleted.
 Something went wrong on time of library file selection or you've cancelled. = Something went wrong on time of library file selection or you've cancelled.
-Something went wrong on time of file rename. Perhaps file was occupied by any process? = Something went wrong on time of file rename. Perhaps file was occupied by any process?
+Something went wrong on time of file rename. Perhaps file was occupied by any process?	= The file could not be renamed. It may be in use by another program.
 Something went wrong on time of moving Config.ini file. This operation is aborted. = Something went wrong on time of moving Config.ini file. This operation is aborted.
 Something went wrong with disabling of existing hotstring		= Something went wrong with disabling of existing hotstring
 Something went wrong with enabling of existing hotstring		= Something went wrong with enabling of existing hotstring
-Something went wrong on time of processint d(t, o, h)	= Something went wrong on time of processint d(t, o, h)
+Something went wrong on time of processint d(t, o, h)	= The definition could not be processed.
 Something went wrong with hotstring deletion					= Something went wrong with hotstring deletion
-Something went wrong with hotstring EndChars					= Something went wrong with hotstring EndChars
-Something went wrong with link file (.lnk) creation			= Something went wrong with link file (.lnk) creation
+Something went wrong with hotstring EndChars			= The EndChars could not be set.
+Something went wrong with link file (.lnk) creation		= The shortcut (.lnk) could not be created.
 Something went wrong with moving of "Hotstrings" folder. This operation is aborted. = Something went wrong with moving of "Hotstrings" folder. This operation is aborted.
 Sound disable											= Sound disable
 Sound duration [ms]										= Sound duration [ms]
-Sound enable											= Sound enable
+Sound enable											= Enable sound
 Sound frequency										= Sound frequency
 Sound test											= Sound test
 Sorting order											= Sorting order
-Sorry, it's not allowed to use combination of Caps Lock, Scroll Lock and Num Lock for the same purpose. = Sorry, it's not allowed to use combination of Caps Lock, Scroll Lock and Num Lock for the same purpose.
-Sorry, it's not allowed to use ordinary hotkey combined with Caps Lock or Scroll Lock or Num Lock. = Sorry, it's not allowed to use ordinary hotkey combined with Caps Lock or Scroll Lock or Num Lock.
+Sorry, it's not allowed to use combination of Caps Lock, Scroll Lock and Num Lock for the same purpose.	= Sorry, only one of the keys Caps Lock, Scroll Lock and Num Lock can be selected.
+Sorry, it's not allowed to use ordinary hotkey combined with Caps Lock or Scroll Lock or Num Lock.	= Sorry, a shortcut cannot be combined with Caps Lock, Scroll Lock or Num Lock.
 Sorry, your computer data do not match with license information. Application will exit now. If you think this is application error please contact our support showing the following data. If you press Ctrl + C content of this message for your convenience will be copied in text mode to clipboard. = Sorry, your computer data do not match with license information. Application will exit now. If you think this is application error please contact our support showing the following data. If you press Ctrl + C content of this message for your convenience will be copied in text mode to clipboard.
 Sorry, your license is no longer active.					= Sorry, your license is no longer active.
-"SP" or SendPlay may have no effect at all if UAC is enabled, even if the script is running as an administrator. For more information, refer to the AutoHotkey FAQ (help). = "SP" or SendPlay may have no effect at all if UAC is enabled, even if the script is running as an administrator. For more information, refer to the AutoHotkey FAQ (help).
+"SP" or SendPlay may have no effect at all if UAC is enabled, even if the script is running as an administrator. For more information, refer to the AutoHotkey FAQ (help).	= The output function "SendPlay (SP)" may have no effect at all if UAC is enabled, even if the application runs as administrator. For more information, see the AutoHotkey FAQ.
 Space												= Space
 Special function 1 (S1)									= Special function 1 (S1)
 Special function 2 (S2)									= Special function 2 (S2)
@@ -1552,9 +1551,9 @@ Start-up time											= Start-up time
 Static hotstrings 										= &Static hotstrings
 Static triggerstring / hotstring menus						= Static triggerstring / hotstring menus
 Style of GUI											= Style of GUI
-Such file already exists									= Such file already exists
+Such file already exists								= This file already exists
 Support: technical issue request							= Support: technical issue request
-suspend triggerstrings tips and hotstrings					= suspend triggerstrings tips and hotstrings
+suspend triggerstrings tips and hotstrings				= suspend or activate hotstrings and triggerstring tips
 )"
 
 TransConst .= "`n
@@ -1566,93 +1565,95 @@ Test styling											= Test styling
 The application										= The application
 The application will be reloaded with the new language file. 	= The application will be reloaded with the new language file.
 does not exist. Where would you like to create it? 			= does not exist. Where would you like to create it?
+The current log file									= The current log file
 The database with definitions cannot be opened.			= The database with definitions cannot be opened.
 The default											= The default
 The default language file (English.txt) will be deleted (it will be automatically recreated after restart). However if you use localized version of language file, you'd need to download it manually. = The default language file (English.txt) will be deleted (it will be automatically recreated after restart). However if you use localized version of language file, you'd need to download it manually.
-The definition											= The definition
-The definition was moved to another library.			= The definition was moved to another library.
-The executable file is prepared by Ahk2Exe and compressed by mpress.exe: = The executable file is prepared by Ahk2Exe and compressed by mpress.exe:
-The executable file is prepared by Ahk2Exe and compressed by upx.exe: = The executable file is prepared by Ahk2Exe and compressed by upx.exe:
-The executable file is prepared by Ahk2Exe, but not compressed:	= The executable file is prepared by Ahk2Exe, but not compressed:
+The definition was moved to another library.			= The definition has been moved to another library.
+The executable file is prepared by Ahk2Exe and compressed by mpress.exe:	= The executable file has been created by Ahk2Exe and compressed with mpress.exe:
+The executable file is prepared by Ahk2Exe and compressed by upx.exe:	= The executable file has been created by Ahk2Exe and compressed with upx.exe:
+The executable file is prepared by Ahk2Exe, but not compressed:	= The executable file has been created by Ahk2Exe without compression:
 The file which you want to download from Internet, already exists on your local harddisk. Are you sure you want to download it? = The file which you want to download from Internet, already exists on your local harddisk. Are you sure you want to download it? `n`n If you answer "yes", your local file will be overwritten. If you answer "no", download will be continued.
-The following folder wasn't created for some reason			= The following folder wasn't created for some reason
-The icon file											= The icon file
+The following folder wasn't created for some reason		= The following folder could not be created
 The already imported file already existed. As a consequence some (triggerstring, hotstring) definitions could also exist and "Total" could be incredible. Therefore application will be now restarted in order to correctly apply the changes. = The already imported file already existed. As a consequence some (triggerstring, hotstring) definitions could also exist and "Total" could be incredible. Therefore application will be now restarted in order to correctly apply the changes.
 The library  											= The library 
 The default English text definitions will be loaded.			= The default English text definitions will be loaded.
 The file path is: 										= The file path is:
+The following application was not found or could not be run	= The following application was not found or could not be run
 The following default value								= The following default value
-The following file(s) haven't been downloaded as they are already present in the location = The following file(s) haven't been downloaded as they are already present in the location
+The following file(s) haven't been downloaded as they are already present in the location	= The following files were not downloaded, because they already exist in this location
 the following line is found:								= the following line is found:
 The "Hotstrings" folder was successfully moved to the new location: = The "Hotstrings" folder was successfully moved to the new location:
-The library has been deleted, its content have been removed from memory. = The library has been deleted, its content have been removed from memory.
+The library has been deleted, its content have been removed from memory.	= The library has been deleted, and its definitions have been removed from memory.
 The [LicenseInfo] section will be removed from Congig.ini. When run next time, prompt to enter valid license key will be displayed. = The [LicenseInfo] section will be removed from Congig.ini. When run next time, prompt to enter valid license key will be displayed.
+The following definition has been deleted				= The following definition has been deleted
 The following files could not be downloaded				= The following files could not be downloaded
 The following hotstrings were not imported, because they run code or contain characters reserved by Hotstrings	= The following hotstrings were not imported, because they run code or contain characters reserved by Hotstrings
+The following icon file does not exist in the application folder	= The following icon file does not exist in the application folder
 The following libraries were loaded						= The following libraries were loaded
 The following library files could not be saved			= The following library files could not be saved
 The following library files were changed outside of Hotstrings	= The following library files were changed outside of Hotstrings
 The following library files were not loaded, because they contain errors	= The following library files were not loaded, because they contain errors
 The following library files were saved					= The following library files were saved
 There is no Libraries subfolder and no lbrary (*.csv) file exists! = There is no Libraries subfolder and no lbrary (*.csv) file exists!
-There is the only one library, so you can't move definition to another library. = There is the only one library, so you can't move definition to another library.
+There is the only one library, so you can't move definition to another library.	= There is only one library, so the definition cannot be moved to another one.
 The parameter Language in section [GraphicalUserInterface] of Config.ini is missing. = The parameter Language in section [GraphicalUserInterface] of Config.ini is missing.
-The same triggerstring exists also in the following libraries	= The same triggerstring exists also in the following libraries
+The same triggerstring exists also in the following libraries	= The same triggerstring also exists in the following libraries
 The selected library file will be deleted. The content of this library will be unloaded from memory. = The selected library file will be deleted. The content of this library will be unloaded from memory.
 The script											= The script
-The selected file is empty. Process of import will be interrupted. = The selected file is empty. Process of import will be interrupted.
-At first select library name which you intend to delete.		= At first select library name which you intend to delete.
-The selected triggerstring already exists in destination library file: = The selected triggerstring already exists in destination library file:
+The selected file is empty. Process of import will be interrupted.	= The selected file does not contain any definitions, so nothing was imported.
+At first select library name which you intend to delete.	= First select the library you want to delete.
+The selected triggerstring already exists in destination library file:	= The selected triggerstring already exists in the destination library:
 The triggerstring										= The triggerstring
-The (triggerstring, hotstring) definitions have been uploaded from library file = The (triggerstring, hotstring) definitions have been uploaded from library file
-The (triggerstring, hotstring) definitions stored in the following library file have been unloaded from memory = The (triggerstring, hotstring) definitions stored in the following library file have been unloaded from memory
-The selected file is empty. Process of export will be interrupted.	= The selected file is empty. Process of export will be interrupted.
+The (triggerstring, hotstring) definitions have been uploaded from library file	= The definitions from the following library file have been loaded into memory
+The (triggerstring, hotstring) definitions stored in the following library file have been unloaded from memory	= The definitions from the following library file have been removed from memory
+The selected file is empty. Process of export will be interrupted.	= The selected library is empty, so nothing was exported.
 The selected library file will be permanently deleted.	= The selected library file will be permanently deleted.
-The web browser will download the current version as a .zip file.	= The web browser will download the current version as a .zip file.
+The web browser will download the current version as a .zip file.	= Your web browser will download the current version as a .zip file.
 There are no new or changed library files.				= There are no new or changed library files.
-There is no Libraries subfolder and no library (*.csv) file exists!	= There is no Libraries subfolder and no library (*.csv) file exists!
+There is no Libraries subfolder and no library (*.csv) file exists!	= There is no Libraries folder and no library file (*.csv).
 This instance of Hotstrings application is licensed for the following data = This instance of Hotstrings application is licensed for the following data
 This isn't correct license key. Do you want to try again?		= This isn't correct license key. Do you want to try again?
-This library was changed also in Hotstrings. These changes would be lost.	= This library was changed also in Hotstrings. These changes would be lost.
+This library was changed also in Hotstrings. These changes would be lost.	= This library was also changed in Hotstrings. These changes would be lost.
 This library:											= This library:
 This line do not comply to format required by this application.  = This line do not comply to format required by this application.
 This operation is aborted.								= This operation is aborted.
 The old version is already overwritten.						= The old version is already overwritten.
-This option is valid 									= In case you observe some hotstrings aren't pasted from clipboard increase this value. `nThis option is valid for CL and MCL hotstring output functions. 
+This option is valid									= If some hotstrings are not pasted from the clipboard, increase this value. `nThis option applies to the output functions CL and MCL.
 Timeout value [ms]										= Timeout value [ms]
 Tilde (~) key modifier									= Tilde (~) key modifier
-Tip: If you copy text from PDF file it's adviced to remove them. = Tip: If you copy text from PDF file it's adviced to remove them.
-Tips are shown after no. of characters						= Tips are shown after no. of characters
+Tip: If you copy text from PDF file it's adviced to remove them.	= Tip: If you have copied the text from a PDF file, it is best to remove them.
+Tips are shown after no. of characters					= Number of characters after which tips are displayed
 (Together with accompanying files and subfolders).			= (Together with accompanying files and subfolders).
 to activate											= to activate
 To move folder into "Program Files" folder you must allow admin privileges to "Hotstrings", which will restart to move its folder. = To move folder into "Program Files" folder you must allow admin privileges to "Hotstrings", which will restart to move its folder.
 to toggle												= to toggle
 to the file											= to the file
-toggle triggerstrings tips and hotstrings					= toggle triggerstrings tips and hotstrings
+toggle triggerstrings tips and hotstrings				= switch triggerstring tips on or off
 Toggle main GUI										= Toggle main GUI
 Toggle trigger characters (↓ or EndChars)					= &Toggle trigger characters (↓ or EndChars)
 Toggle triggerstring tips								= Toggle triggerstring tips
 Tooltip: "Hotstring was triggered"						= Tooltip: "Hotstring was triggered"
 Tooltip: "Undid the last hotstring"						= Tooltip: "Undid the last hotstring"
 Tooltip disable										= Tooltip disable
-Tooltip enable											= Tooltip enable
+Tooltip enable											= Enable tooltip
 Tooltip position										= Tooltip position
 Tooltip test											= Tooltip test
 Tooltip timeout										= Tooltip timeout
 to undo.												= to undo.
-(triggerstring, hotstring) definitions						= (triggerstring, hotstring) definitions
+(triggerstring, hotstring) definitions					= definitions
 Trigger Opt.											= Trigger Opt.
 Triggers												= Triggers
 Triggerstring 											= Triggerstring
-Triggerstring cannot be empty if you wish to add new hotstring	= Triggerstring cannot be empty if you wish to add new hotstring
-Triggerstring contains only white characters. Are you sure to continue? = Triggerstring contains only white characters. Are you sure to continue?
+Triggerstring cannot be empty if you wish to add new hotstring	= The triggerstring cannot be empty if you want to add a new hotstring
+Triggerstring contains only white characters. Are you sure to continue?	= The triggerstring contains only spaces or tabs. Are you sure you want to continue?
 Triggerstring / hotstring behaviour						= Triggerstring / hotstring behaviour
 Triggerstring sound duration [ms]							= Triggerstring sound duration [ms]
 Triggerstring sound frequency range						= Triggerstring sound frequency range
 Triggerstring tips 										= Triggerstring tips
-Triggerstring tips  are now								= Triggerstring tips  are now
-Triggerstring tips have been loaded from the following library file to memory: = Triggerstring tips have been loaded from the following library file to memory:
-Triggerstring tips related to the following library file have been unloaded from memory: = Triggerstring tips related to the following library file have been unloaded from memory:
+Triggerstring tips  are now								= Triggerstring tips are now
+Triggerstring tips have been loaded from the following library file to memory:	= Triggerstring tips from the following library are now displayed:
+Triggerstring tips related to the following library file have been unloaded from memory:	= Triggerstring tips from the following library are no longer displayed:
 Triggerstring tips active								= Triggerstring tips active
 Triggerstring tips styling								= Triggerstring tips styling
 Triggerstring tooltip timeout in [ms]						= Triggerstring tooltip timeout in [ms]
@@ -1666,104 +1667,103 @@ TransConst .= "`n
 (Join`n `
 Underscore _											= Underscore _
 Undo the last hotstring									= Undo the last hotstring
-Undo the last hotstring									= Undo the last hotstring
 up													= up
 Undid the last hotstring 								= Undid the last hotstring
-Unpack the folder v2 from the .zip file and replace the old files in the folder:	= Unpack the folder v2 from the .zip file and replace the old files in the folder:
+Unpack the folder v2 from the .zip file and replace the old files in the folder:	= Unpack the folder v2 from the .zip file and replace the old files in this folder:
 valid												= valid
 Valid till											= Valid till
 Version / Update										= Version / Update
 Version												= Version
-Visit public libraries webpage							= Visit public libraries webpage
-warning												= warning
-Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details. = Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details.
-was just deleted from									= was just deleted from
+Visit public libraries webpage							= Visit the web page of public libraries
+warning													= Warning
+Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details.	= Warning: this code was generated automatically from a hotstring menu. For details, see the documentation of Hotstrings.
 was successfully downloaded.								= was successfully downloaded.
 was written to the file									= was written to the file
-wasn't found or couldn't be run							= wasn't found or couldn't be run
-Welcome to Hotstrings application!							= Welcome to Hotstrings application!
+Welcome to Hotstrings application!						= Welcome to Hotstrings!
 Windows key modifier									= Windows key modifier
 When triggerstring event takes place, sound is emitted according to the following settings. = When triggerstring event takes place, sound is emitted according to the following settings.
 white												= white
 will be used.											= will be used.
-Would you like now to add BOM to this file?					= Would you like now to add BOM to this file?
+Would you like now to add BOM to this file?				= Would you like to add the BOM to this file now?
 Would you like to change the current "Libraries" folder location? = Would you like to change the current "Libraries" folder location?
 Would you like to change Config.ini file location to default one? = Would you like to change Config.ini file location to default one?
 Would you like to change Config.ini file location to folder where is "Hotstrings" script / app? = Would you like to change Config.ini file location to folder where is "Hotstrings" script / app?
-Would you like to download the icon file?					= Would you like to download the icon file?
 Would you like to move "Libraries" folder and all *.csv files to the new location? = Would you like to move "Libraries" folder and all *.csv files to the new location?
 Would you like now to reload it in order to run the just downloaded version? = Would you like now to reload it in order to run the just downloaded version?
+Would you like to download it?							= Would you like to download it?
 Would you like to move "Hotstrings" script / application to default location? = Would you like to move "Hotstrings" script / application to default location?
 Would you like to move "Hotstrings" script / application somewhere else? = Would you like to move "Hotstrings" script / application somewhere else?
 yellow												= yellow
-Yes													= Yes
-yes													= yes
+yes														= Yes
 You can download free libraries later: menu Libraries → Download public libraries.	= You can download free libraries later: menu Libraries → Download public libraries.
 You cannot move existing definition to library which is DISABLED. = You cannot move existing definition to library which is DISABLED.
+You have pressed Esc, which cancels editing of the header, but the edit field is not empty. Would you like to save it?	= You have pressed Esc, which cancels editing of the header, but the edit field is not empty. Would you like to save it?
 You should receive it by e-mail							= You should receive it by e-mail
 You've cancelled this process.							= You've cancelled this process.
-You've changed at least one configuration parameter, but didn't yet apply it. = You've changed at least one configuration parameter, but didn't yet apply it.
-You've left no triggerstring option selected. It is strongly recommended to mark at least "Z". Unless you know what you're doing. = You've left no triggerstring option selected. It is strongly recommended to mark at least "Z". Unless you know what you're doing.
-Your hotstring definition contain one of the following characters: = Your hotstring definition contain one of the following characters:
-Your current screen coordinates have changed. For example you've unplugged your laptop from docking station. Your settings in .ini file will be adjusted accordingly. = Your current screen coordinates have changed. For example you've unplugged your laptop from docking station. Your settings in .ini file will be adjusted accordingly.
-Your settings, libraries and database are not a part of the .zip file, so they stay unchanged.	= Your settings, libraries and database are not a part of the .zip file, so they stay unchanged.
+You've changed at least one configuration parameter, but didn't yet apply it.	= You have changed at least one setting, but you have not applied the change yet.
+You've left no triggerstring option selected. It is strongly recommended to mark at least "Z". Unless you know what you're doing.	= You have not selected any triggerstring option. Unless you know what you are doing, it is strongly recommended to select at least "Reset Recognizer (Z)".
+Your hotstring definition contain one of the following characters:	= The last hotstring contains one of the following keys:
+Your current screen coordinates have changed. For example you've unplugged your laptop from docking station. Your settings in .ini file will be adjusted accordingly.	= The layout of your screens has changed, for example because you have disconnected your laptop from a docking station. The settings in Config.ini will be adjusted accordingly.
+Your settings, libraries and database are not a part of the .zip file, so they stay unchanged.	= Your settings, libraries and database are not part of the .zip file, so they will not be changed.
 ↓ Click here to select hotstring library ↓					= ↓ Click here to select hotstring library ↓
-{Up} or {Down} or {Home} or {End} or {PgUp} or {PgDown}		= {Up} or {Down} or {Home} or {End} or {PgUp} or {PgDown}
-ShowInfoText											= In order to display graphical user interface (GUI) of the application just press shortcut: Win + Ctrl + H. `n`nSuggested steps after installation: `n`n1. Download some libraries (files containing (triggerstring, hotstring) definitions. You can do it from application menu:  → Libraries. `n`n2. After downloading of libraries restart application to apply the changes. Again, you can do it from application menu: Application → Restart. `n`n3. Application is preconfigured on the first start. Options available to be configured area available from GUI, application menu → Configuration. `n`n4. Application runs by default in default mode. If you don't wish to modify configuration, `nmay consider to run it in simplified mode: application menu → Application → Reload → Reload in silent mode.
+{1} was started before {2}. In this order hotstrings do not work, because each character is recognized twice.	= {1} was started before {2}. In this order hotstrings do not work, because each character is recognized twice.
+{1} could not be restarted. Please exit it and start it again, otherwise hotstrings will not work.	= {1} could not be restarted. Please exit it and start it again, otherwise hotstrings will not work.
+{Up} or {Down} or {Home} or {End} or {PgUp} or {PgDown}	= {Up}, {Down}, {Home}, {End}, {PgUp} or {PgDown}
+ShowInfoText											= To open the main window, press the shortcut Win + Ctrl + H. `n`nSuggested steps after installation: `n`n1. Download libraries (files with definitions): menu Libraries → Download public libraries. `n`n2. Answer "Yes" to the question about loading them. The definitions work at once. `n`n3. The application is ready to use after the first start. Its settings are available in the menu Configuration. `n`n4. If you do not need the main window, you can run the application in silent mode: menu Application → Reload → Reload in silent mode.
 )"
 	TransConst .= "`n
 (Join`n `
-F_TI_ImmediateExecute									= * (asterisk): An EndChar (e.g. Space, ., or Enter) is not required to trigger the hotstring. For example:`n`n:*:j@::jsmith@somedomain.com`n`nThe example above would send its replacement the moment you type the @ character.
+F_TI_ImmediateExecute									= * (asterisk): An EndChar (e.g. Space, ., or Enter) is not required to trigger the hotstring. For example:`n`n:*:j@::jsmith@somedomain.com`n`nThis hotstring is triggered as soon as you type the @ character.
 F_TI_InsideWord										= ? (question mark): The hotstring will be triggered even when it is inside another word; `n`nthat is, when the character typed immediately before it is alphanumeric. `nFor example, if :?:al::airline is a hotstring, `ntyping "practical " would produce "practicairline ".
-F_TI_NoBackSpace										= B0: Automatic backspacing is not done to erase the abbreviation you type. `n`nOne may send ← five times via {left 5}. For example, the following hotstring produces "<em></em>" and `nmoves the caret 5 places to the left (so that it's between the tags) `n`n::*b0:<em>::</em>{left 5}
+F_TI_NoBackSpace										= B0: The triggerstring you have typed is not erased. `n`nTo move the caret 5 places to the left, use {left 5}. `nFor example, the following hotstring produces "<em></em>" and moves the caret between the tags: `n`n:*b0:<em>::</em>{left 5}
 F_TI_NoEndChar											= O: Omit the ending character of auto-replace hotstrings when the replacement is produced. `n`nThis is useful when you want a hotstring to be kept unambiguous by still requiring an ending character, `nbut don't actually want the ending character to be shown on the screen. `nFor example, if :o:ar::aristocrat is a hotstring, typing "ar" followed by the spacebar will produce "aristocrat" with no trailing space, `nwhich allows you to make the word plural or possessive without having to press Backspace.
-F_TI_OptionResetRecognizer								= Z: Resets the hotstring recognizer after each triggering of the hotstring. `n`nIn other words, the script will begin waiting for an entirely new hotstring, eliminating from consideration anything you previously typed. `nThis can prevent unwanted triggerings of hotstrings. 
-F_TI_CaseConforming										= By default (if option Case-Sensitive (C) or Not-Case-Sensitive (C1) aren't set) `ncase-conforming hotstrings produce their replacement text in all caps `nif you type the triggerstring in all caps. `n`nIf you type the first letter in caps, `nthe first letter of the replacement will also be capitalized (if it is a letter). `n`nIf you type the case in any other way, the replacement is sent exactly as defined.
-F_TI_CaseSensitive										= C: Case sensitive: `n`nWhen you type a triggerstring, `nit must exactly match the case defined.
-F_TI_NotCaseConforming									= C1: Do not conform to typed case. `n`nUse this option to make hotstrings case insensitive `nand prevent them from conforming to the case of the characters you actually type.
-F_TI_CapitalizeEachWord									= C2: Capitalize each word. `n`nUse this option to capitalize first letter of each word in hotstring `nif the first letter in triggerstring is capital. `nIf the first letter is ordinary, the hotstring will conform casing.
-F_TI_EnterTriggerstring									= Enter text of triggerstring. `n`nTip1: If you want to change capitalization in abbreviation, use no triggerstring options. `nE.g. ascii → ASCII. `n`nTip2: If you want exchange triggerstring of abbreviation into full phrase, `nend your triggerstring with "/" and `napply Immediate Execute (*) triggerstring option.
+F_TI_OptionResetRecognizer								= Z: Resets the hotstring recognizer each time the hotstring is triggered. `n`nIn other words, the application starts waiting for an entirely new hotstring and ignores everything you have typed before. `nThis can prevent unwanted triggering of hotstrings.
+F_TI_CaseConforming										= This is the default option. The case of the hotstring depends on how you type the triggerstring. `n`nIf you type it in all caps, the hotstring is also written in all caps. `n`nIf you type only its first letter in caps, `nthe first letter of the hotstring is also capitalized (if it is a letter). `n`nIn all other cases the hotstring is written exactly as defined.
+F_TI_CaseSensitive										= C: Case sensitive. `n`nThe triggerstring has to be typed in exactly the same case as in the definition.
+F_TI_NotCaseConforming									= C1: Do not conform to typed case. `n`nUse this option to make the hotstring case insensitive `nand to prevent it from conforming to the case of the characters you type.
+F_TI_CapitalizeEachWord									= C2: Capitalize each word. `n`nIf you type only the first letter of the triggerstring in caps, `nthe first letter of each word in the hotstring is capitalized. `nIf you type the triggerstring in all caps, the hotstring is also written in all caps. `nIn all other cases the hotstring is written exactly as defined.
+F_TI_EnterTriggerstring									= Enter the triggerstring: the abbreviation you want to type. `n`nTip 1: To change the case of an abbreviation, do not select any triggerstring option, `ne.g. ascii → ASCII. `n`nTip 2: To replace an abbreviation with its full text, `nend the triggerstring with "/" and select the option Immediate Execute (*).
 F_TI_OptionDisable										= Disables the hotstring. `n`nIf ticked, this option is shown in red color. `nBe aware that triggerstring tooltips (if enabled) `nare displayed even for disabled (triggerstring, hotstring) definitions.
-TI_SHOF												= Select function, which will be used to show up hotstring. `n`nAvailable options: `n`nSendInput (SI): SendInput is generally the preferred method because of its superior speed and reliability. `nUnder most conditions, SendInput is nearly instantaneous, even when sending long strings. `nSince SendInput is so fast, it is also more reliable because there is less opportunity for some other window to pop up unexpectedly `nand intercept the keystrokes. Reliability is further improved by the fact `nthat anything the user types during a SendInput is postponed until afterward. `n`nClipboard (CL): hotstring is copied from clipboard. `nIn case of long hotstrings this is the fastest method. The downside of this method is delay `nrequired for operating system to paste content into specific window. `nIn order to change value of this delay see "Clipboard Delay (F7)" option in menu. `n`nMenu and SendInput (MSI): One triggerstring can be used to enter up to 7 hotstrings which are desplayed in form of list (menu). `nFor entering of chosen hotstring again SendInput (SI) is used. `n`nMenu & Clipboard (MCL): One triggerstring can be used to enter up to 7 hotstrings which are desplayed in form of list (menu). `nFor entering of chosen hotstring Clipboard (CL) is used. `n`nSenRaw (R): All subsequent characters, including the special characters ^+!#{}, `nto be interpreted literally rather than translating {Enter} to Enter, ^c to Ctrl+C, etc. `n`nSendPlay (SP): SendPlay's biggest advantage is its ability to "play back" keystrokes and mouse clicks in a broader variety of games `nthan the other modes. `nFor example, a particular game may accept hotstrings only when they have the SendPlay option. `n`nSendEvent (SE): SendEvent sends keystrokes using the same method as the pre-1.0.43 Send command.
-TI_EnterHotstring										= Enter hotstring corresponding to the triggerstring. `n`nTip: You can use special key names in curved brackets. E.g.: {left 5} will move caret by 5x characters to the left.`n{Backspace 3} or {BS 3} will remove 3 characters from the end of triggerstring. `n`nTo send an extra space or tab after a replacement, include the space or tab at the end of the replacement `nbut make the last character an accent/backtick (`). `nFor example: `n:*:btw::By the way ``n`nBy default (that is, if SendRaw isn't used), the characters ^+!#{} have a special meaning. `nTo send those keys on its own, enclose the name in curly braces. `nFor example: {+}48 600 000.
-TI_AddComment											= You can add optional (not mandatory) comment to new (triggerstring, hotstring) definition. `n`nThe comment can be max. 96 characters long. `n`nTip: Put here link to Wikipedia definition or any other external resource containing reference to entered definition.
-TI_SelectHotstringLib									= Select .csv file containing (triggerstring, hotstring) definitions. `nBy default those files are located in C:\Users\<UserName>\Documents folder.
-TI_LibraryContent										= After pressing (F2) you can move up or down in the table by pressing ↑ or ↓ keys. `n`nIf you press Enter key when any row is selected, its content will be automatically loaded to left part of this window. `n`nPress context key or Shift + F10 to display context menu with additional options: `n     * Show library header `n     * Edit library header `n`n     * Move definition to another library `n     * Delete selected definition `n     * Enable/disable selected definition
-TI_Sandbox											= Sandbox is used as editing field where you can test `nany (triggerstring, hotstring) definition, e.g. for testing purposes. `nThis area can be switched on/off and moves when you rescale `nthe main application window.
-TI_LibStats											= Amount of definitions in currently selected library to `ntotal amount of currently loaded definitions from all libraries.
-F_HK_CallGUIInfo										= Remark: this hotkey is operating system wide, so before changing it be sure it's not in conflict with any other system wide hotkey.`n`nIt opens Graphical User Interface (GUI) of Hotstrings, even if window is minimized or invisible.
-F_HK_GeneralInfo										= You can enter any hotkey as combination of Shift, Ctrl, Alt modifier and any other keyboard key. `nIf you wish to have hotkey where Win modifier key is applied, use the checkbox separately.
-F_HK_ClipCopyInfo										= Remark: this hotkey is operating system wide, so before changing it be sure it's not in conflict with any other system wide hotkey. `n`nWhen Hotstrings window exists (it could be minimized) pressing this hotkey copies content of clipboard to "Enter hotstring" field. `nThanks to that you can prepare new definition much quicker.
-F_HK_UndoInfo											= Remark: this hotkey is operating system wide, so before changing it be sure it's not in conflict with any other system wide hotkey.`n`n When pressed, it undo the very last hotstring. Please note that result of undo depends on cursor position.
-F_HK_TildeModInfo										= When the hotkey fires, its key's native function will not be blocked (hidden from the system). 
-F_HK_ToggleTtInfo										= Toggle visibility of all triggerstring tips. Advice: use ScrollLock or CapsLock for that purpose.
-T_HMenuPosition										= Specify where "hotstring menu" should be displayed by default.`n`nWarning: some applications do not accept "caret" position. `n`nThen automatically "cursor" position is followed.
-T_SBackgroundColorInfo									= Select from drop down list predefined color (one of 16 HTML colors) `nor select Custom one and then provide RGB value in HEX format (e.g. FF0000 for red). `nThe selected color will be displayed as background for on-screen menu.
-T_STypefaceColor										= Select from drop down list predefined color (one of 16 HTML colors) `nor select Custom one and then provide RGB value in HEX format (e.g. FF0000 for red). `nThe selected color will be displayed as font color for on-screen menu.
-T_STypefaceFont										= Select from drop down list predefined font type. `nThe selected font type will be used in on screen menu.
-T_STypefaceSize										= Select from drop down list predefined size of font. `nThe selected font size will be used in on screen menu.
-T_StylPreview											= Press the "Test styling" button to get look & feel of selected styling settings below.
-T_SoundEnable											= Sound can be emitted each time when event takes place. `nOne can specify sound frequency and duration.`n`nYou may slide the control by the following means: `n`n1) dragging the bar with the mouse; `n2) clicking inside the bar's track area with the mouse; `n3) turning the mouse wheel while the control has focus or `n4) pressing the following keys while the control has focus: ↑, →, ↓, ←, PgUp, PgDn, Home, and End. `n`nPgUp / PgDn step: 50 [ms]; `nInterval:         150 [ms]; `nRange:            50 ÷ 2 000 [ms]. `n`nTip: Recommended time is between 200 to 400 ms. `n`nPgUp / PgDn step: 50 [ms]; `nInterval:         150 [ms]; `nRange:            50 ÷ 2 000 [ms]. `n`nTip: Recommended time is between 200 to 400 ms.
-T_TooltipEnable										= You can enable or disable the following tooltip: "Hotstring was triggered! [Shortcut] to undo." `nIf enabled, this tooltip is shown each time when even of displaying hotstring upon triggering it takes place. `nNext you can set accompanying features like timeout, position and even sound. 
-T_TooltipPosition										= Specify where tooltip should be displayed by default.`n`nWarning: some applications do not accept "caret" position. `n`nThen automatically "cursor" position is followed.
-T_TooltipTimeout										= The infinite tooltip stays displayed on a screen till next event is triggered. `nIt's adviced to set finite tooltip. `n`nYou may slide the control by the following means: `n`n1) dragging the bar with the mouse; `n2) clicking inside the bar's track area with the mouse; `n3) turning the mouse wheel while the control has focus or `n4) pressing the following keys while the control has focus: ↑, →, ↓, ←, PgUp, PgDn, Home, and End. `n`nPgUp / PgDn step: 500 [ms]; `nInterval:         500 [ms]; `nRange:            1000 ÷ 10 000 [ms].
-T_TriggerstringTips										= The triggerstring tips are displayed to help you recognize which triggerstrings are defined or available. `nThey are displayed in form of short list (tooltips).`n`nYou can define styling of triggerstring tips: Menu → Configuration.
-T_TtSortingOrder										= The sorting order let you define how the triggerstring tips list positions are sorted out. `nThere are two options, which can be active on the same time: alphabetically or by length. `nYou can check out the differences by pressing the Tooltip test button.
-T_TtMaxNoOfTips										= Maximum length of the triggerstring tips list. `n`nIf currently available list is longer, only the specified amount of triggerstring tips is displayed. `nPlease mind that displayed list could be just shorter.
-T_TtNoOfChars											= It is possible to configure triggerstring tips to be displayed only if some first characters are already entered. `nE.g. if this parameter is set to 2, the first list appears if 2 or more characters of any existing triggerstring tip are entered.
-T_ATT1												= If active triggerstring tips are enabled, then it is possible to use keyboard shortcuts `nto enter one of the triggerstrings from currently displayed list. `n`nActive triggerstring shortcuts: `n`nControl + Enter to enter any of the triggerstring tips `nControl + ↓ or Control + ↑ to move down or up on the list `n Control + Tab or Control + Shift + Tab to move down or up on the list.
-T_TtComposition										= `n`nOf course if additional columns are chosen, window will become wider.
-T_SMT2												= This option let's you to display permanent, "static" window `nwhere you can always find up-to-date "triggerstring tips" and "hotstring menus". `n`nOptions are combinations of other "events" options (set in other tabs).
+TI_SHOF													= Select the function that will be used to write the hotstring. `n`nAvailable options: `n`nSendInput (SI): This is usually the best method because of its speed and reliability. `nUnder most conditions even long strings are written almost instantly. `nBecause it is so fast, it is less likely that another window appears unexpectedly and intercepts the keystrokes. `nAnything the user types in the meantime is postponed. `n`nClipboard (CL): The hotstring is pasted from the clipboard. `nThis is the fastest method for long hotstrings. Its disadvantage is the delay `nwhich the operating system needs to paste the content into some windows. `nTo change this delay, use the menu "Clipboard Delay (F7)". `n`nMenu & SendInput (MSI): One triggerstring can be used to enter up to 7 hotstrings, which are displayed as a list (menu). `nThe selected hotstring is written with SendInput (SI). `n`nMenu & Clipboard (MCL): One triggerstring can be used to enter up to 7 hotstrings, which are displayed as a list (menu). `nThe selected hotstring is pasted from the clipboard (CL). `n`nSendRaw (SR): All characters, including the special characters ^+!#{}, are written literally: `n{Enter} is not translated to the Enter key, ^c is not translated to Ctrl+C, etc. `n`nSendPlay (SP): It can "play back" keystrokes in a broader variety of games than the other methods. `nFor example, a particular game may accept hotstrings only if they use SendPlay. `n`nSendEvent (SE): Sends keystrokes with the same method as the Send command before version 1.0.43 of AutoHotkey.
+TI_EnterHotstring										= Enter the hotstring: the text that replaces the triggerstring. `n`nTip: You can use special key names in curly brackets. For example, {left 5} moves the caret 5 characters to the left.`n{Backspace 3} or {BS 3} removes 3 characters. `n`nSpaces and tabs at the end of the hotstring are removed. `nTo keep them, put an accent/backtick (`) after them. `n`nThe characters ^+!#{} have a special meaning, unless you use the function SendRaw (SR). `nTo write such a character, put it in curly brackets. `nFor example: {+}48 600 000.
+TI_AddComment											= You can add an optional comment to the definition. `n`nThe comment can be up to 96 characters long. `n`nTip: Put here a link to Wikipedia or to another page which describes the text.
+TI_SelectHotstringLib									= Select the library (.csv file) for the definition. `nBy default library files are located in the folder C:\Users\<UserName>\AppData\Local\HotstringsV2\Libraries.
+TI_LibraryContent										= Press F2 to go to the table, then press ↑ or ↓ to move up or down. `n`nIf you press Enter, the selected definition is loaded into the left part of this window. `n`nPress the context menu key or Shift + F10 to display a menu with additional options: `n     * Show library header `n     * Edit library header `n`n     * Move definition to another library `n     * Delete the selected definition `n     * Enable/disable the selected definition
+TI_Sandbox												= The sandbox is an edit field in which you can try out your definitions. `nIt can be switched on and off (Ctrl + F6), and it moves when you resize the main window.
+TI_LibStats												= Number of definitions in the selected library / `nnumber of loaded definitions in all libraries.
+F_HK_CallGUIInfo										= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one.`n`nIt opens the main window of Hotstrings, even if the window is minimized or hidden.
+F_HK_GeneralInfo										= You can enter any combination of Shift, Ctrl and Alt with another key. `nTo add the Windows key, use the separate checkbox.
+F_HK_ClipCopyInfo										= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one. `n`nIf the main window of Hotstrings exists (it may be minimized), this shortcut copies the content of the clipboard to the field "Enter hotstring". `nIn this way you can prepare a new definition much faster.
+F_HK_UndoInfo											= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one.`n`nIt undoes the last hotstring. The result depends on the position of the caret.
+F_HK_TildeModInfo										= If this option is selected, the key also keeps its original function: it is not hidden from the operating system.
+F_HK_ToggleTtInfo										= Switches triggerstring tips on and off. Tip: use Scroll Lock or Caps Lock for this purpose.
+T_HMenuPosition											= Choose where the hotstring menu is displayed.`n`nWarning: some applications do not report the position of the caret. `nIn such a case the menu is displayed at the cursor.
+T_SBackgroundColorInfo									= Select one of the 16 predefined HTML colors from the drop-down list, `nor select "custom" and enter an RGB value in hexadecimal form (e.g. FF0000 for red). `nThe selected color is used as the background of the on-screen menu.
+T_STypefaceColor										= Select one of the 16 predefined HTML colors from the drop-down list, `nor select "custom" and enter an RGB value in hexadecimal form (e.g. FF0000 for red). `nThe selected color is used as the font color of the on-screen menu.
+T_STypefaceFont											= Select one of the predefined fonts from the drop-down list. `nThe selected font is used in the on-screen menu.
+T_STypefaceSize											= Select one of the predefined font sizes from the drop-down list. `nThe selected size is used in the on-screen menu.
+T_StylPreview											= Press the button "Test styling" to preview the selected settings below.
+T_SoundEnable											= A sound can be played each time the event takes place. `nYou can set its frequency and duration.`n`nYou can move the slider in the following ways: `n`n1) drag the bar with the mouse; `n2) click inside the track of the bar with the mouse; `n3) turn the mouse wheel while the control has focus; `n4) press one of these keys while the control has focus: ↑, →, ↓, ←, PgUp, PgDn, Home or End. `n`nPgUp / PgDn change the value by 50. `nFrequency: 37 ÷ 32 767 [Hz]. `nDuration: 50 ÷ 2 000 [ms]. `n`nTip: The recommended duration is between 200 and 400 ms.
+T_TooltipEnable											= You can switch the tooltip of this event on or off: `n"Hotstring was triggered! [Shortcut] to undo." or "Undid the last hotstring". `nIf it is on, it is displayed each time the event takes place. `nYou can also set its timeout, position and sound.
+T_TooltipPosition										= Choose where the tooltip is displayed.`n`nWarning: some applications do not report the position of the caret. `nIn such a case the tooltip is displayed at the cursor.
+T_TooltipTimeout										= A tooltip without a timeout stays on the screen until the next event. `nIt is advisable to set a timeout. `n`nYou can move the slider in the following ways: `n`n1) drag the bar with the mouse; `n2) click inside the track of the bar with the mouse; `n3) turn the mouse wheel while the control has focus; `n4) press one of these keys while the control has focus: ↑, →, ↓, ←, PgUp, PgDn, Home or End. `n`nPgUp / PgDn change the value by 500 ms. `nRange: 500 ÷ 10 000 [ms].
+T_TriggerstringTips										= Triggerstring tips help you to recognize which triggerstrings are defined. `nThey are displayed as a short list while you are typing.`n`nTheir colors and font can be changed in the menu Configuration → Events: styling.
+T_TtSortingOrder										= Decide how triggerstring tips are sorted in the list. `nThere are two options, which can be used at the same time: alphabetically and by length. `nPress the button "Tooltip test" to see the difference.
+T_TtMaxNoOfTips											= Maximum number of triggerstring tips in the list. `n`nIf more tips are available, only this number of them is displayed. `nThe list can also be shorter.
+T_TtNoOfChars											= Triggerstring tips can be displayed only after you have typed a few characters. `nE.g. if this parameter is set to 2, the list appears after you have typed at least 2 characters of an existing triggerstring.
+T_ATT1													= If active triggerstring tips are enabled, you can use keyboard shortcuts `nto enter one of the triggerstrings from the displayed list. `n`nShortcuts: `n`nControl + Enter: enter the selected triggerstring `nControl + ↓ or Control + ↑: move down or up in the list `nControl + Tab or Control + Shift + Tab: move down or up in the list
+T_TtComposition											= Decide which columns are displayed in the list. `n`nEach additional column makes the window wider.
+T_SMT2													= This option displays a permanent, "static" window, `nin which you can always find the current triggerstring tips and hotstring menus. `n`nIts appearance depends on the settings in the other tabs.
 )"
 	TransA					:= V1_Assoc()	;this associative array (global) is used to store translations of this application text strings
 	
 	if (decision[1] = "create")
 	{
-		V1_FileAppend(TransConst, decision[2] . "\" . "English.txt", "UTF-8")
-		if (V1_ErrorLevel)
+		F_RefreshEnglishTxt(decision[2] . "\" . "English.txt", TransConst)
+		if (!FileExist(decision[2] . "\" . "English.txt"))
 		{
 			ExitValue := 14
-			V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . "error", "English.txt" . A_Space . "file couldn't be created for some reason." . A_Space . "Exiting." . "`n`n" . decision[2] . "\" . "English.txt" . "`n`n" . "Error no." . A_Space . ExitValue . ".")	;these text strings cannot be localized
+			V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . "Error", "English.txt" . A_Space . "could not be created." . A_Space . "The application will be closed." . "`n`n" . decision[2] . "\" . "English.txt" . "`n`n" . "Error no." . A_Space . ExitValue . ".")	;these text strings cannot be localized
 			ExitApp(ExitValue)		;Config.ini file couldn't be created for some reason. Exiting.
 		}
 	}	
@@ -1771,10 +1771,15 @@ T_SMT2												= This option let's you to display permanent, "static" window 
 	if (decision[1] = "load")
 	{
 		F_ParseLanguageFile(TransConst)	;texts which are missing in the file, e.g. in a file of an older version, stay in English
+		if (ini_Language = "English.txt")
+		{
+			F_RefreshEnglishTxt(decision[2] . "\" . ini_Language, TransConst)
+			return
+		}
 		v_TheWholeFile := V1_FileRead(decision[2] . "\" . ini_Language)
 		if (V1_ErrorLevel)
 		{
-			V1_MsgBox(c_MB_I_Error + c_MB_B_OK, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . "error", ini_Language . A_Space . "file couldn't be read for some reason." . A_Space . "The default English text definitions will be loaded.")	;these text strings cannot be localized
+			V1_MsgBox(c_MB_I_Error + c_MB_B_OK, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["Error"], ini_Language . A_Space . F_Text("could not be read. English texts will be used."))	;these text strings cannot be localized
 			return
 		}	
 		F_ParseLanguageFile(v_TheWholeFile)
@@ -1783,31 +1788,32 @@ T_SMT2												= This option let's you to display permanent, "static" window 
 	F_ParseLanguageFile(TransConst)
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------
-F_ParseLanguageFile(argument)
+F_ParseLanguageFile(argument)	;each line: name of the text = displayed text
 {
 	global	;assume-global mode
-	local 	tick := false, key := "", val := ""
-			,WithoutLastChar := 0,	AllChars := 0,		LastChar := ""
-	
-	Loop Parse, argument, "=`n", A_Space "" A_Tab "`r"
+	local 	Position := 0, key := "", val := ""
+
+	Loop Parse, argument, "`n", "`r"
 	{
-		if ((InStr((LTrim(A_LoopField)), ";", A_StringCaseSense) = 1) or ((StrLen(A_LoopField) = 1) and (A_LoopField = "`r"))) ;this line don't take into account lines starting with semicolon (;) or empty
+		Position := InStr(A_LoopField, "=")
+		if (!Position) or (SubStr(LTrim(A_LoopField), 1, 1) = ";")
 			Continue
-		if (A_LoopField)	;this line is necessary for variant with plain variable (without file loading)
-		{
-			if !(tick)
-			{
-				key := A_LoopField
-,				tick := true
-			}
-			else
-			{
-				val := A_LoopField
-,				tick := false
-			}			
+		key := Trim(SubStr(A_LoopField, 1, Position - 1), " `t"), val := Trim(SubStr(A_LoopField, Position + 1), " `t")
+		if (key != "") and (val != "")	;text without translation stays in English
 			TransA[key] := val
-		}
 	}
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_RefreshEnglishTxt(File, Content)	;English.txt always contains current texts of the application; the previous file is kept as English.old
+{
+	if (FileExist(File)) and (StrReplace(V1_FileRead(File), "`r") == Content)
+		return
+	V1_FileDelete(File . ".tmp"), V1_FileAppend(Content, File . ".tmp", "UTF-8")
+	if (V1_ErrorLevel)	;the folder is protected: texts are in memory, so the application works
+		return
+	if (FileExist(File))
+		V1_FileMove(File, SubStr(File, 1, -4) . ".old", 1)
+	V1_FileMove(File . ".tmp", File, 1)
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------
 F_CheckCreateLogFolder()
@@ -1837,7 +1843,7 @@ F_CreateLogFoder(folder)
 	if (V1_ErrorLevel)
 	{
 		ExitValue := 9
-		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . folder . "`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
+		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . folder . "`n`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
 		ExitApp(ExitValue) ; subfolder wasn't created for some reason.
 	}	
 }
@@ -1881,7 +1887,7 @@ F_LoadEndChars() ;Load from Config.ini
 	Try
 		Hotstring("EndChars", HotstringEndChars)
 	Catch
-		V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . A_Space . TransA["Error"], A_ThisFunc . A_Space . TransA["Something went wrong with hotstring EndChars"] . ":" . "`n`n" . "EndChars" . ":" . A_Space . HotstringEndChars)
+		V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Something went wrong with hotstring EndChars"] . "`n`n" . "EndChars" . ":" . A_Space . HotstringEndChars)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_Validate_IniParam(&IniParam, IniFilename, Section, Parameter)
@@ -1895,7 +1901,7 @@ F_Validate_IniParam(&IniParam, IniFilename, Section, Parameter)
 		V1_IniWrite(IniParam, IniFilename, Section, Parameter)
 		if (V1_ErrorLevel)
 		{
-			V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], TransA["Problem with writing parameter"] . A_Space . Parameter . A_Space . TransA["to the file"] . "`n" . IniFilename . "`n`n" . TransA["Non-existing or corrupted file."] . TransA["The following default value"] . "`n" . IniParam . "`n" . TransA["will be used."])
+			V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], TransA["Problem with writing parameter"] . A_Space . Parameter . A_Space . TransA["to the file"] . "`n" . IniFilename . "`n`n" . TransA["Non-existing or corrupted file."] . A_Space . TransA["The following default value"] . "`n" . IniParam . "`n" . TransA["will be used."])
 		}
 		else
 			V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Default value of"] . A_Space . Parameter . A_Space . TransA["was written to the file"] . "`n" . IniFilename . "`n`n" . TransA["The following default value"] . "`n" . IniParam . "`n" . TransA["will be used."])
@@ -1937,10 +1943,9 @@ F_CheckFolderCreateTranslationTxt(folder)
 		if (V1_ErrorLevel)
 		{
 			ExitValue := 9
-			V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . folder . "`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
+			V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . folder . "`n`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
 			ExitApp(ExitValue) ; subfolder wasn't created for some reason.
 		}	
-		F_LoadCreateTranslationTxt("create", folder)
 	}	
 	if (InStr(FileExist(folder), "D", A_StringCaseSense))				; if  there is no "Languages" subfolder 	
 		F_LoadCreateTranslationTxt("create", folder)
@@ -1963,7 +1968,7 @@ F_CheckDuplicates()	;Checks if second instance of script or executable isn't run
 
 	if (IfExistSF_exe) or (IfExistSF_ahk)
 	{
-		V1_MsgBox(c_MB_I_Exclamation, A_ScriptName, "Second running instance of " . A_Space . ScriptNoExt . " detected:" . "`n" . (IfExistSF_exe ? ScriptNoExt . ".exe" : ScriptNoExt . ".ahk"))
+		V1_MsgBox(c_MB_I_Exclamation, A_ScriptName, F_Text("Another instance of this application is already running") . ":" . "`n`n" . (IfExistSF_exe ? ScriptNoExt . ".exe" : ScriptNoExt . ".ahk"))
 	}	
 	; OutputDebug, % "IfExistSF_exe:" . IfExistSF_exe . A_Space . "IfExistSF_ahk:" . IfExistSF_ahk . "`n"
 }

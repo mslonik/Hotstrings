@@ -393,7 +393,7 @@ return
 F_InternalHot()
 {
 	global	;assume-global mode of operation
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Application hotstrings"] . "." . A_Space . TransA["All of them are `"immediate execute`" (*)"] . "`n" . TransA["and active in whole operating system (any window)"] . ":"										. "`n" . "`n`n" . "hshelp/" . A_Tab . A_Tab . 	TransA["run web browser, enter Hotstrings webpage"]					 	. "`n" . "hsstop/" . A_Tab . A_Tab . 	TransA["exit Hotstrings application"]				 					. "`n" . "hsquit/" . A_Tab . A_Tab . 	TransA["exit Hotstrings application"]				 					. "`n" . "hsexit/" . A_Tab . A_Tab . 	TransA["exit Hotstrings application"]				 					. "`n" . "hstoggle/" . A_Tab . 	 		TransA["toggle triggerstrings tips and hotstrings"]						. "`n" . "hssuspend/" . A_Tab . 	 	TransA["suspend triggerstrings tips and hotstrings"]						. "`n" . "hsdisable/" . A_Tab . 		TransA["disable triggerstring tips and hotstrings"]						. "`n" . "hsenable/" . A_Tab . 			TransA["enable triggerstring tips and hotstrings"]						. "`n" . "hsrestart/" . A_Tab . 		TransA["reload Hotstrings application"]									. "`n" . "hsreload/" . A_Tab .			TransA["reload Hotstrings application"]									. "`n" . "hsstats/" . A_Tab . A_Tab . 	TransA["show application statistics"]									. "`n" . "`n`n" . "Application hotkeys" . ":"																		. "`n" . "Ctrl + Win + H" . A_Tab . 		TransA["show main application GUI"])
+	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Application hotstrings"] . "." . A_Space . TransA["All of them are `"immediate execute`" (*)"] . "`n" . TransA["and active in whole operating system (any window)"] . ":"										. "`n" . "`n`n" . F_Column("hshelp/", 2) . TransA["run web browser, enter Hotstrings webpage"]					 	. "`n" . F_Column("hsstop/", 2) . TransA["exit Hotstrings application"]				 					. "`n" . F_Column("hsquit/", 2) . TransA["exit Hotstrings application"]				 					. "`n" . F_Column("hsexit/", 2) . TransA["exit Hotstrings application"]				 					. "`n" . F_Column("hstoggle/", 2) . TransA["toggle triggerstrings tips and hotstrings"]						. "`n" . F_Column("hssuspend/", 2) . TransA["suspend triggerstrings tips and hotstrings"]						. "`n" . F_Column("hsdisable/", 2) . TransA["disable triggerstring tips and hotstrings"]						. "`n" . F_Column("hsenable/", 2) . TransA["enable triggerstring tips and hotstrings"]						. "`n" . F_Column("hsrestart/", 2) . TransA["reload Hotstrings application"]									. "`n" . F_Column("hsreload/", 2) . TransA["reload Hotstrings application"]									. "`n" . F_Column("hsstats/", 2) . TransA["show application statistics"]									. "`n" . "`n`n" . TransA["Application hotkeys"] . ":"																		. "`n" . F_Column("Ctrl + Win + H", 2) . TransA["show main application GUI"])
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_IsItEdit()
@@ -1244,7 +1244,7 @@ F_RunApplication(PHotstring, Oflag, SendFun, *)
 	V1_Run(PHotstring, "", "Max UseErrorLevel")
 	v_LogCounter++
 	if (V1_ErrorLevel = "ERROR")
-		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], TransA["Application"] . ":" . "`n`n" . PHotstring . "`n`n" . TransA["wasn't found or couldn't be run"] . ".")
+		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], F_Text("The following application was not found or could not be run") . ":" . "`n`n" . PHotstring)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ModifyHDef(Triggerstring, Options, HotstringText, OutFun, DefOnOff, Library)
@@ -1272,28 +1272,28 @@ F_ModifyHDef(Triggerstring, Options, HotstringText, OutFun, DefOnOff, Library)
 		Try
 			Hotstring(":" . HC2SubstOpt . ":" . F_ConvertEscapeSequences(Triggerstring), F_SimpleOutput.bind(HotstringText, Oflag, OutFun), DefOnOff)
 		Catch
-			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], A_ThisFunc . A_Space . TransA["Something went wrong on time of processint d(t, o, h)"] . ":" . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . A_Space . "func(`"SimpleOutput`").bind(" . HotstringText . "," . A_Space . Oflag . "," . A_Space . OutFun . ")," . A_Space . DefOnOff . ")" . "`n`n" . TransA["Library name:"] . A_Tab . Library)
+			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Something went wrong on time of processint d(t, o, h)"] . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . A_Space . "func(`"SimpleOutput`").bind(" . HotstringText . "," . A_Space . Oflag . "," . A_Space . OutFun . ")," . A_Space . DefOnOff . ")" . "`n`n" . TransA["Library name:"] . A_Tab . Library)
 	}
 	if (OutFun = "MSI") or (OutFun = "MCL")
 	{
 		Try
 			Hotstring(":" . HC2SubstOpt . ":" . F_ConvertEscapeSequences(Triggerstring), F_HMenu_Output.bind(HotstringText, Oflag, OutFun), DefOnOff)
 		Catch
-			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], A_ThisFunc . A_Space . TransA["Something went wrong on time of processint d(t, o, h)"] . ":" . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . A_Space . "func(`"F_HMenu_Output`").bind(" . HotstringText . "," . A_Space . true . A_Space . OutFun . ")," . A_Space . DefOnOff . ")" . "`n`n" . TransA["Library name:"] . A_Tab . Library)
+			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Something went wrong on time of processint d(t, o, h)"] . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . A_Space . "func(`"F_HMenu_Output`").bind(" . HotstringText . "," . A_Space . true . A_Space . OutFun . ")," . A_Space . DefOnOff . ")" . "`n`n" . TransA["Library name:"] . A_Tab . Library)
 	}
 	if (OutFun = "P")
 	{
 		Try
 			Hotstring(":" . HC2SubstOpt . ":" . F_ConvertEscapeSequences(Triggerstring), F_PictureShow.bind(HotstringText, Oflag, OutFun), DefOnOff)
 		Catch
-			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], A_ThisFunc . A_Space . TransA["Something went wrong on time of processint d(t, o, h)"] . ":" . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . A_Space . "func(`"F_PictureShow`").bind(" . HotstringText . "," . A_Space . true . A_Space . OutFun . ")," . A_Space . DefOnOff . ")" . "`n`n" . TransA["Library name:"] . A_Tab . Library)
+			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Something went wrong on time of processint d(t, o, h)"] . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . A_Space . "func(`"F_PictureShow`").bind(" . HotstringText . "," . A_Space . true . A_Space . OutFun . ")," . A_Space . DefOnOff . ")" . "`n`n" . TransA["Library name:"] . A_Tab . Library)
 	}
 	if (OutFun = "R")
 	{
 		Try
 			Hotstring(":" . HC2SubstOpt . ":" . F_ConvertEscapeSequences(Triggerstring), F_RunApplication.bind(HotstringText, Oflag, OutFun), DefOnOff)
 		Catch
-			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], A_ThisFunc . A_Space . TransA["Something went wrong on time of processint d(t, o, h)"] . ":" . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . A_Space . "func(`"F_RunApplication`").bind(" . HotstringText . "," . A_Space . true . A_Space . OutFun . ")," . A_Space . DefOnOff . ")" . "`n`n" . TransA["Library name:"] . A_Tab . Library)
+			V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Something went wrong on time of processint d(t, o, h)"] . "`n`n" . "Hotstring(:" . Options . ":" . Triggerstring . "," . A_Space . "func(`"F_RunApplication`").bind(" . HotstringText . "," . A_Space . true . A_Space . OutFun . ")," . A_Space . DefOnOff . ")" . "`n`n" . TransA["Library name:"] . A_Tab . Library)
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -2243,7 +2243,7 @@ HK17_LButton_UP() {
 ;##############################################
 HK18_() {
 		global
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Shortcuts available for hotstring menu:"] . "`n`n" . "Tab" . A_Tab . A_Tab . A_Tab .	 	 TransA["down"] . "`n" . "Shift + Tab" . A_Tab . A_Tab . 	 	 TransA["up"] . "`n" . "↓" . A_Tab . A_Tab . A_Tab .   	 	 TransA["down"] . "`n" . "↑" . A_Tab . A_Tab . A_Tab .   	 	 TransA["up"] . "`n" . "Enter" . A_Tab . A_Tab . A_Tab .	 TransA["enter selected hotstring"] . "`n" . "Left Mouse Button" . A_Tab . A_Tab .	 TransA["enter selected hotstring"] . "`n" . "Esc" . A_Tab . A_Tab . A_Tab .		 TransA["Close and interrupt"])	;it cannot be modal (always on top) as HMenuAHKHwnd has already feature "always on top"
+		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Shortcuts available for hotstring menu:"] . "`n`n" . F_Column("Tab", 3) . TransA["down"] . "`n" . F_Column("Shift + Tab", 3) . TransA["up"] . "`n" . F_Column("↓", 3) . TransA["down"] . "`n" . F_Column("↑", 3) . TransA["up"] . "`n" . F_Column("Enter", 3) . TransA["enter selected hotstring"] . "`n" . F_Column("Left Mouse Button", 3) . TransA["enter selected hotstring"] . "`n" . F_Column("Esc", 3) . TransA["Close and interrupt"])	;it cannot be modal (always on top) as HMenuAHKHwnd has already feature "always on top"
 	return
 }
 ;##############################################
@@ -2567,13 +2567,13 @@ F_CheckShiftFunctions()	;see the note in lib\Processes.ahk
 		return true
 	if (!V1_IniRead(ini_HADConfig, "Configuration", "RestartShiftFunctions", 0))
 	{
-		V1_MsgBox(c_MB_B_YesNo + c_MB_I_Question, Title . TransA["question"], c_ShiftFunctions . " was started before " . SubStr(A_ScriptName, 1, -4) . ". In this order hotstrings do not work, because each character is recognized twice.`n`nDo you want to restart " . c_ShiftFunctions . " now?`n`nIf you answer `"Yes`", it will be done automatically also in the future.")
+		V1_MsgBox(c_MB_B_YesNo + c_MB_I_Question, Title . TransA["question"], Format(F_Text("{1} was started before {2}. In this order hotstrings do not work, because each character is recognized twice."), c_ShiftFunctions, SubStr(A_ScriptName, 1, -4)) . "`n`n" . Format(F_Text("Do you want to restart {1} now?"), c_ShiftFunctions) . "`n`n" . F_Text("If you answer `"Yes`", it will also be done automatically in the future."))
 		if (V1_MsgResult = "No")
 			return false
 		V1_IniWrite(1, ini_HADConfig, "Configuration", "RestartShiftFunctions")
 	}
 	if (F_RestartScript(Script))
 		return true
-	V1_MsgBox(c_MB_I_Exclamation, Title . TransA["information"], c_ShiftFunctions . " could not be restarted. Please exit it and start it again, otherwise hotstrings will not work.")
+	V1_MsgBox(c_MB_I_Exclamation, Title . TransA["information"], Format(F_Text("{1} could not be restarted. Please exit it and start it again, otherwise hotstrings will not work."), c_ShiftFunctions))
 	return false
 }

@@ -149,9 +149,9 @@ Open the folder *v2* and double-click *HotstringsV2.ahk*. The application create
 | Message | What to answer |
 | :--- | :--- |
 | *Config.ini does not exist. Where would you like to create it?* | **1**: in your user profile (`C:\Users\<your name>\AppData\Local\HotstringsV2`), recommended. **2**: next to the script. |
-| *The default Config.ini has now been created…* | *OK* |
+| *The default Config.ini has been created…* | *OK* |
 | *English.txt does not exist. … Where would you like to create it?* | The same number as before. |
-| *There is no Libraries subfolder…* | *OK*. Libraries are downloaded in the next step. |
+| *There is no Libraries folder…* | *OK*. Libraries are downloaded in the next step. |
 | *Log does not exist. Where would you like to create it?* | The same number as before. |
 
 Then the window *Introduction* appears. Close it with *OK*. The icon of *Hotstrings* (a flame) next to the clock shows that the application is running.
@@ -160,7 +160,7 @@ Then the window *Introduction* appears. Close it with *OK*. The icon of *Hotstri
 
 1. Press *Win + Ctrl + H* to open the main window.
 2. Choose the menu *Libraries* → *Download public libraries*. 57 files are downloaded, it takes several seconds.
-3. Answer *Yes* to the question about uploading of libraries into memory. A list of loaded libraries appears.
+3. Answer *Yes* to the question about loading them. A list of loaded libraries appears.
 
 You do not need all of them. *Libraries* → *Enable/disable libraries* switches off the ones which you do not want, for example those for languages which you do not use.
 
@@ -309,7 +309,7 @@ After typing of the triggerstring a small menu appears next to the cursor:
 - *Esc* closes the menu and leaves the triggerstring,
 - *?* displays this list.
 
-A sound informs that a menu is waiting. It can be changed or switched off in the menu *Configuration* → *Events: signalling*.
+A sound informs that a menu is waiting. It can be changed or switched off in the menu *Configuration* → *Events: signaling*.
 
 </details>
 
@@ -427,7 +427,7 @@ While you are typing, a small window lists triggerstrings which begin with the s
 
 - *F11* in the main window switches them off and on. The menu of the icon next to the clock shows the state: a tick at *Triggerstring tips active* means that they are on.
 - *Libraries* → *Enable/disable triggerstring tips* switches them for single libraries.
-- *Configuration* → *Events: signalling* and *Events: styling* change their place, time, order, number, colours and font.
+- *Configuration* → *Events: signaling* and *Events: styling* change their place, time, order, number, colours and font.
 
 </details>
 
@@ -568,7 +568,7 @@ Click with the right mouse button on the table:
 ---
 
 <details>
-<summary>Events: signalling</summary>
+<summary>Events: signaling</summary>
 
 ![Events window](docs/pictures/events.png)
 </details>
@@ -604,7 +604,7 @@ In the folder which you chose at the first start, by default `C:\Users\<your nam
 | *Hotstrings.db* | Database with all definitions. |
 | *Hotstrings_backup.db* | Copy of the database, made once a day. |
 | *Libraries* | Library files .csv. |
-| *Languages* | Texts of the user interface. To translate it, copy *English.txt*, change the texts and choose the new file in the menu *Configuration* → *Graphical User Interface* → *Change language*. |
+| *Languages* | Texts of the user interface. To translate it, copy *English.txt* under another name, translate the texts on the right side and choose the new file in the menu *Configuration* → *Graphical User Interface* → *Change language*. *English.txt* itself belongs to the application, which keeps it up-to-date. |
 | *Log* | Triggered hotstrings, only if you switched the log on. |
 
 To take your definitions to another computer, choose the menu *Libraries* → *Save changed libraries to .csv files* and copy the files from the folder *Libraries* to the same folder on the new computer. They are loaded at the next start.

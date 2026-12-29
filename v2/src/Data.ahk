@@ -429,12 +429,14 @@ F_CheckFileEncoding(filepath)
 				V1_FileCopy(filepath, FileDirectory . "\" . FileNameNoExt . "." . "old", Overwrite)
 				if (V1_ErrorLevel)
 				{
-					V1_MsgBox(c_MB_I_Exclamation, A_ScriptName . ":" . A_Space . TransA["Error"], "TransA[`"Filecopy was not susscessful.`"] . `"`n`" . TransA[`"Application will exit with error no. 3 (not-recognized bom).`"]")
+					V1_MsgBox(c_MB_I_Exclamation, A_ScriptName . ":" . A_Space . TransA["Error"], TransA["Filecopy was not susscessful."] . "`n" . TransA["Application will exit with error no. 3 (not-recognized bom)."])
+				ExitApp(3)	;the original file must not be deleted without a copy
 				}	
 				V1_FileDelete(filepath)
 				if (V1_ErrorLevel)
 				{
-					V1_MsgBox(c_MB_I_Exclamation, A_ScriptName . ":" . A_Space . TransA["Error"], "`"Filedelete was not susscessful.`" . `"`n`" . TransA[`"Application will exit with error no. 3 (not-recognized bom).`"]")
+					V1_MsgBox(c_MB_I_Exclamation, A_ScriptName . ":" . A_Space . TransA["Error"], TransA["Filedelete was not susscessful."] . "`n" . TransA["Application will exit with error no. 3 (not-recognized bom)."])
+				ExitApp(3)
 				}
 				V1_FileAppend(FileContent, FileDirectory . "\" . FileNameNoExt . "." . FileExt, "UTF-8")	;When a UTF-8 or UTF-16 file is created, a byte order mark is written to the file unless Encoding (or A_FileEncoding if Encoding is omitted) contains UTF-8-RAW or UTF-16-RAW.
 				F_ReloadApplication()	;reload into default mode of application
@@ -678,7 +680,7 @@ F_DeleteHotstring()
 	V1_Gui("HS3Search: Destroy")
 	F_RefreshTips()
 	UpdateLibraryCounter(--v_LibHotstringCnt, v_TotalHotstringCnt)
-	F_Confirm(TransA["The definition"] . ":", Triggerstring, Options, vHotstring, "`n`n" . TransA["was just deleted from"] . "`n`n" . TransA["Library name:"] . A_Space . v_SelectHotstringLibrary)
+	F_Confirm(F_Text("The following definition has been deleted") . ":", Triggerstring, Options, vHotstring, "`n`n" . TransA["Library name:"] . A_Space . v_SelectHotstringLibrary)
 	F_SearchSimilarDef(Triggerstring)		;try to enable other definition starting from the same triggestring
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -700,7 +702,7 @@ F_SearchSimilarDef(Triggerstring)	;search for similar definition and enable it
 		if (value == Triggerstring) ;case sensitive string comparison!
 		and (a_EnableDisable[key] = "En")
 		{
-			V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . A_Space . TransA["information"], TransA["Found another definition which will be enabled"] . ":" . "`n`n" . TransA["triggerstring"] . ":" 	. A_Space . a_Triggerstring[key] 	. "`n" . TransA["options"] . ":" 		. A_Space . a_Options[key] 		. "`n" . TransA["hotstring"] . ":" 		. A_Space . a_Hotstring[key] 		. "`n" . TransA["output function"] . ":" 	. A_Space . a_OutputFunction[key] 	. "`n" . TransA["library"] . ":" 		. A_Space . a_Library[key])
+			V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Found another definition which will be enabled"] . ":" . "`n`n" . TransA["triggerstring"] . ":" 	. A_Space . a_Triggerstring[key] 	. "`n" . TransA["options"] . ":" 		. A_Space . a_Options[key] 		. "`n" . TransA["hotstring"] . ":" 		. A_Space . a_Hotstring[key] 		. "`n" . TransA["output function"] . ":" 	. A_Space . a_OutputFunction[key] 	. "`n" . TransA["library"] . ":" 		. A_Space . a_Library[key])
 			F_ModifyHDef(a_Triggerstring[key], a_Options[key], a_Hotstring[key], a_OutputFunction[key], true, a_Library[key])
 			break	;only one of them can work
 		}
@@ -816,7 +818,7 @@ F_CheckCreateLibraryFolder()
 		if (V1_ErrorLevel)
 		{
 			ExitValue := 9
-			V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . ini_HADL . A_Space . TransA["Folder couldn't be created for some reason."] . "`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
+			V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . ini_HADL . "`n`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
 			ExitApp(ExitValue) ; subfolder wasn't created for some reason.
 		}
 		V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], F_Text("There is no Libraries subfolder and no library (*.csv) file exists!") . "`n`n" . F_Text("You can download free libraries later: menu Libraries → Download public libraries.") . "`n`n" . ini_HADL . "`n`n" . TransA["folder was created"] . ".")
