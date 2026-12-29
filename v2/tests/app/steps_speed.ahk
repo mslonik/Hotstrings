@@ -26,6 +26,23 @@ Ms("delete definition", F_DeleteHotstring)
 Ms("  part: database, add", () => o_Store.Add("AbbreviationsEnglish", "*", "zzspeed3/", "SI", "x"))
 Ms("  part: refresh of tips", F_RefreshTips)
 Ms("save changed library to .csv", F_ExportChangedLibraries)
+SameAsHotstrings()	;text in exported scripts is the same as sent by Hotstrings; only definitions with a special beginning or end
+{
+	global	T_Sent, T_ThisHotkey, T_EndChar, v_InputString
+	local	key, Text, Count := 0
+	for key, Text in a_Hotstring
+	{
+		if (a_OutputFunction[key] != "SI" or a_EnableDisable[key] != "En" or !RegExMatch(Text, "^\s|[\s``]\z|``[a-z]\z") or InStr(Text, "A_"))
+			continue
+		T_Sent := "", T_ThisHotkey := ":" a_Options[key] ":" a_Triggerstring[key], T_EndChar := "", v_InputString := "x", F_SimpleOutput(Text, false, "SI")
+		Expect(RegExReplace(T_Sent, "^<\d>"), T_AhkScript.ToOutput(Text), a_Library[key] " " a_Triggerstring[key]), Count++
+	}
+	Expect(Count > 20, 1)
+	return Count " definitions"
+}
+Step("export: the same text as from Hotstrings", SameAsHotstrings)
+Ms("F10: suspend all hotstrings", HK39_F10)
+Ms("F10: activate all hotstrings", HK39_F10)
 Matching(Text)
 {
 	local n := 0, key, value

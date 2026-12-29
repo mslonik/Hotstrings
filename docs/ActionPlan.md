@@ -122,12 +122,12 @@ Confirmed by tests: `api. cat` → `Application Programming Interface. Cat`, `np
 | *v2/lib/GuiV1.ahk*, *CmdV1.ahk* | commands which work in a different way in v2, translated one to one | 1 004 |
 
 - The name is *HotstringsV2*, so it has its own folder *AppData\Local\HotstringsV2* and does not touch the present configuration.
-- Tested automatically: 104 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all windows) and layout compared with pictures of v1.
+- Tested automatically: 109 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all windows) and layout compared with pictures of v1.
 - Tested by simulated typing with 7 700 definitions: correct down to 30 ms between keys.
 - Text functions of v1 and v2 (capital letters, escape sequences, gain) compared on 7 618 definitions, each typed as `abc`, `Abc` and `ABC`: no differences.
 - Hotstring menus (MSI, MCL) tested with real keys and mouse; examples 1 to 26 of *Examples_TestLib.csv* typed with real keys.
 - Not tested: configurable hotkeys, clipboard output (CL), pictures (P), updates from GitHub, download of public libraries, change of language, more monitors.
-- Export to .ahk still creates scripts for AutoHotkey 1.1.
+- Export to .ahk creates scripts for AutoHotkey 2 (*v2/lib/AhkScript.ahk*). Tested with all 49 libraries, static and dynamic: AutoHotkey 2 loads the scripts without errors, import gives the same definitions.
 
 With 48 libraries (7 569 definitions): start-up about 8 s, selection of the biggest library 0.55 s (measured while other tests were running).
 
@@ -148,6 +148,11 @@ With 48 libraries (7 569 definitions): start-up about 8 s, selection of the bigg
 | Position of a hotstring menu could not be selected with keys (1 to 7, *Enter*, arrows, *Tab*), although the menu was displayed. In v1 a command without a name of control used the first control of the window, in v2 it uses the window itself, so the list was always empty. | Behaviour of v1 restored in *CmdV1.ahk*. Tested with real keys and mouse. |
 | No confirmations after adding, changing, enabling / disabling and deleting of a definition: they were replaced by a tooltip. | Message boxes restored as in v1. New: moving is confirmed too, and message boxes about adding and moving list other libraries with the same triggerstring. |
 | Error *Default window has no ListView* during a search. In v1 each thread had its own default window, in v2 it was common for the whole program, so the window with triggerstring tips replaced the search window in the middle of the search. | Each thread has its own default window again (*GuiV1.ahk*), which protects all windows. Functional tests run each step in a separate thread, as in reality. |
+| *F10* switched all hotstrings off, but the second *F10* did not switch them on again (also in v1: function `F_SwitchHotstrings` ignored its parameter). In the small window it ended with an error. | Corrected, tested in both windows, also together with *F11*. |
+| After `anything.ahk,` a second comma appeared (also in v1). Library *Fileformats* contains the exception `.ahk` (option `B0`, empty hotstring): the text is not erased, but EndChar was sent again. | EndChar is not sent again if option `B0` is applied. |
+| Menu *Libraries*: position *Enable/disable triggerstring tips* was doubled. In v1 deletion of a submenu deletes also its position in the parent menu, in v2 it does not. | Position is created only once. A test checks all menus. |
+| Export to .ahk created scripts which AutoHotkey 2 did not accept, import did not understand comments and escape sequences. | New module *AhkScript.ahk*. |
+| `~` in names of shortcuts; help about hotstrings opened the page of AutoHotkey 1.1. | `~` is not displayed, the page of AutoHotkey 2 is opened. |
 | Window *Move definition to another library*: two narrow columns, names of libraries were cut. | One column, as wide as the longest name. |
 | Error message after a click with the middle mouse button on a menu, or after a number typed in other window when the static window shows a menu (found by new tests). | Corrected. |
 | *Enter* could choose the position selected in the previous menu instead of the highlighted one (also in v1, found by new tests). | Position is read from the menu. |
@@ -160,7 +165,7 @@ With 48 libraries (7 569 definitions): start-up about 8 s, selection of the bigg
 
 ## 9. Tests
 
-- `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: libraries, database, pipeline, order of programs.
+- `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: libraries, database, import and export of .ahk, pipeline, order of programs.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows.
 
 They do not use the keyboard and only read the libraries.

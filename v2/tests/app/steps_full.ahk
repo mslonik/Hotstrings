@@ -302,10 +302,26 @@ Step("save position", F_SaveGUIPos)
 Fire(Name, Text, Fun, Typed, EndChar := "")	;calls the same function as AutoHotkey does if hotstring is recognized
 {
 	global
-	T_Sent := "", v_InputString := Typed
+	T_Sent := "", v_InputString := Typed, T_ThisHotkey := Name, T_EndChar := EndChar, T_Clipboard := "before"
 	F_SimpleOutput.Bind(Text, false, Fun)(Name)
+	T_ThisHotkey := "", T_EndChar := ""
 	return T_Sent
 }
+EndCharacters()	;with option B0 it is already on the screen: "anything.ahk," gave two commas
+{
+	local Fun
+	F_AddToTables(-1, "AcademicDegrees", "ZB0?", ".zzx", "SI", "En", "", ""), F_AddToTables(-2, "AcademicDegrees", "Z", "zzy", "SI", "En", "", "")
+	try
+		for Fun in ["SI", "SE", "SP", "SR", "CL", "S1", "S2"]
+		{
+			Expect(RegExReplace(Fire(":ZB0?:.zzx", "", Fun, ".zzx,", ","), "<\d>"), "", Fun " exception")
+			Expect(RegExReplace(Fire(":ZB0?:.zzx", "XY", Fun, ".zzx,", ","), "<\d>|\{Raw\}"), Fun = "CL" ? "^v[XY]" : "XY", Fun " B0")
+			Expect(RegExReplace(Fire(":Z:zzy", "XY", Fun, "zzy,", ","), "<\d>|\{Raw\}"), Fun = "CL" ? "^v[XY,]" : Fun = "S1" ? "X,Y," : "XY,", Fun " text")
+		}
+	finally
+		F_RemoveFromTables(F_KeyOfId(-2)), F_RemoveFromTables(F_KeyOfId(-1))
+}
+Step("output: EndChar only once", EndCharacters)
 Step("output: options", () => (Expect(F_DetermineOptions("no such one"), ""), Expect(F_DetermineOptions("AKPIA"), "Z"), Expect(F_DetermineOptions("akpia/"), "*Z"), Expect(F_DetermineOptions("akpia"), "Z")))
 Step("output: case", () => (Expect(F_FollowCaseConformity("abc def", "Akpia/", "*Z"), "Abc def"), Expect(F_FollowCaseConformity("abc def", "AKPIA/", "*Z"), "ABC DEF"), Expect(F_FollowCaseConformity("abc def", "akpia/", "*Z"), "abc def")))
 Step("output: escapes", () => Expect(F_ConvertEscapeSequences("a``nb``tc"), "a`nb`tc"))
@@ -372,10 +388,90 @@ Step("menus: tips of library on", () => (Set("V1_A_ThisMenuItem", "AcademicDegre
 Step("menus: library off", () => (Set("V1_A_ThisMenuItem", "AcademicDegrees.csv"), F_ToggleLibrary(), Count()))
 Step("menus: library on", () => (Set("V1_A_ThisMenuItem", "AcademicDegrees.csv"), F_ToggleLibrary(), Count()))
 Step("suspend tips", () => (F_SuspendAllTips("toggle", true), F_SuspendAllTips("toggle", true)))
-Step("suspend all", () => (F_SuspendTipsAndHotkeys("disable"), F_SuspendTipsAndHotkeys("enable")))
+Active()	;number of active hotstrings
+{
+	local n := 0, Trigger, State
+	for Trigger, State in T_States
+		n += State
+	return n
+}
+SuspendAll()	;F10 in both windows
+{
+	local n := Active()
+	Expect(n > 100, 1), Expect(ini_TTTtEn, 1)
+	loop 2
+	{
+		HK39_F10(), Expect(Active(), 0, "off"), Expect(ini_TTTtEn, 0), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 0)
+		HK39_F10(), Expect(Active(), n, "on again"), Expect(ini_TTTtEn, 1), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 1)
+		F_ToggleRightColumn()
+	}
+	HK40_F11(), Expect(ini_TTTtEn, 0), HK39_F10(), HK39_F10(), Expect(Active(), n), Expect(ini_TTTtEn, 1, "tips after F11, F10, F10"), HK40_F11()
+	return n " hotstrings"
+}
+Step("F10: hotstrings off and on again", SuspendAll)
+MenuItems(M)
+{
+	local Out := [], Text := Buffer(1024)
+	loop DllCall("GetMenuItemCount", "Ptr", M.Handle)
+		DllCall("GetMenuStringW", "Ptr", M.Handle, "UInt", A_Index - 1, "Ptr", Text, "Int", 500, "UInt", 0x400), Out.Push(StrGet(Text, "UTF-16"))
+	return Out
+}
+Menus()	;no menu has the same item twice, positions of the menu Libraries
+{
+	local Name, M, Item, Seen, Items, i
+	loop 3
+	{
+		for Name, M in T_V1.Menus
+		{
+			Seen := Map()
+			for Item in MenuItems(M)
+			{
+				if (Item != "" and Seen.Has(Item))
+					throw Error("menu " Name ": [" Item "] is doubled", -1)
+				Seen[Item] := true
+			}
+		}
+		Items := MenuItems(T_V1.Menus["LibrariesSubmenu"])
+		for i, Item in [TransA["Enable/disable libraries"], TransA["Enable/disable triggerstring tips"], "", TransA["Visit public libraries webpage"]]
+			Expect(Items[i], Item, "position " i)
+		Expect(MenuItems(T_V1.Menus["EnDisLib"]).Length, ini_LoadLib.Count), Expect(MenuItems(T_V1.Menus["ToggleLibTrigTipsSubmenu"]).Length, ini_ShowTipsLib.Count)
+		F_RefreshLibraries()
+	}
+	for Item in MenuItems(T_V1.Menus["Submenu1Shortcuts"])
+		Expect(InStr(Item, "~"), 0, Item)
+	Expect(F_ParseHotkey("~^#c", "space"), "Ctrl+Win+C"), Expect(F_ParseHotkey("~#z", "space"), "Win+Z"), Expect(F_ParseHotkey("~#z"), "Win+Z"), Expect(F_ParseHotkey("none", "space"), "None")
+}
+Step("menus: items", Menus)
+Step("help of AutoHotkey 2", () => Told("https://www.autohotkey.com/docs/v2/Hotstrings.htm", F_GuiAboutLink2))
 Step("log", () => (Set("V1_A_ThisMenuItem", TransA["enable"]), F_MenuLogEnDis(), Fire(":*Z:akpia/", "tekst", "SI", "akpia/"), F_ViewCurrentLog()))
-Step("export static", () => (Set("T_File", ini_HADL "\AcademicDegrees.csv"), F_ExportLibraryStatic()))
-Step("export dynamic", F_ExportLibraryDynamic)
+ExportImport(Fn, First)	;export to .ahk and import back
+{
+	local File := ini_HADL "\ExportedLibraries\AcademicDegrees.ahk", Script, Item, Old := "", New := ""
+	SelectLibrary("AcademicDegrees"), V1_SetVar("T_File", ini_HADL "\AcademicDegrees.csv"), Told("Library has been exported", Fn), Script := FileRead(File, "UTF-8")
+	Expect(InStr(Script, "#Requires AutoHotkey v2.0") > 0, 1), Expect(InStr(Script, "#NoEnv"), 0), Expect(InStr(Script, First) > 0, 1, First), Expect(T_V1.Guis.Has("Export"), 0), Expect(WinGetStyle(HS3GuiHwnd) & 0x8000000, 0, "main window is enabled")
+	FileMove(File, A_ScriptDir "\Back.ahk", 1), V1_SetVar("T_File", A_ScriptDir "\Back.ahk"), Told("Library has been imported", F_ImportLibrary)
+	for Item in o_Store.Definitions("AcademicDegrees")
+		Old .= Item.Trigger "|" StrSplit(Item.Hotstring, "¦")[1] "|" Item.Comment "`n"
+	for Item in o_Store.Definitions("Back")
+		New .= Item.Trigger "|" Item.Hotstring "|" RegExReplace(Item.Comment, "\s*;" TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]) "`n"
+	Expect(New, Old), SelectLibrary("Back"), F_DelLibByButton(), SelectLibrary("AcademicDegrees")
+}
+Step("export static, import", ExportImport.Bind(F_ExportLibraryStatic, "`n:*Z:"))
+Step("export dynamic, import", ExportImport.Bind(F_ExportLibraryDynamic, "`nHotstring(`":*Z:"))
+Skipped()	;user knows what was not imported
+{
+	local F := FileOpen(A_ScriptDir "\Functions.ahk", "w", "UTF-8")
+	F.Write(":*:zzok/::text`r`n:*:zzfn/::{`r`n	MsgBox(1)`r`n}`r`n"), F.Close(), V1_SetVar("T_File", A_ScriptDir "\Functions.ahk")
+	Told("Library has been imported", F_ImportLibrary, ":*:zzfn/::{"), Expect(o_Store.Definitions("Functions").Length, 1), SelectLibrary("Functions"), F_DelLibByButton()
+}
+Step("import: functions are reported", Skipped)
+WithoutBom()
+{
+	local F := FileOpen(A_ScriptDir "\NoBom.ahk", "w", "UTF-8-RAW")
+	F.Write("#Requires AutoHotkey v2.0`n:*:zzbom/::Zażółć gęślą jaźń`n"), F.Close(), V1_SetVar("T_File", A_ScriptDir "\NoBom.ahk"), F_ImportLibrary()
+	Expect(o_Store.Definitions("NoBom")[1].Hotstring, "Zażółć gęślą jaźń"), SelectLibrary("NoBom"), F_DelLibByButton(), SelectLibrary("AcademicDegrees")
+}
+Step("import: UTF-8 without BOM", WithoutBom)
 Step("default configuration text", () => FileExist(ini_HADConfig) != "")
 PressKey(Vk, Trigger)	;the same message as from the keyboard; in v2 F8 and Del did nothing at first
 {

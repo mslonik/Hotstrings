@@ -115,7 +115,7 @@ F_GuiAboutLink1()
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GuiAboutLink2()
 {
-	V1_Run("https://www.autohotkey.com/docs/Hotstrings.htm")
+	V1_Run("https://www.autohotkey.com/docs/v2/Hotstrings.htm")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_TrayExit()
@@ -138,7 +138,7 @@ F_SuspendTipsAndHotkeys(parameter*)	;F10
 			Switch WhichGuiEnable := F_WhichGui(), false	;Disable all GuiControls for time of adding / editing of d(t, o, h)	
 			{
 				Case "HS3":	F_GuiHS3_EnDis("Enable")
-				Case "HS4": 	F_GuiHS4_EnDis("Enaable")
+				Case "HS4": 	F_GuiHS4_EnDis("Enable")
 			}
 			Hotstring("Reset")
 			v_InputString := ""
@@ -203,9 +203,10 @@ F_SuspendAllTips(AllTipsState, MsgBoxState)	;F11
 
 		Case false: 	;disable tooltips
 		disable:
-			temp_ini_OHTtEn := ini_OHTtEn
-		,	temp_ini_UHTtEn := ini_UHTtEn
-		,	temp_ini_TTTtEn := ini_TTTtEn
+			if (ini_OHTtEn or ini_UHTtEn or ini_TTTtEn)	;if tips are already disabled (F11 and then F10), the previous state has to stay in memory
+				temp_ini_OHTtEn := ini_OHTtEn
+			,	temp_ini_UHTtEn := ini_UHTtEn
+			,	temp_ini_TTTtEn := ini_TTTtEn
 
 			if (ini_OHTtEn)	;Ordinary Hotstring Triggerstring tip Enable
 				ini_OHTtEn := false
@@ -514,60 +515,18 @@ F_RefreshListOfLibraryTips()
 	global	;assume-global
 	local	key := 0, value := 0
 	
-	if (ini_ShowTipsLib.Count)
+	V1_Menu("ToggleLibTrigTipsSubmenu", "Delete")	;only its content
+	for key, value in ini_ShowTipsLib
 	{
-		V1_Menu("ToggleLibTrigTipsSubmenu", "UseErrorLevel")
-		V1_Menu("ToggleLibTrigTipsSubmenu", "Delete")	;try to delete: if it's not yet created, will return V1_ErrorLevel = 1
-		if (V1_ErrorLevel)	;V1_ErrorLevel = 1 = impossible to delete = do not exists yet
-		{
-			for key, value in ini_ShowTipsLib
-			{
-				V1_Menu("ToggleLibTrigTipsSubmenu", "Add", key, "F_ToggleLibraryTips")
-				if (ini_LoadLib[key])
-				{
-					if (value)
-						V1_Menu("ToggleLibTrigTipsSubmenu", "Check", key)
-					else
-						V1_Menu("ToggleLibTrigTipsSubmenu", "UnCheck", key)
-				}
-				else
-					V1_Menu("ToggleLibTrigTipsSubmenu", "Disable", key)
-			}
-			V1_Menu(TransA["No libraries have been found!"], "UseErrorLevel")	;check if this menu exists
-			if (!V1_ErrorLevel)
-				V1_Menu("ToggleLibTrigTipsSubmenu", "Delete", TransA["No libraries have been found!"])	;if exists, delete it
-			V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable triggerstring tips"], ":ToggleLibTrigTipsSubmenu")
-		}
-		else		;recreate menu and shift it to correct position
-		{
-			for key, value in ini_ShowTipsLib
-			{
-				V1_Menu("ToggleLibTrigTipsSubmenu", "Add", key, "F_ToggleLibraryTips")
-				if (ini_LoadLib[key])
-				{
-					if (value)
-						V1_Menu("ToggleLibTrigTipsSubmenu", "Check", key)
-					else
-						V1_Menu("ToggleLibTrigTipsSubmenu", "UnCheck", key)
-				}
-				else
-					V1_Menu("ToggleLibTrigTipsSubmenu", "Disable", key)
-			}
-			V1_Menu(TransA["No libraries have been found!"], "UseErrorLevel")	;check if this menu exists
-			if (!V1_ErrorLevel)
-				V1_Menu("ToggleLibTrigTipsSubmenu", "Delete", TransA["No libraries have been found!"])	;if exists, delete it
-			
-			V1_Menu("LibrariesSubmenu", "Delete", "2&")	;delete separator line
-			V1_Menu("LibrariesSubmenu", "Insert", TransA["Visit public libraries webpage"], TransA["Enable/disable triggerstring tips"], ":ToggleLibTrigTipsSubmenu")
-			V1_Menu("LibrariesSubmenu", "Insert", TransA["Visit public libraries webpage"])	;separator line
-		}
+		V1_Menu("ToggleLibTrigTipsSubmenu", "Add", key, "F_ToggleLibraryTips")
+		if (!ini_LoadLib[key])
+			V1_Menu("ToggleLibTrigTipsSubmenu", "Disable", key)
+		else if (value)
+			V1_Menu("ToggleLibTrigTipsSubmenu", "Check", key)
 	}
-	else
-	{
+	if (!ini_ShowTipsLib.Count)
 		V1_Menu("ToggleLibTrigTipsSubmenu", "Add", TransA["No libraries have been found!"], "F_ToggleLibraryTips")
-		V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable triggerstring tips"], ":ToggleLibTrigTipsSubmenu")
-	}
-	V1_Menu("ToggleLibTrigTipsSubmenu", "UseErrorLevel", "OFF")	;This setting is global, meaning it affects all menus, not just MenuName.
+	V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable triggerstring tips"], ":ToggleLibTrigTipsSubmenu")	;the item already exists, so it keeps its position
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_RefreshListOfLibraries()
@@ -575,47 +534,16 @@ F_RefreshListOfLibraries()
 	global	;assume-global mode of operation
 	local key := "", value := 0
 	
-	if (ini_LoadLib.Count)
-	{ 
-		V1_Menu("EnDisLib", "UseErrorLevel")
-		V1_Menu("EnDisLib", "Delete")	;try to delete: if it's not yet created, will return V1_ErrorLevel = 1
-		if (V1_ErrorLevel)	;V1_ErrorLevel = 1 = impossible to delete = do not exists yet
-		{
-			for key, value in ini_LoadLib
-			{
-				V1_Menu("EnDisLib", "Add", key, "F_ToggleLibrary")
-				if (value)
-					V1_Menu("EnDisLib", "Check", key)
-				else
-					V1_Menu("EnDisLib", "UnCheck", key)
-			}
-			V1_Menu(TransA["No libraries have been found!"], "UseErrorLevel")
-			if (!V1_ErrorLevel)
-				V1_Menu("EnDisLib", "Delete", TransA["No libraries have been found!"])	;if exists, delete it
-			V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable libraries"], ":EnDisLib")
-		}
-		else	;recreate menu and shift it to correct position
-		{
-			for key, value in ini_LoadLib
-			{
-				V1_Menu("EnDisLib", "Add", key, "F_ToggleLibrary")
-				if (value)
-					V1_Menu("EnDisLib", "Check", key)
-				else
-					V1_Menu("EnDisLib", "UnCheck", key)
-			}
-			V1_Menu(TransA["No libraries have been found!"], "UseErrorLevel")
-			if (!V1_ErrorLevel)
-				V1_Menu("EnDisLib", "Delete", TransA["No libraries have been found!"])	;if exists, delete it
-			V1_Menu("LibrariesSubmenu", "Insert", TransA["Enable/disable triggerstring tips"], TransA["Enable/disable libraries"], ":EnDisLib")
-		}
-	}
-	else
+	V1_Menu("EnDisLib", "Delete")	;only its content
+	for key, value in ini_LoadLib
 	{
-		V1_Menu("EnDisLib", "Add", TransA["No libraries have been found!"], "F_ToggleLibrary")
-		V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable libraries"], ":EnDisLib")
+		V1_Menu("EnDisLib", "Add", key, "F_ToggleLibrary")
+		if (value)
+			V1_Menu("EnDisLib", "Check", key)
 	}
-	V1_Menu("EnDisLib", "UseErrorLevel", "OFF")	;This setting is global, meaning it affects all menus, not just MenuName.
+	if (!ini_LoadLib.Count)
+		V1_Menu("EnDisLib", "Add", TransA["No libraries have been found!"], "F_ToggleLibrary")
+	V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable libraries"], ":EnDisLib")	;the item already exists, so it keeps its position
 	F_RefreshListOfLibraryTips()	;if library is enabled again, enable switching of library tip (another position in menu)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

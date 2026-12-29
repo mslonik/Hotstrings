@@ -204,6 +204,11 @@ Click with the right mouse button on the table:
 - menu *Libraries* → *Save changed libraries to .csv files* writes your changes to the files,
 - menu *Libraries* → *Load new and changed .csv files* loads files which you added, downloaded or edited. It is checked also at start-up.
 
+A library can be also exchanged with scripts of AutoHotkey (menu *Libraries*):
+
+- *Export from .csv to .ahk* creates a script for AutoHotkey 2 with static (`:*:btw/::by the way`) or dynamic (`Hotstring(":*:btw/", "by the way")`) hotstrings. Exceptions with empty text, date and time and running of applications are exported as functions. Only the first position of a menu is active, the other ones are commented out.
+- *Import from .ahk to .csv* reads static and dynamic hotstrings from scripts for AutoHotkey 2, and also 1.1 if they are written in the same way. Hotstrings which run their own code are omitted and listed.
+
 The same without the application:
 
 - import of the whole folder: `v2\HotstringsDb.ahk import hotstrings.db Libraries`

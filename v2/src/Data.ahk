@@ -276,13 +276,6 @@ F_ExportChangedLibraries(params*)	;writes to .csv files only libraries which wer
 		V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("All library files are up-to-date."))
 }
 
-F_LibraryText(Path)	;content of a library in format of .csv: from the database, or from the file if it is not there
-{
-	global	;assume-global mode of operation
-	local	Name := ""
-	SplitPath(Path, , , , &Name)
-	return o_Store.Has(Name) ? o_Store.LibraryToCsv(Name) : V1_FileRead(Path)
-}
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ExtractHeader(TheWholeFile)
 {
@@ -901,29 +894,32 @@ F_ValidateIniLibSections() ;fills in ini_LoadLib[] and ini_ShowTipsLib[]
 	V1_IniWrite(SectionTemp, ini_HADConfig, "ShowTipsLibraries")	;Write the whole section. No way to detect errors.
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ImportLibrary()	;static hotstrings from the file .ahk, e.g. :*:btw/::by the way
+F_ReadScript(File)	;UTF-8 also without BOM, as usual in AutoHotkey 2; older files may be in other encodings
+{
+	try
+		return T_HotstringStore.ReadUtf8(File)
+	return FileRead(File, "CP0")	;UTF-16 is recognized by its BOM
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ImportLibrary()	;hotstrings from the file .ahk, e.g. :*:btw/::by the way
 {
 	global	;assume-global mode
-	local 	File := "", Name := "", Rows := [], BegCom := false, M := "", Line := ""
+	local 	File := "", Name := "", Found := "", Item := "", Skipped := ""
 
 	V1_Gui(F_WhichGui() . ":" . A_Space . "+OwnDialogs")
 	File := V1_FileSelectFile("3", v_ScriptDir, TransA["Choose (.ahk) file containing (triggerstring, hotstring) definitions for import"], "AutoHotkey (*.ahk)")
 	if (!File)
 		return
 	SplitPath(File, , , , &Name)
-	Loop Parse, V1_FileRead(File), "`n", "`r"
+	Found := T_AhkScript.Import(F_ReadScript(File))
+	for Item in Found.Skipped
+		if (A_Index <= 15)
+			Skipped .= "`n" . Item.Line . ": " . SubStr(Item.Text, 1, 80)
+	if (Skipped)
+		Skipped := "`n`n" . F_Text("The following hotstrings were not imported, because they run code or contain characters reserved by Hotstrings") . " (" . Found.Skipped.Length . "):`n" . Skipped . (Found.Skipped.Length > 15 ? "`n…" : "")
+	if (!Found.Rows.Length)
 	{
-		Line := Trim(A_LoopField)
-		if (SubStr(Line, 1, 2) = "/*")
-			BegCom := true
-		if (!BegCom) and (RegExMatch(Line, "^:([^:]*):(.+?)::(.+)$", &M)) and (!InStr(Line, c_TextDelimiter))
-			Rows.Push([M[1], M[2], "SI", "En", M[3], "", 0])
-		if (SubStr(Line, -2) = "*/")
-			BegCom := false
-	}
-	if (!Rows.Length)
-	{
-		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["The selected file is empty. Process of import will be interrupted."])
+		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["The selected file is empty. Process of import will be interrupted."] . Skipped)
 		return
 	}
 	if (o_Store.Has(Name))
@@ -933,58 +929,33 @@ F_ImportLibrary()	;static hotstrings from the file .ahk, e.g. :*:btw/::by the wa
 			return
 		F_UnloadHotstringsFromFile(Name . ".csv")
 	}
-	o_Store.Db.Transaction(() => (o_Store.ReplaceLibrary(Name, {Preamble: "", Eol: "`r`n", FinalEol: true, Rows: Rows}, 1), o_Store.Touch(o_Store.LibraryId(Name))))
+	o_Store.Db.Transaction(() => (o_Store.ReplaceLibrary(Name, {Preamble: "", Eol: "`r`n", FinalEol: true, Rows: Found.Rows}, 1), o_Store.Touch(o_Store.LibraryId(Name))))
 	F_LoadDefinitionsFromFile(Name . ".csv")
 	F_RefreshLibraries()
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Library has been imported."] . "`n`n" . Name . ".csv: " . Rows.Length)
+	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Library has been imported."] . "`n`n" . Name . ".csv: " . Found.Rows.Length . Skipped)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_HowManyLines(TheWholeFile) ;how many not empty lines, not commented out, contains a file
+F_ExportLibraryStatic() => F_ExportLibrary(false)
+F_ExportLibraryDynamic() => F_ExportLibrary(true)
+
+F_ExportProgress(Count, Total)
 {
-	local BegCom := false, TotalLines := 0
-	
-	Loop Parse, TheWholeFile, "`n", "`r" A_Space "" A_Tab
-	{
-		if (!A_LoopField)	;ignore empty lines
-			Continue
-		if (SubStr(A_LoopField, 1, 2) = "/*")	;ignore comments
-		{
-			BegCom := true
-			Continue
-		}
-		if (BegCom) and (SubStr(A_LoopField, -2) = "*/") ;ignore comments
-		{
-			BegCom := false
-			Continue
-		}
-		if (BegCom)
-			Continue
-		if (SubStr(A_LoopField, 1, 1) = ";")	;ignore comments
-			Continue
-		TotalLines++
-	}
-	return TotalLines
+	global	IdExport_T2, IdExport_P1, TransA
+	local	Progress := Round(Count / Total * 100)
+	V1_GuiControl("", IdExport_T2, TransA["Exported"] . A_Space . Count . A_Space . TransA["of"] . A_Space . Total . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
+	V1_GuiControl("", IdExport_P1, Progress)
 }
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ExportLibraryStatic()
+
+F_ExportLibrary(IsDynamic)	;to a script for AutoHotkey 2
 {
 	global	;assume-global mode
 	local	LibraryName := "", Progress := 100, TotalLines := 9999
 ,			OutVarTemp := 0, OutVarTempX := 0, OutVarTempY := 0, OutVarTempW := 0, OutVarTempH := 0
 ,			HS3GuiWinX := 0, HS3GuiWinY := 0, HS3GuiWinW := 0, HS3GuiWinH := 0, ExportGuiWinW := 0, ExportGuiWinH := 0
-,			OutFileName := "", OutNameNoExt := "", LibrariesDir := "", OutputFile := "", TheWholeFile := "", line := ""
-,			Options := "", Trigger := "", Function := "", EnDis := "", Hotstring := "", Comment := "", a_MenuHotstring := []
+,			OutFileName := "", OutNameNoExt := "", LibrariesDir := "", OutputFile := ""
 ,			WhichGUI := ""		
-,			Header := "
-(
-; This file is result of export from Hotstrings.ahk application (https://github.com/mslonik/Hotstrings).
-#SingleInstance force 			; Only one instance of this script may run at a time!
-#NoEnv  						; Recommended for performance and compatibility with future AutoHotkey releases.
-#Warn  						; Enable warnings to assist with detection of common errors.
-SendMode Input  				; Recommended for new scripts due to its superior speed and reliability.
-SetWorkingDir %A_ScriptDir%		; Ensures a consistent starting directory.
-FileEncoding, UTF-8		 		; Sets the default encoding for FileRead, FileReadLine, Loop Read, FileAppend, and FileOpen(). Unicode UTF-16, little endian byte order (BMP of ISO 10646). Useful for .ini files which by default are coded as UTF-16. https://docs.microsoft.com/pl-pl/windows/win32/intl/code-page-identifiers?redirectedfrom=MSDN
-)"
+,			Items := [], Item := ""
+	
 	WhichGUI := F_WhichGui()
 	V1_Gui(WhichGUI . ":" . A_Space . "+OwnDialogs")
 	LibraryName := V1_FileSelectFile("3", ini_HADL . "\", TransA["Choose library file (.csv) for export"], "CSV Files (*.csv)]")
@@ -992,6 +963,16 @@ FileEncoding, UTF-8		 		; Sets the default encoding for FileRead, FileReadLine, 
 		return
 	
 	SplitPath(LibraryName, &OutFileName, , , &OutNameNoExt)
+	if (o_Store.Has(OutNameNoExt))
+		Items := o_Store.Definitions(OutNameNoExt)
+	else
+		for Item in T_HotstringStore.ParseCsv(T_HotstringStore.ReadUtf8(LibraryName)).Rows
+			Items.Push({Options: Item[1], Trigger: Item[2], Function: Item[3], Enabled: Item[4] = "En", Hotstring: Item[5], Comment: Item[6]})
+	if (!Items.Length)
+	{
+		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["The selected file is empty. Process of export will be interrupted."])
+		return
+	}
 	LibrariesDir := ini_HADL . "\ExportedLibraries"
 	if !InStr(FileExist(LibrariesDir), "D")
 		V1_FileCreateDir(LibrariesDir)
@@ -1004,12 +985,12 @@ FileEncoding, UTF-8		 		; Sets the default encoding for FileRead, FileReadLine, 
 			V1_FileDelete(OutputFile)
 	}	
 	
-	V1_Gui("Export: New", "+Border -Resize -MaximizeBox -MinimizeBox +HwndExportGuiHwnd +Owner +OwnDialogs", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Export to .ahk with static definitions of hotstrings"])
+	V1_Gui("Export: New", "+Border -Resize -MaximizeBox -MinimizeBox +HwndExportGuiHwnd +Owner +OwnDialogs", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . (IsDynamic ? TransA["Export to .ahk with dynamic definitions of hotstrings"] : TransA["Export to .ahk with static definitions of hotstrings"]))
 	V1_Gui("Export: Margin", c_xmarg, c_ymarg)
 	V1_Gui("Export: Color", c_WindowColor, c_ControlColor)
 	V1_Gui("Export: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	
-	V1_Gui("Export: Add", "Text", "x0 y0 HwndIdExport_T1", "TransA[`"Conversion of .csv library file into new .ahk file containing static (triggerstring, hotstring) definitions`"]")
+	V1_Gui("Export: Add", "Text", "x0 y0 HwndIdExport_T1", IsDynamic ? F_Text("Conversion of .csv library file into new .ahk file containing dynamic (triggerstring, hotstring) definitions") : F_Text("Conversion of .csv library file into new .ahk file containing static (triggerstring, hotstring) definitions"))
 	V1_Gui("Export: Add", "Progress", "x0 y0 HwndIdExport_P1 cBlue", "0")
 	V1_Gui("Export: Add", "Text", "x0 y0 HwndIdExport_T2", TransA["Exported"] . A_Space . TotalLines . A_Space . TransA["of"] . A_Space . TotalLines . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
 	Progress 		:= 0
@@ -1047,258 +1028,8 @@ FileEncoding, UTF-8		 		; Sets the default encoding for FileRead, FileReadLine, 
 	V1_Gui("Export: Show", "x" . HS3GuiWinX + (HS3GuiWinW - ExportGuiWinW) / 2 . A_Space . "y" . HS3GuiWinY + (HS3GuiWinH - ExportGuiWinH) / 2 . A_Space . "AutoSize")
 	V1_Gui(WhichGUI . ":" . A_Space . "+Disabled")
 	
-	TheWholeFile := F_LibraryText(LibraryName)
-	TotalLines := F_HowManyLines(TheWholeFile)
-	
-	if (TotalLines = 0)
-	{
-		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["The selected file is empty. Process of export will be interrupted."])
-		return
-	}
-	line .= Header . "`n`n"
-	Loop Parse, TheWholeFile, "`n", "`r" A_Space "" A_Tab
-	{
-		if (SubStr(A_LoopField, 1, 2) = "/*")	;ignore comments
-		{
-			BegCom := true
-			Continue
-		}
-		if (BegCom) and (SubStr(A_LoopField, -2) = "*/") ;ignore comments
-		{
-			BegCom := false
-			Continue
-		}
-		if (BegCom)
-			Continue
-		if (SubStr(A_LoopField, 1, 1) = ";")	;ignore comments
-			Continue
-		if (!A_LoopField)	;ignore empty lines
-			Continue
-		
-		Loop Parse, A_LoopField, c_TextDelimiter, A_Space "" A_Tab
-		{
-			Switch A_Index, false
-			{
-				Case 1: Options 	:= A_LoopField
-				Case 2: Trigger 	:= A_LoopField
-				Case 3: Function 	:= A_LoopField
-				Case 4: EnDis 		:= A_LoopField
-				Case 5: Hotstring 	:= A_LoopField
-				Case 6: Comment 	:= A_LoopField
-			}
-		}
-		if (EnDis = "Dis")
-		{
-			line .= ";" . A_Space
-		}
-		if (InStr(Function, "M"))
-		{
-			a_MenuHotstring := StrSplit(Hotstring, c_MHDelimiter)
-			Loop a_MenuHotstring.Length
-			{
-				if (A_Index = 1)
-				{
-					line .= ":" Options . ":" . Trigger . "::" . a_MenuHotstring[A_Index] . A_Space
-					if (Comment)
-						line .= ";" . Comment . A_Space . ";" . TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]
-					else
-						line .= ";" . TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]
-					line .= "`n"
-				}
-				else
-				{
-					line .=  ";" . A_Space . ":" Options . ":" . Trigger . "::" . a_MenuHotstring[A_Index] . A_Space 
-					if (Comment)
-						line .= ";" . Comment . A_Space . ";" . TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]
-					else
-						line .= ";" . TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]
-					line .= "`n"
-				}
-			}
-		}
-		else
-		{
-			line .= ":" . Options . ":" . Trigger . "::" . Hotstring . A_Space
-			if (Comment)
-				line .= ";" . Comment
-			line .= "`n"
-		}
-		
-		Progress := Round((A_Index / TotalLines) * 100)
-		V1_GuiControl("", IdExport_T2, TransA["Exported"] . A_Space . A_Index . A_Space . TransA["of"] . A_Space . TotalLines . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
-		V1_GuiControl("", IdExport_P1, Progress)
-	}
-	V1_FileAppend(line, OutputFile, "UTF-8")
-	V1_Gui(WhichGUI . ":" . A_Space . "-Disabled")
-	V1_Gui("Export: Destroy")
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Library has been exported"] . ":" . "`n`n" . OutputFile)
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ExportLibraryDynamic()
-{
-	global	;assume-global mode
-	local	LibraryName := "", Progress := 100, TotalLines := 9999
-,			OutVarTemp := 0, OutVarTempX := 0, OutVarTempY := 0, OutVarTempW := 0, OutVarTempH := 0
-,			HS3GuiWinX := 0, HS3GuiWinY := 0, HS3GuiWinW := 0, HS3GuiWinH := 0, ExportGuiWinW := 0, ExportGuiWinH := 0
-,			OutFileName := "", OutNameNoExt := "", LibrariesDir := "", OutputFile := "", TheWholeFile := "", line := ""
-,			Options := "", Trigger := "", Function := "", EnDis := "", Hotstring := "", Comment := "", a_MenuHotstring := []
-,			WhichGUI := ""
-,			Header := "
-(
-; This file is result of export from Hotstrings.ahk application (https://github.com/mslonik/Hotstrings).
-#SingleInstance force 			; Only one instance of this script may run at a time!
-#NoEnv  						; Recommended for performance and compatibility with future AutoHotkey releases.
-#Warn  						; Enable warnings to assist with detection of common errors.
-SendMode Input  				; Recommended for new scripts due to its superior speed and reliability.
-SetWorkingDir %A_ScriptDir%		; Ensures a consistent starting directory.
-FileEncoding, UTF-8		 		; Sets the default encoding for FileRead, FileReadLine, Loop Read, FileAppend, and FileOpen(). Unicode UTF-16, little endian byte order (BMP of ISO 10646). Useful for .ini files which by default are coded as UTF-16. https://docs.microsoft.com/pl-pl/windows/win32/intl/code-page-identifiers?redirectedfrom=MSDN
-)"
-
-	WhichGUI := F_WhichGui()
-	V1_Gui(WhichGUI . ":" . A_Space . "+OwnDialogs")
-	LibraryName := V1_FileSelectFile("3", ini_HADL, TransA["Choose library file (.csv) for export"], "CSV Files (*.csv)]")
-	if (!LibraryName)
-		return
-	
-	SplitPath(LibraryName, &OutFileName, , , &OutNameNoExt)
-	LibrariesDir := ini_HADL . "\ExportedLibraries"
-	if !InStr(FileExist(LibrariesDir), "D")
-		V1_FileCreateDir(LibrariesDir)
-	OutputFile := ini_HADL . "\ExportedLibraries\" . OutNameNoExt . "." . "ahk"
-	
-	if (FileExist(OutputFile))
-	{
-		V1_MsgBox("52", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["Such file already exists"] . ":" . "`n`n" . OutputFile . "`n`n" . TransA["Do you want to overwrite it?"] . "`n`n" . TransA["If you answer `"Yes`", the existing file will be deleted. If you answer `"No`", the current task will be continued and new content will be added to existing file."])
-		if (V1_MsgResult = "Yes")
-			V1_FileDelete(OutputFile)
-	}	
-	
-	V1_Gui("Export: New", "+Border -Resize -MaximizeBox -MinimizeBox +HwndExportGuiHwnd +Owner +OwnDialogs", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Export to .ahk with dynamic definitions of hotstrings"])
-	V1_Gui("Export: Margin", c_xmarg, c_ymarg)
-	V1_Gui("Export: Color", c_WindowColor, c_ControlColor)
-	V1_Gui("Export: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
-	
-	V1_Gui("Export: Add", "Text", "x0 y0 HwndIdExport_T1", "TransA[`"Conversion of .csv library file into new .ahk file containing dynamic (triggerstring, hotstring) definitions`"]")
-	V1_Gui("Export: Add", "Progress", "x0 y0 HwndIdExport_P1 cBlue", "0")
-	V1_Gui("Export: Add", "Text", "x0 y0 HwndIdExport_T2", TransA["Exported"] . A_Space . TotalLines . A_Space . TransA["of"] . A_Space . TotalLines . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
-	TotalLines 	:= 0
-,	Progress 		:= 0	
-	
-	V1_P := V1_ControlPos("Pos", IdExport_T1), OutVarTempX := V1_P.X, OutVarTempY := V1_P.Y, OutVarTempW := V1_P.W, OutVarTempH := V1_P.H
-	v_xNext := c_xmarg
-	v_yNext := c_ymarg
-	V1_GuiControl("Move", IdExport_T1, "x" v_xNext . A_Space . "y" v_yNext)
-	;Gui, Export: Show, Center AutoSize
-	v_yNext += c_HofText + c_ymarg
-	V1_GuiControl("Move", IdExport_T2, "x" v_xNext . A_Space . "y" v_yNext)
-	;Gui, Export: Show, Center AutoSize
-	V1_P := V1_ControlPos("Pos", IdExport_T2), OutVarTempX := V1_P.X, OutVarTempY := V1_P.Y, OutVarTempW := V1_P.W, OutVarTempH := V1_P.H
-	v_wNext := OutVarTempW
-	v_hNext := c_HofText
-	V1_GuiControl("Move", IdExport_P1, "x" v_xNext . A_Space . "y" v_yNext . A_Space . "w" v_wNext . A_Space . "h" . v_hNext)
-	v_yNext += c_HofText + c_ymarg
-	V1_GuiControl("Move", IdExport_T2, "x" v_xNext . A_Space . "y" v_yNext)
-	;Gui, Export: Show, Center AutoSize
-	Progress   := 0
-	TotalLines := 0
-	V1_GuiControl("", IdExport_T2, TransA["Exported"] . A_Space . TotalLines . A_Space . TransA["of"] . A_Space . TotalLines . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
-	;Gui, Export: Show, Center AutoSize	
-	V1_Gui("Export: Show", "Hide")
-	
-	Switch WhichGUI, false
-	{
-		Case "HS3": V1_P := V1_WinGetPos("ahk_id" . HS3GuiHwnd), HS3GuiWinX := V1_P.X, HS3GuiWinY := V1_P.Y, HS3GuiWinW := V1_P.W, HS3GuiWinH := V1_P.H
-		Case "HS4": V1_P := V1_WinGetPos("ahk_id" . HS4GuiHwnd), HS3GuiWinX := V1_P.X, HS3GuiWinY := V1_P.Y, HS3GuiWinW := V1_P.W, HS3GuiWinH := V1_P.H
-	}
-	DetectHiddenWindows(true)
-	V1_P := V1_WinGetPos("ahk_id" . ExportGuiHwnd), ExportGuiWinW := V1_P.W, ExportGuiWinH := V1_P.H
-	DetectHiddenWindows(false)
-	V1_Gui("Export: Show", "x" . HS3GuiWinX + (HS3GuiWinW - ExportGuiWinW) / 2 . A_Space . "y" . HS3GuiWinY + (HS3GuiWinH - ExportGuiWinH) / 2 . A_Space . "AutoSize")
-	V1_Gui(WhichGUI . ":" . A_Space . "+Disabled")
-	
-	TheWholeFile := F_LibraryText(LibraryName)
-	TotalLines := F_HowManyLines(TheWholeFile)
-	
-	if (TotalLines = 0)
-	{
-		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["The selected file is empty. Process of export will be interrupted."])
-		return
-	}
-	line .= Header . "`n`n"
-	Loop Parse, TheWholeFile, "`n", "`r" A_Space "" A_Tab
-	{
-		if (!A_LoopField)	;ignore empty lines
-			Continue
-		if (SubStr(A_LoopField, 1, 2) = "/*")	;ignore comments
-		{
-			BegCom := true
-			Continue
-		}
-		if (BegCom) and (SubStr(A_LoopField, -2) = "*/") ;ignore comments
-		{
-			BegCom := false
-			Continue
-		}
-		if (BegCom)
-			Continue
-		if (SubStr(A_LoopField, 1, 1) = ";")	;ignore comments
-			Continue
-		
-		Loop Parse, A_LoopField, c_TextDelimiter, A_Space "" A_Tab
-		{
-			Switch A_Index, false
-			{
-				Case 1: Options 	:= A_LoopField
-				Case 2: Trigger 	:= A_LoopField
-				Case 3: Function 	:= A_LoopField
-				Case 4: EnDis 		:= A_LoopField
-				Case 5: Hotstring 	:= A_LoopField
-				Case 6: Comment 	:= A_LoopField
-			}
-		}
-		if (EnDis = "Dis")
-		{
-			line .= ";" . A_Space
-		}
-		if (InStr(Function, "M"))
-		{
-			a_MenuHotstring := StrSplit(Hotstring, c_MHDelimiter)
-			Loop a_MenuHotstring.Length
-			{
-				if (A_Index = 1)
-				{
-						;line .= ":" Options . ":" . Trigger . "::" . a_MenuHotstring[A_Index] . A_Space
-					line .= "Hotstring(" . "`"" . ":" . Options . ":" . Trigger . "`"" . "," . A_Space . "`"" . a_MenuHotstring[A_Index] . "`"" . "," . A_Space . EnDis . ")"
-					if (Comment)
-						line .= ";" . Comment . A_Space . ";" . TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]
-					else
-						line .= ";" . TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]
-					line .= "`n"
-				}
-				else
-				{
-					line .=  ";" . A_Space . "Hotstring(" . "`"" . ":" . Options . ":" . Trigger . "`"" . "," . A_Space . "`"" . a_MenuHotstring[A_Index] . "`"" . "," . A_Space . EnDis . ")"
-					if (Comment)
-						line .= ";" . Comment . A_Space . ";" . TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]
-					else
-						line .= ";" . TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."]
-					line .= "`n"
-				}
-			}
-		}
-		else
-		{
-			line .= "Hotstring(" . "`"" . ":" . Options . ":" . Trigger . "`"" . "," . A_Space . "`"" . Hotstring . "`"" . "," . A_Space . EnDis . ")"
-			if (Comment)
-				line .= ";" . Comment
-			line .= "`n"
-		}
-		
-		Progress := Round((A_Index / TotalLines) * 100)
-		V1_GuiControl("", IdExport_T2, TransA["Exported"] . A_Space . A_Index . A_Space . TransA["of"] . A_Space . TotalLines . A_Space . TransA["(triggerstring, hotstring) definitions"] . A_Space . "(" . Progress . A_Space . "%" . ")")
-		V1_GuiControl("", IdExport_P1, Progress)
-	}
-	V1_FileAppend(line, OutputFile, "UTF-8")
+	F_ExportProgress(0, Items.Length)
+	V1_FileAppend(T_AhkScript.Export(Items, IsDynamic, TransA["Warning, code generated automatically for definitions based on menu, see documentation of Hotstrings application for further details."], (Count) => (Mod(Count, 50) and Count != Items.Length ? 0 : F_ExportProgress(Count, Items.Length))), OutputFile, "UTF-8")
 	V1_Gui(WhichGUI . ":" . A_Space . "-Disabled")
 	V1_Gui("Export: Destroy")
 	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Library has been exported"] . ":" . "`n`n" . OutputFile)

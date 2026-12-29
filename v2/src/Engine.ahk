@@ -799,8 +799,8 @@ F_SwitchHotstrings(decision)	;to enable or disable all hotstring definitions
 
 	for key, value in a_EnableDisable
 	{
-		if (value = "En")	;turn off existing hotstring
-			F_ModifyHDef(a_Triggerstring[key], a_Options[key], a_Hotstring[key], a_OutputFunction[key], false, a_Library[key])
+		if (value = "En")
+			F_ModifyHDef(a_Triggerstring[key], a_Options[key], a_Hotstring[key], a_OutputFunction[key], decision = "enabled", a_Library[key])
 	}	
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1757,6 +1757,12 @@ F_RWinEndChar()
 	}	
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_EndCharToSend()	;EndChar is sent again, because AutoHotkey erased it together with the triggerstring. With option B0 nothing was erased, so it is still on the screen.
+{
+	global	v_Options
+	return InStr(v_Options, "B0") ? "" : A_EndChar
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; F_HMenu_Mouse -> F_SendIsOflag; F_SimpleOutput -> F_SendIsOflag
 {
 	global	;assume-global mode of operation
@@ -1764,19 +1770,23 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 		, 	IsLCalpha := false
 		, 	IsLowerCase 	:= false
 		,	ini_OutSF := 2	;Output for ShiftFunctions, used to be 2
+		,	EndChar := F_EndCharToSend()
+
+	if (OutputString = "") and (Oflag or EndChar = "")	;exception, e.g. option B0 and empty hotstring
+		return
 
 	SetKeyDelay(-1, -1)	;Delay = -1, PressDuration = -1, -1: no delay at all; this can be necessary if SendInput is reduced to SendEvent (in case low level input hook is active in another script)
 	Switch SendFun, false
 	{
 		Case "SI":	;SendInput
 			; OutputDebug, % "A_SendLevel:" . A_Tab . A_SendLevel . "`n"
-			; OutputDebug, % "SendInput:" . OutputString . "|" . A_Space . "A_EndChar:" . A_EndChar . "|" . "`n"
+			; OutputDebug, % "SendInput:" . OutputString . "|" . A_Space . "A_EndChar:" . EndChar . "|" . "`n"
 			if (Oflag = false)
 			{
-				if (A_EndChar)
+				if (EndChar)
 				{
 					SendInput(OutputString)
-					Send("{Raw}" A_EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				}
 				else	;immediate definitions (*) option:
 				{
@@ -1853,8 +1863,8 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			if (Oflag = false)
 			{
 				SendEvent(OutputString)
-				if (A_EndChar)
-					Send("{Raw}" A_EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+				if (EndChar)
+					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}
@@ -1863,7 +1873,7 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 		Case "SP":	;SendPlay does not trigger hotkeys or hotstrings
 			if (Oflag = false)
 			{
-				SendPlay(OutputString . A_EndChar)	;It seems that for SendPlay EndChars do not require escaping
+				SendPlay(OutputString . EndChar)	;It seems that for SendPlay EndChars do not require escaping
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}
@@ -1872,7 +1882,7 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 		Case "SR":	;SendRaw
 			if (Oflag = false)
 			{
-				Send("{Raw}" OutputString . A_EndChar)
+				Send("{Raw}" OutputString . EndChar)
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}	
@@ -1888,8 +1898,8 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			if (Oflag = false)
 			{
 				SendInput(FirstPart)
-				if (A_EndChar)
-					Send("{Raw}" A_EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+				if (EndChar)
+					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 			}
 			else
 				SendInput(FirstPart)
@@ -1898,8 +1908,8 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			if (Oflag = false)
 			{
 				SendInput(SecondPart)
-				if (A_EndChar)
-					Send("{Raw}" A_EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+				if (EndChar)
+					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}
@@ -1929,8 +1939,8 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			if (Oflag = false)
 			{
 				SendInput(OutputString)
-				if (A_EndChar)
-					Send("{Raw}" A_EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
+				if (EndChar)
+					Send("{Raw}" EndChar)		;Some of the EndChars require escaping (e.g. {}! etc.). Therefore it is better to send out EndChar in SendRaw mode.
 				if (ini_RWin_EndChar)
 					F_RWinEndChar()
 			}
@@ -2103,11 +2113,15 @@ F_FollowCaseConformity(ReplacementString, InputString, Options)
 F_ClipboardPaste(string, Oflag, v_EndChar)
 {
 	global	;assume-global mode
-	local 	ClipboardBackup := ClipboardAll()
+	local 	ClipboardBackup := "", EndChar := Oflag ? "" : F_EndCharToSend()
+
+	if (string . EndChar = "")	;exception, e.g. option B0 and empty hotstring
+		return
+	ClipboardBackup := ClipboardAll()
 
 	if (Oflag = false)
 	{
-		A_Clipboard := string . A_EndChar
+		A_Clipboard := string . EndChar
 		V1_ClipWait()
 		Send("^v")
 		Sleep(ini_CPDelay) ; this sleep is required surprisingly

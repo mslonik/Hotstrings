@@ -77,6 +77,7 @@ global AppVersion		:= "3.6.25"	;beginning on 2024-05-13 (Monday), only free vers
 #Include lib\CmdV1.ahk
 #Include lib\Processes.ahk
 #Include lib\HotstringStore.ahk
+#Include lib\AhkScript.ahk
 #Include src\Globals.ahk
 ; - - - - - - - - - - - - - - - - - - - - - - - S E C T I O N    O F    G L O B A L     V A R I A B L E S - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 global	v_SilentMode 			:= ""	 	; the only one parameter of Hotstrings app available to user: l like "siLent mode"

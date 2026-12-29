@@ -451,12 +451,8 @@ F_ParseHotkey(WhichItem, space*)
 			Mini := false
 			Switch A_LoopField, false
 			{
-				Case "~":
-					Mini := true
-					if (space[1])
-						ShortcutLong .= "~"
-					else
-						Continue
+				Case "~":	;the shortcut works also in other programs; it is not displayed
+					Continue
 				Case "^":	
 					Mini := true
 ,					ShortcutLong .= "Ctrl"
@@ -475,16 +471,7 @@ F_ParseHotkey(WhichItem, space*)
 			}
 			if (Mini)
 			{
-				if (space[1])
-				{
-					if (ShortcutLong = "~")
-						Continue
-					else
-						ShortcutLong .= "+"
-						; ShortcutLong .= " + "
-				}
-				else
-					ShortcutLong .= "+"
+				ShortcutLong .= "+"
 			}
 		}
 		A_StringCaseSense := true

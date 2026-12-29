@@ -37,6 +37,17 @@ T_Send(Text)
 	T_Sent .= "<" A_SendLevel ">" Text (Text = "^v" ? "[" T_Clipboard "]" : "")
 }
 T_Exit(Code := 0) => T_Log("EXIT " Code)
+T_RunProgram(Target)
+{
+	global T_Messages .= "RUN " Target "`n"
+	T_Log("RUN " Target)
+}
+T_Hotstring(Name, Fn, State)	;remembers which hotstrings are active
+{
+	local Trigger := SubStr(Name, InStr(Name, ":", , 2) + 1)
+	T_States[Trigger] := State = true or State = "On"
+	return Hotstring(Name, Fn, State)
+}
 T_Show(Obj, Options)	;far outside of the screen, without activation
 {
 	if (InStr(Options, "Hide"))
@@ -66,7 +77,7 @@ def replace(text, old, new):
 
 def isolate_main(text, steps):
     text = replace(text, "#Include lib\\GuiV1.ahk",
-                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
+                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_EndChar := \"\", T_ThisHotkey := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
     text, count = re.subn(r"c_AppDataLocal(\s*):=[^\n]*", r'c_AppDataLocal\1:= A_ScriptDir . "\\AppData"', text, count=1)
     if count != 1:
         sys.exit("settings folder not found")
@@ -78,13 +89,14 @@ def isolate_commands(text):
                    'T_MsgBox(Text, Title, Options = "" ? 0 : Options, Timeout)')
     text = replace(text, '	TrayTip(Text = ""', '	;TrayTip(Text = ""')
     text = replace(text, "V1_Try(() => WinActivate(Title))", "0")
-    text = replace(text, "		Run(Target, Dir, Options, &Pid)", '		T_Log("RUN " Target)')
+    text = replace(text, "		Run(Target, Dir, Options, &Pid)", '		T_RunProgram(Target)')
     return replace(text, 'V1_Try(() => FileSelect(Options, Root, Title, V1_Filter(Filter)), "")', "T_File")
 
 
 def isolate_source(text):
     text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("Suspend(false)", "Sleep(0)")
     text = text.replace("ClipboardAll()", "T_Clipboard").replace("A_Clipboard", "T_Clipboard").replace("V1_ClipWait()", "Sleep(0)")
+    text = text.replace('Hotstring(":" . HC2SubstOpt', 'T_Hotstring(":" . HC2SubstOpt').replace("A_EndChar", "T_EndChar").replace("A_ThisHotkey", "T_ThisHotkey")
     lines = text.split("\n")
     for i, line in enumerate(lines):
         if not line.strip().startswith(";"):
