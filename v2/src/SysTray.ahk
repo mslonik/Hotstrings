@@ -9,6 +9,7 @@
 			V1_Menu("MinSendLevelSubm", "Check", A_Index - 1)
 			ini_MinSendLevel 		:= A_Index - 1
 		,	v_InputH.MinSendLevel 	:= ini_MinSendLevel
+			o_Manager.MinSendLevel := ini_MinSendLevel
 			V1_IniWrite(ini_MinSendLevel, ini_HADConfig, "Configuration", "MinSendLevel")
 		}
 		else
@@ -168,7 +169,7 @@ F_SuspendTipsAndHotkeys(parameter*)	;F10; parameter: "enable", "disable" or anyt
 		F_SwitchHotstrings("enabled")
 		if (Before)
 			F_GuiHS3_EnDis("Enable"), F_GuiHS4_EnDis("Enable")
-		Hotstring("Reset")
+		F_ResetRecognition()
 		v_InputString := ""
 		F_ShowTicks()
 		IsSwitching := false
@@ -200,7 +201,7 @@ F_SuspendAllTips(AllTipsState, MsgBoxState)	;F11; AllTipsState: true = tips on, 
 			ini_TTTtEn := true
 		f_TipsSuspended := false
 		F_ShowTicks()
-		Hotstring("Reset")
+		F_ResetRecognition()
 		v_InputString := ""
 		if (MsgBoxState)
 			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE."] . "`n`n" . Hotstrings)

@@ -5,7 +5,7 @@
 #Requires AutoHotkey v2.0
 #Include TestCommon.ahk
 #Include ..\lib\HotstringStore.ahk
-#Include ..\lib\Pipeline.ahk
+#Include ..\lib\Sequences.ahk
 
 if (!A_Args.Length)
 	T_Out("Folder with libraries is required"), ExitApp(2)
@@ -23,7 +23,7 @@ T_Ms(Fn, Repeat := 1)
 
 T_Main(Folder)
 {
-	local Path := T_TempDb(), S := T_HotstringStore(Path), Out := A_Temp "\hotstrings_test_export.csv", Same := 0, Bad := 0, Files := 0, R, M, D, Lib, Layer := T_Layer(), No := 0
+	local Path := T_TempDb(), S := T_HotstringStore(Path), Out := A_Temp "\hotstrings_test_export.csv", Same := 0, Bad := 0, Files := 0, R, M, D, Lib, All := T_Sequences(3), No := 0, Fired := 0, Typed := 0, Missed := "", Other := 0
 	T_Out("import of all files: " T_Ms(ImportAll))
 	ImportAll()
 	{
@@ -53,9 +53,33 @@ T_Main(Folder)
 		for Lib in S.Libraries()
 			for D in S.Definitions(Lib)
 				if (D.Enabled)
-					Layer.Add(D.Options, D.Trigger, D.Function, D.Hotstring)
+					All.List[1].Set(D.Options, T_Sequence.Unescape(D.Trigger), D.Function, D.Hotstring)
 	}
-	T_Out("recognizer, one character: " T_Ms(() => Layer.Type(Chr(97 + Mod(A_Index, 26))), 1000))
+	All.Writer := Write, No := 0
+	Write(M, Back, EndChar, Tail) => (Fired := M.Def, {Back: 0, Text: "", Known: true})
+	T_Out("recognizer, one character: " T_Ms(() => All.Type(Chr(97 + Mod(No++, 26))), 1000))
+	T_Out("each definition is typed: " T_Ms(TypeAll))
+	TypeAll()	;another definition may win only if it is completed earlier or was defined earlier
+	{
+		local c, Text
+		for Lib in S.Libraries()
+			for D in S.Definitions(Lib)
+			{
+				if (!D.Enabled)
+					continue
+				Text := T_Sequence.Unescape(D.Trigger), All.Reset(), Fired := "", Typed++
+				loop parse, Text " "	;EndChar is necessary also if the same triggerstring is defined without the option * in the next library
+					if (All.Type(A_LoopField))
+						break
+				if (Fired = "" and !(InStr(D.Options, "B0") and D.Hotstring = ""))
+					Missed .= " [" D.Options "] " D.Trigger " (" Lib ")"
+				else if (Fired != "" and StrLower(Fired.Trigger) != StrLower(Text))
+					Other++
+			}
+	}
+	T_Out("typed " Typed ", another definition was completed earlier: " Other ", not recognized:" (Missed = "" ? " 0" : Missed))
+	if (Missed != "")
+		Bad++
 	S.Close(), T_RemoveDb(Path)
 	if (FileExist(Out))
 		FileDelete(Out)

@@ -11,7 +11,7 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 3 | Measurement of adding a definition | done, see section 3 |
 | 4 | v1: slow sort, wrong options after edit | fixed in *Hotstrings.ahk* |
 | 5 | Database + import / export of .csv | done, used by *HotstringsV2*, see section 5 |
-| 6 | One recognizer with layers | logic done and tested, *v2/lib/Pipeline.ahk*; not connected to keyboard. Its order changes, see *docs/InputHookManager.md* |
+| 6 | One recognizer with sequences | done, *v2/lib/Sequences.ahk* |
 | 7 | Conversion of *Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; nearly everything confirmed in manual tests, see section 7 |
 | 8 | ReadMe | done: text expander, hotstrings, options, requirements, installation tested from the beginning |
 | 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
@@ -20,7 +20,7 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 12 | Releases 4.0.0 and 4.0.1 | done on 2026-12-29 |
 | 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
 | 14 | Counter of menu positions | done, will be released in 4.1.0 |
-| 15 | InputHookManager and sequences *Hotstrings1*, *2*, *3* | design waits for approval: *docs/InputHookManager.md* |
+| 15 | InputHookManager and sequences *Hotstrings1*, *2*, *3* | design approved, **step 1 waits for the manual test**: *docs/InputHookManager.md* |
 
 ## 2. Repositories
 
@@ -122,7 +122,7 @@ Agreed on 2026-12-29, design: *docs/InputHookManager.md*. It replaces the former
 
 - The name is *HotstringsV2*, so it has its own folder *AppData\Local\HotstringsV2* and does not touch the present configuration.
 - Compared with v1: the same menus (two positions more: load and save .csv files), 66 hotkeys, 12 built-in commands (`hsstats/` etc.), settings in *Config.ini* and controls in windows.
-- Tested automatically: 83 unit tests and 176 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call about 90 % of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
+- Tested automatically: 83 unit tests and 197 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call about 90 % of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
 - Tested with real keys: *F9*, *F10*, *F11* in the main window and typing in another window after each of them.
 - Tested by simulated typing with 7 700 definitions: correct down to 30 ms between keys.
 - Text functions of v1 and v2 (capital letters, escape sequences, gain) compared on 7 618 definitions, each typed as `abc`, `Abc` and `ABC`: no differences.
@@ -206,7 +206,7 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. **InputHookManager and sequences**, version 4.1.0. Work starts after approval of the design: *docs/InputHookManager.md*. The order of steps is in its section 9.
+2. **InputHookManager and sequences**, version 4.1.0. Steps are described in *docs/InputHookManager.md*. Step 1 (sequences inside of *Hotstrings*, switched off by default) waits for the manual test.
 
 Ideas, not decided yet:
 

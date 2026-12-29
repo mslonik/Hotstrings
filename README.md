@@ -470,6 +470,17 @@ For example: `*Z‖btw/‖SI‖En‖by the way‖`. Positions of a menu are sepa
 
 </details>
 
+---
+
+<details>
+<summary>Sequences (being tested, switched off by default)</summary>
+
+Menu *Configuration* → *Sequences* → *Use InputHookManager* switches on a new way of recognition of triggerstrings. Libraries can be divided into three sequences, which work one after another: *Hotstrings1*, *Hotstrings2*, *Hotstrings3*. For example the first one replaces abbreviations and the second one writes the first letter of a sentence as a capital: `api. cat` → *Application Programming Interface. Cat*.
+
+You can switch it off at any time in the same place. How it works and how to test it: [design](docs/InputHookManager.md).
+
+</details>
+
 <br />
 
 # User interface
@@ -729,7 +740,9 @@ The same from command line, in the folder *v2*:
 | *v2/lib/HotstringStore.ahk*, *SQLite.ahk* | Database. |
 | *v2/lib/AhkScript.ahk* | Import from and export to scripts of AutoHotkey. |
 | *v2/lib/GuiV1.ahk*, *CmdV1.ahk* | Commands of AutoHotkey 1.1 which work in a different way in version 2. |
-| *v2/lib/Pipeline.ahk* | Planned recognizer with several layers, not used yet. |
+| *v2/lib/Sequences.ahk* | Own recognition of triggerstrings in sequences. |
+| *v2/src/Manager.ahk* | Connection with *InputHookManager*, menu *Sequences*. |
+| *v2/InputHookManager/InputHookManager.ahk* | Helper which reads the keyboard, see the [design](docs/InputHookManager.md). |
 
 What is done and what is planned: [action plan](docs/ActionPlan.md). Exit codes of the application: [ExitCodes.md](ExitCodes.md).
 
@@ -744,7 +757,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_sequences.ahk` (sequences), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 

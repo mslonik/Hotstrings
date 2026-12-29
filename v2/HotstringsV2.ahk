@@ -78,6 +78,8 @@ global AppVersion		:= "4.0.1"	;AutoHotkey 2, definitions in a database
 #Include lib\Processes.ahk
 #Include lib\HotstringStore.ahk
 #Include lib\AhkScript.ahk
+#Include lib\Sequences.ahk
+#Include InputHookManager\InputHookManager.ahk
 #Include src\Globals.ahk
 ; - - - - - - - - - - - - - - - - - - - - - - - S E C T I O N    O F    G L O B A L     V A R I A B L E S - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 global	v_SilentMode 			:= ""	 	; the only one parameter of Hotstrings app available to user: l like "siLent mode"
@@ -208,6 +210,7 @@ F_LoadATStyling()
 F_LoadHTStyling()
 F_LoadUHStyling()
 F_LoadConfiguration()
+F_LoadSequences()					;InputHookManager
 F_LoadEndChars() ; Read from Config.ini values of EndChars. Modifies the set of characters used as ending characters by the hotstring recognizer.
 
 F_InitiateTrayMenus(v_SilentMode)
@@ -352,6 +355,8 @@ V1_Menu("Configuration", "Add", TransA["Input (MinSendLevel) value"], ":MinSendL
 V1_Menu("MinSendLevelSubm", "Check", ini_MinSendLevel)
 V1_Menu("Configuration", "Add")
 V1_Menu("Configuration", "Add", TransA["Key to trigger definition"] . "`t" . TransA["Right Windows Key"], "F_MenuTriggerRWin")
+F_RefreshSequences()
+V1_Menu("Configuration", "Add", F_Text("Sequences"), ":SequencesSubmenu")
 V1_Menu("HSMenu", "Add", TransA["Configuration"], ":Configuration")
 V1_Menu("HSMenu", "Add", TransA["Search (F3)"], "F_Searching")
 V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable libraries"], "F_RefreshListOfLibraries")
@@ -483,5 +488,6 @@ F_CheckShiftFunctions()	;at the end, when hotstrings are already active
 #Include src\Config.ahk
 #Include src\SysTray.ahk
 #Include src\Engine.ahk
+#Include src\Manager.ahk
 #Include src\Data.ahk
 #Include src\Gui.ahk

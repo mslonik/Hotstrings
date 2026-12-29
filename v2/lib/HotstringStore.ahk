@@ -156,6 +156,12 @@ class T_HotstringStore
 
 	SetPreamble(Name, Text) => this.Db.Run("UPDATE library SET preamble=?, changed=1 WHERE id=?", String(Text), this.LibraryId(Name))
 
+	Layer(Name) => this.Db.Scalar("SELECT layer FROM library WHERE id=?", this.LibraryId(Name))	;number of the sequence
+
+	SetLayer(Name, Layer) => this.Db.Run("UPDATE library SET layer=? WHERE id=?", Integer(Layer), this.LibraryId(Name))
+
+	Layers() => this.Db.Query("SELECT name, layer FROM library")
+
 	Eol(Name) => this.Db.Scalar("SELECT eol FROM library WHERE id=?", this.LibraryId(Name))
 
 	; - - - - - - - - - - - - - - library files - - - - - - - - - - - - - -

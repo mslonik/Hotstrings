@@ -35,6 +35,8 @@ T_Send(Text)
 {
 	global T_Sent, T_Clipboard
 	T_Sent .= "<" A_SendLevel ">" Text (Text = "^v" ? "[" T_Clipboard "]" : "")
+	if (T_OnSend)	;simulated screen, see steps_sequences.ahk
+		T_OnSend(Text)
 }
 T_Exit(Code := 0) => T_Log("EXIT " Code)
 T_RunProgram(Target)
@@ -81,7 +83,7 @@ def replace(text, old, new):
 
 def isolate_main(text, steps):
     text = replace(text, "#Include lib\\GuiV1.ahk",
-                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_Keys := Map(), T_EndChar := \"\", T_ThisHotkey := \"\", T_Answer := \"Yes\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
+                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_Keys := Map(), T_EndChar := \"\", T_ThisHotkey := \"\", T_Answer := \"Yes\", T_Window := 1, T_Suspended := false, T_OnSend := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
     text, count = re.subn(r"c_AppDataLocal(\s*):=[^\n]*", r'c_AppDataLocal\1:= A_ScriptDir . "\\AppData"', text, count=1)
     if count != 1:
         sys.exit("settings folder not found")
@@ -116,7 +118,7 @@ def isolate_source(text):
 os.makedirs(OUT)
 for name in ["HotstringsV2.ahk", "hotstrings.ico"]:
     shutil.copyfile(os.path.join(SOURCE, name), os.path.join(OUT, name))
-for name in ["lib", "src"]:
+for name in ["lib", "src", "InputHookManager"]:
     shutil.copytree(os.path.join(SOURCE, name), os.path.join(OUT, name))
 shutil.copyfile(STEPS, os.path.join(OUT, "steps_list.ahk"))
 main = os.path.join(OUT, "HotstringsV2.ahk")
@@ -127,6 +129,12 @@ windows = os.path.join(OUT, "lib", "GuiV1.ahk")
 write(windows, replace(read(windows), "Obj.Gui.Show(V1_ShowOptions(P2))", "T_Show(Obj, V1_ShowOptions(P2))"))
 for name in glob.glob(os.path.join(OUT, "src", "*.ahk")):
     write(name, isolate_source(read(name)))
+manager = os.path.join(OUT, "InputHookManager", "InputHookManager.ahk")  # keys of the user must not be held back, change of the active window must not disturb the test
+write(manager, replace(replace(read(manager), "this.Holder.Start()", "Sleep(0)"), 'DllCall("GetForegroundWindow", "Ptr")', "T_Window"))
+connection = os.path.join(OUT, "src", "Manager.ahk")
+write(connection, replace(read(connection), "A_IsSuspended", "T_Suspended"))
+if STEPS.endswith("steps_sequences.ahk"):  # the switch in the menu Configuration, Sequences
+    write(connection, replace(read(connection), '"UseInputHookManager", "0"', '"UseInputHookManager", "1"'))
 variables = os.path.join(OUT, "src", "Globals.ahk")  # the real ShiftFunctions must not be restarted by a test
 write(variables, replace(read(variables), 'c_ShiftFunctions := "ShiftFunctions"', 'c_ShiftFunctions := "HotstringsTestDummy"'))
 folder = os.path.join(OUT, "AppData", "HotstringsV2", "Libraries")

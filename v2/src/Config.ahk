@@ -1030,6 +1030,7 @@ F_LoadCreateTranslationTxt(decision*)	;decision[1] := {"create", "load"}, decisi
 1 or 2													= (1 or 2)
 About / Help 											= &About / Help
 About this application...								= About this application...
+Active													= Active
 Active triggerstring tips								= Active triggerstring tips
 Active triggerstring tips styling							= Active triggerstring tips styling
 Add comment (optional) 									= Add comment (optional)
@@ -1253,6 +1254,7 @@ In order to aplly new style it's necesssary to reload the application.	= The app
 In order to change existing library filename at first select one from drop down list.	= To rename a library file, first select it from the drop-down list.
 In order to edit library header please at first select library name from drop down list.	= To edit the header of a library, first select the library from the drop-down list.
 In order to display library header please at first select library name from drop down list.	= To display the header of a library, first select the library from the drop-down list.
+InputHookManager will recognize triggerstrings in sequences. This function is being tested, and it can be switched off here at any time. Before you use it, exit version 1 of Hotstrings, Hotstrings2 and Hotstrings3.	= InputHookManager will recognize triggerstrings in sequences. This function is being tested, and it can be switched off here at any time. Before you use it, exit version 1 of Hotstrings, Hotstrings2 and Hotstrings3.
 is empty at the moment.									= is empty at the moment.
 Introduction											= Introduction
 It means other script threads are still running. Triggerstring tips are off for your convenience.	= The application keeps running. Triggerstring tips are switched off as well.
@@ -1381,6 +1383,7 @@ Select triggerstring option(s)							= Select triggerstring option(s)
 selection												= selection
 Semicolon ; 											= Semicolon ;
 Output (SendLevel) value									= Output (SendLevel) value
+Sequences												= Sequences
 Set Clipboard Delay										= Set Clipboard Delay
 Shortcut (hotkey) definition								= Shortcut (hotkey) definition
 Shortcut (hotkey) definitions								= Shortcut (hotkey) definitions
@@ -1433,6 +1436,7 @@ teal													= teal
 Test styling											= Test styling
 The application will be reloaded with the new language file. 	= The application will be reloaded with the new language file.
 does not exist. Where would you like to create it? 			= does not exist. Where would you like to create it?
+The application has to be reloaded to apply the change.	= The application has to be reloaded to apply the change.
 The current log file									= The current log file
 The database with definitions cannot be opened.			= The database with definitions cannot be opened.
 The definition was moved to another library.			= The definition has been moved to another library.
@@ -1454,6 +1458,7 @@ The following library files could not be saved			= The following library files c
 The following library files were changed outside of Hotstrings	= The following library files were changed outside of Hotstrings
 The following library files were not loaded, because they contain errors	= The following library files were not loaded, because they contain errors
 The following library files were saved					= The following library files were saved
+The library {1} now belongs to the sequence {2}.		= The library {1} now belongs to the sequence {2}.
 There is the only one library, so you can't move definition to another library.	= There is only one library, so the definition cannot be moved to another one.
 The same triggerstring exists also in the following libraries	= The same triggerstring also exists in the following libraries
 The selected file is empty. Process of import will be interrupted.	= The selected file does not contain any definitions, so nothing was imported.
@@ -1467,6 +1472,7 @@ The selected library file will be permanently deleted.	= The selected library fi
 The web browser will download the current version as a .zip file.	= Your web browser will download the current version as a .zip file.
 There are no new or changed library files.				= There are no new or changed library files.
 There is no Libraries subfolder and no library (*.csv) file exists!	= There is no Libraries folder and no library file (*.csv).
+This library already belongs to this sequence. To move it, choose it in the menu of another sequence.	= This library already belongs to this sequence. To move it, choose it in the menu of another sequence.
 This library was changed also in Hotstrings. These changes would be lost.	= This library was also changed in Hotstrings. These changes would be lost.
 This option is valid									= If some hotstrings are not pasted from the clipboard, increase this value. `nThis option applies to the output functions CL and MCL.
 Timeout value [ms]										= Timeout value [ms]
@@ -1499,6 +1505,7 @@ Triggerstring tips have been loaded from the following library file to memory:	=
 Triggerstring tips related to the following library file have been unloaded from memory:	= Triggerstring tips from the following library are no longer displayed:
 Triggerstring tips active								= Triggerstring tips active
 Triggerstring tips styling								= Triggerstring tips styling
+Triggerstrings will be recognized by AutoHotkey, as before. Sequences will not be used.	= Triggerstrings will be recognized by AutoHotkey, as before. Sequences will not be used.
 Typeface color											= Typeface color
 Typeface font											= Typeface font
 Typeface size											= Typeface size
@@ -1511,6 +1518,7 @@ Undo the last hotstring									= Undo the last hotstring
 up													= up
 Undid the last hotstring 								= Undid the last hotstring
 Unpack the folder v2 from the .zip file and replace the old files in the folder:	= Unpack the folder v2 from the .zip file and replace the old files in this folder:
+Use InputHookManager									= Use InputHookManager
 Version / Update										= Version / Update
 Version												= Version
 Visit public libraries webpage							= Visit the web page of public libraries
@@ -1711,7 +1719,7 @@ F_LoadEndChars() ;Load from Config.ini
 	}
 	
 	Try
-		Hotstring("EndChars", HotstringEndChars)
+		Hotstring("EndChars", HotstringEndChars), o_Sequences.EndChars := HotstringEndChars
 	Catch
 		V1_MsgBox("16", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Error"], TransA["Something went wrong with hotstring EndChars"] . "`n`n" . "EndChars" . ":" . A_Space . HotstringEndChars)
 }

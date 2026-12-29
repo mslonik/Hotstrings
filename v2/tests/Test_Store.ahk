@@ -329,3 +329,13 @@ Test_Backup()
 			T_RemoveDb(Path)
 	}
 }
+
+Test_LibrariesInSequences()
+{
+	local Path := T_TempDb(), S := T_HotstringStore(Path), Row, Text := ""
+	S.CreateLibrary("One"), S.CreateLibrary("Two", , , , 2), T_Equal(S.Layer("One"), 1), T_Equal(S.Layer("Two"), 2)
+	S.SetLayer("One", 3), S.Add("One", "*Z", "x/", "SI", "y"), T_Equal(S.Definitions("One")[1].Layer, 3)
+	for Row in S.Layers()
+		Text .= Row[1] Row[2] " "
+	T_Equal(Text, "One3 Two2 "), S.Close(), T_RemoveDb(Path)
+}

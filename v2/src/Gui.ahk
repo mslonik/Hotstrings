@@ -484,13 +484,13 @@ F_StaticMenu_Keyboard(IsPreviousWindowIDvital := false, PressedKey := A_ThisHotk
 			F_BackFeed(Temp2)
 			v_InputString := ""
 		Case "MHot":
-			v_InputH.Stop()
+			F_BeginOutput()
 			Switch WhichMenu, false
 			{
 				Case "SI":	F_SendIsOflag(ReplacementString, Ovar, "SI")
 				Case "CLI":	F_ClipboardPaste(ReplacementString, Ovar, v_EndChar)
 			}
-			v_InputH.Start()
+			F_EndOutput()
 			V1_GuiControl("", IdTT_C4_LB4, c_TextDelimiter)
 			if (ini_MHSEn)
 				V1_SoundBeep(ini_MHSF, ini_MHSD)
@@ -511,8 +511,9 @@ F_StaticMenu_Keyboard(IsPreviousWindowIDvital := false, PressedKey := A_ThisHotk
 ,			v_InputH.VisibleText	:= true
 ,			IfUpF 				:= false
 ,			IfDownF 				:= false
-, 			IsCursorPressed 		:= false
-,			IntCnt 				:= 1
+	, 		IsCursorPressed 		:= false
+	,		IntCnt 				:= 1
+			F_MenuWritten(ReplacementString, WhichMenu = "CLI" ? "MCL" : "MSI")
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -8367,13 +8368,13 @@ F_MouseMenuCombined() ;Handling of mouse events for static menus window; Valid i
 	,	ReplacementString 	:= F_ReplaceAHKconstants(OutputVarTemp)
 	,	ReplacementString 	:= F_FollowCaseConformity(ReplacementString, v_InputString, v_Options)
 	,	ReplacementString 	:= F_ConvertEscapeSequences(ReplacementString)
-		v_InputH.Stop()
+		F_BeginOutput()
 		Switch WhichMenu, false	;this parameter is set wihin F_HMenu_Output and F_HMenu_Output
 		{
 			Case "SI":	F_SendIsOflag(ReplacementString, Ovar, "SI")
 			Case "CLI":	F_ClipboardPaste(ReplacementString, Ovar, v_EndChar)
 		}
-		v_InputH.Start()
+		F_EndOutput()
 		if (ini_MHSEn)
 			V1_SoundBeep(ini_MHSF, ini_MHSD)
 		if (InStr(A_ThisHotkey, "?"))
@@ -8385,6 +8386,7 @@ F_MouseMenuCombined() ;Handling of mouse events for static menus window; Valid i
 		v_UndoTriggerstring 	:= v_InputString
 	,	v_InputString 			:= ""
 	,	v_InputH.VisibleText 	:= true
+		F_MenuWritten(ReplacementString, WhichMenu = "CLI" ? "MCL" : "MSI")
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

@@ -204,7 +204,7 @@ global
 	if (ini_TTTtEn)
 	{
 		v_InputString := ""
-		Hotstring("Reset")
+		F_ResetRecognition()
 	}
 return
 }
@@ -476,7 +476,7 @@ F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 ,		IsCursorPressed 	:= false
 ,		IntCnt 			:= 1
 		V1_Process("Exist", "Hotstrings2.exe")	;This is very dirty trick. As <Enter> is pressed physically for the second instance of Hotstrings application and last character is send back by ShiftFunctions, the second instance of Hotstrings (Hotstrings2) and its library S2_CapitalLetters will detect it as (`n . letter) and trigger corresponding hotkey what in turn will alter last letter into capital letter. So in case there is running second instance of Hotstrings application (Hotstrings2.exe) the {BS} is send back. name is not case sensitive; it must be executable
-		if (V1_ErrorLevel)	;name of the process is returned in V1_ErrorLevel variable if it is different than 0
+		if (V1_ErrorLevel) and (!ini_UseManager)	;name of the process is returned in V1_ErrorLevel variable if it is different than 0
 		{
 			SendLevel(ini_SendLevel)	;send it back to Hotstrings2.exe
 			Send("{BS}")
@@ -507,13 +507,13 @@ F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 		V1_WinActivate("ahk_id" PreviousWindowID)
 	V1_Gui(GuiName . ": Destroy")
 	v_InputH.VisibleText 	:= true
-	v_InputH.Stop()
+	F_BeginOutput()
 	Switch SendFun, false
 	{
 		Case "MSI":	F_SendIsOflag(Temp1, Ovar, "SI")
 		Case "MCL":	F_ClipboardPaste(Temp1, Ovar, v_EndChar)
 	}
-	v_InputH.Start()
+	F_EndOutput()
 	if (ini_MHSEn)
 		V1_SoundBeep(ini_MHSF, ini_MHSD)
 	if (InStr(v_Options, "z", false))	;fundamental change, now "z" parameter metters
@@ -525,6 +525,7 @@ F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 	if (ini_THLog)
 		V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "SI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . Temp1 . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
 
+	F_MenuWritten(Temp1, SendFun)
 	return true	; v_InputString will be cleared only if function returns true if function returns false, characters still will be invisible
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -599,6 +600,13 @@ F_OneCharPressed(ih, Char)
 		; . "f_EC:" . f_EndCharDetected . A_Space 
 		; . "Char:" . Char . "|" 
 		; . "`n"
+	if (ini_UseManager) and (o_Manager.IsCollecting)	;pressed at the moment when a hotstring was recognized
+	{
+		o_Manager.Visible .= Char
+		return
+	}
+	if (ini_UseManager) and (o_Manager.IsEcho(Char))	;the last letter of a hotstring, sent again by ShiftFunctions
+		return
 	if (WinActive("ahk_id" TT_C4Hwnd)) or (WinExist("ahk_id" HMenuCLIHwnd)) or (WinExist("ahk_id" HMenuAHKHwnd))	;to quickly exit default / higher priority part of script processing next pressed character. just after that part the hotkeys are processed.
 		return
 
@@ -608,6 +616,11 @@ F_OneCharPressed(ih, Char)
  	v_InputString .= Char
 	if (v_Qinput)
 		v_Qinput .= Char
+	if (ini_UseManager) and (F_RecognizeHotstring(Char))
+	{
+		Critical("Off")
+		return
+	}
 
 	if (StrLen(v_InputString) > 1)
 		f_EndCharDetected := F_CheckBeforeLastChar(v_InputString)
@@ -664,6 +677,8 @@ F_InitiateInputHook()	;why InputHook: to process triggerstring tips.
 ,	v_InputH.OnKeyUp 		:= F_BackspaceProcessing	;this function is run whenever Backspace key or LShift or RShift is up 
 ,	v_InputH.OnEnd			:= F_InputHookOnEnd
 	v_InputH.KeyOpt("{Backspace}{LShift}{RShift}", "N")				;Backspace is not Char ;N: Notify. Causes the OnKeyDown and OnKeyUp callbacks to be called each time the key is pressed.
+	if (ini_UseManager)
+		v_InputH.KeyOpt("{All}", "N")	;see F_OnKeyDown
 	v_InputH.Start()
 	; OutputDebug, % A_ThisFunc . A_Space . "ini_MinSendLevel:" . ini_MinSendLevel . "|" . A_Space . v_InputH.MinSendLevel . "`n"
 }
@@ -675,6 +690,16 @@ F_OnKeyDown(ih, VK, SC)	;On Key Down
 	local 	WhatWasDown := GetKeyName(Format("vk{:x}sc{:x}", VK, SC))
 		,	KeyIsDownPhysically := 0
 	
+	if (ini_UseManager)
+	{
+		o_Manager.KeyDown(VK)
+		F_ManagerKeyDown(WhatWasDown)
+		if (WhatWasDown != "Backspace") and (WhatWasDown != "LShift") and (WhatWasDown != "RShift")
+		{
+			Critical("Off")
+			return
+		}
+	}
 	Sleep(1)	;sequence of events: function F_OnKeyDown is run automatically (like interruption), next we need to read-out physical state of key, so some time is necessary (sleep) to set keyboard state before it can be read. Interestingly 1 ms seems to be enough. It looks like any sleep (delay) is required.
 	KeyIsDownPhysically := GetKeyState(WhatWasDown, "P")	;it is necessary to recognize if key was pressed physically or logically as 3x scripts run on the same time and ShiftFunctions sends out many Shift key presses.
 	; OutputDebug, % A_ThisFunc . A_Space . "B" . "`n"
@@ -743,7 +768,7 @@ F_BackspaceProcessing(ih, VK, SC)	;this function is run whenever Backspace key o
 	; OutputDebug, % "Q:" . v_Qinput . "|" . A_Space . "I:" . v_InputString . "|" . "`n"
 	if (f_WasReset)
 	{
-		Hotstring("Reset")
+		F_ResetRecognition()
 		v_InputString 	:= ""
 	,	f_WasReset 	:= false
 		; OutputDebug, % "Double Shift reset" . "`n"
@@ -797,6 +822,8 @@ F_SwitchHotstrings(decision)	;to enable or disable all hotstring definitions
 	global	;assume global mode
 	local key := 0, value := ""
 
+	if (ini_UseManager)	;f_HotstringsSuspended is checked before recognition, so nothing has to be switched
+		return
 	for key, value in a_EnableDisable
 	{
 		if (value = "En")
@@ -940,6 +967,8 @@ F_Undo()	;turning off of * option requires special conditions.
 				}
 		}
 		v_UndoTriggerstring := ""
+		if (ini_UseManager)
+			o_Sequences.Reset()
 		F_UndoSignalling()
 	}
 }
@@ -1123,7 +1152,7 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 		,	index := 1
 		,	GCSize_X := 0, GCSize_Y := 0, GCSize_W := 0, GCSize_H := 0, GCSize_ := 0
 		,	Margin := 8	;pixels
-		,	ThisHotkey := A_ThisHotkey, EndChar := A_EndChar
+		,	ThisHotkey := F_ThisHotkey(), EndChar := F_LastEndChar()
 		,	SingleKey := ""
 		,	WhatWasPressed := ""
 		,	OutputVarPID := 0
@@ -1254,6 +1283,11 @@ F_ModifyHDef(Triggerstring, Options, HotstringText, OutFun, DefOnOff, Library)
 		,	HC2SubstOpt := ""	;hotstring (definition) C2 substitute options (string); variable to keep that user wants to set up C2 option for order of letters; actually what is set for HotstringText function is "" option instead of "C2" option
 
 	HotIf()	;definitions are valid in all windows. Thread of a hotkey limited to a window (F9, F10) passes its limit to Hotstring(): existing definitions would not be found.
+	if (ini_UseManager)	;own recognition, AutoHotkey does not know this definition
+	{
+		o_Sequences.List[F_SequenceOf(Library)].Set(RegExReplace(Options, "[^\x21-\x7E]"), F_ConvertEscapeSequences(Triggerstring), OutFun, HotstringText, DefOnOff ? true : false)
+		return
+	}
 	DefOnOff := DefOnOff and !f_HotstringsSuspended	;F10
 	if (InStr(Options, "O", A_StringCaseSense))
 		Oflag := true
@@ -1585,13 +1619,13 @@ F_HMenu_Mouse(SendFun, *) ; Handling of mouse events for F_HMenu_Output;The subr
 	,	OutputVarTemp 			:= F_FollowCaseConformity(OutputVarTemp, v_InputString, v_Options)
 	,	OutputVarTemp 			:= F_ConvertEscapeSequences(OutputVarTemp)
 	,	v_InputH.VisibleText 	:= true
-		v_InputH.Stop()
+		F_BeginOutput()
 		Switch SendFun, false
 		{
 			Case "MSI":	F_SendIsOflag(OutputVarTemp, Ovar, "SI")
 			Case "MCL":	F_ClipboardPaste(OutputVarTemp, Ovar, v_EndChar)
 		}
-		v_InputH.Start()
+		F_EndOutput()
 
 		if (ini_MHSEn)
 			V1_SoundBeep(ini_MHSF, ini_MHSD)
@@ -1603,6 +1637,7 @@ F_HMenu_Mouse(SendFun, *) ; Handling of mouse events for F_HMenu_Output;The subr
 			V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "MSI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . OutputVarTemp . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
 		v_UndoTriggerstring 	:= v_InputString
 	,	v_InputString 			:= ""
+		F_MenuWritten(OutputVarTemp, SendFun)
 	}
 	; OutputDebug, % A_ThisFunc . A_Space . "E" . A_Space . "V1_ErrorLevel:" . V1_ErrorLevel . "|" . "`n"
 	Critical("Off")
@@ -1616,7 +1651,7 @@ F_CheckNonAlpha(ThisHotkey)	;if v_InputString contains non-alpha characters, the
 
 	DefTriggStr			:= SubStr(ThisHotkey, (InStr(ThisHotkey, ":", false, 1, 2) + 1)<1 ? (InStr(ThisHotkey, ":", false, 1, 2) + 1)-1 : (InStr(ThisHotkey, ":", false, 1, 2) + 1))	;extract all characters after the second ":"
 ,	DefTriggLen			:= StrLen(DefTriggStr)
-	if (A_EndChar)
+	if (F_LastEndChar())
 		v_InputString		:= SubStr(v_InputString, 1, -1)	;omit the last character
 	if (StrLen(v_InputString) > DefTriggLen)
 		v_InputString		:= SubStr(v_InputString, (-DefTriggLen + 1)<1 ? (-DefTriggLen + 1)-1 : (-DefTriggLen + 1))
@@ -1629,8 +1664,8 @@ F_HMenu_Output(ReplacementString, Oflag, SendFun, *)
 	global	;assume-global mode
 	Critical("On")	;This line is necessary to protect against two concurretnt Hotstrings listboxes on the screen: HMenu and triggerstring tips. Without this line the F_OneCharPressed interrupts this function.
 	local	a_MCSIMenuPos 	:= []
-		, 	ThisHotkey 	:= A_ThisHotkey
-		, 	EndChar 		:= A_EndChar
+		, 	ThisHotkey 	:= F_ThisHotkey()
+		, 	EndChar 		:= F_LastEndChar()
 		,	SingleKey 	:= ""
 		,	WhatWasPressed := ""
 		,	f_Shift 		:= false
@@ -1763,7 +1798,7 @@ F_RWinEndChar()
 F_EndCharToSend()	;EndChar is sent again, because AutoHotkey erased it together with the triggerstring. With option B0 nothing was erased, so it is still on the screen.
 {
 	global	v_Options
-	return InStr(v_Options, "B0") ? "" : A_EndChar
+	return InStr(v_Options, "B0") ? "" : F_LastEndChar()
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; F_HMenu_Mouse -> F_SendIsOflag; F_SimpleOutput -> F_SendIsOflag
@@ -1796,6 +1831,8 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 					if (F_IsShiftFunctions())	;detects if ShiftFunctions.exe exists. Answer to this question is available in V1_ErrorLevel. If it exists, send out the last character with SendLevel high enough to get to ShiftFunctions. Caveat: also second instance of Hotstrings will get it.
 					{
 						LastChar 		:= SubStr(OutputString, -1)		;only last character is copied
+						if (ini_UseManager) and (isAlpha(LastChar))
+							o_Manager.ExpectEcho(LastChar)
 						if isAlpha(LastChar)
 							IsLCalpha := true
 						if (IsLCalpha)
@@ -1907,7 +1944,7 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 			else
 				SendInput(FirstPart)
 			Hotstring("Reset")
-			SendLevel(ini_SendLevel)
+			SendLevel(F_OutputLevel())
 			if (Oflag = false)
 			{
 				SendInput(SecondPart)
@@ -1939,6 +1976,7 @@ F_SendIsOflag(OutputString, Oflag, SendFun)	;F_HMenu_Output() -> F_SendIsOflag; 
 						SendLevel(0)
 						return
 				}
+			SendLevel(F_OutputLevel())
 			if (Oflag = false)
 			{
 				SendInput(OutputString)
@@ -1957,8 +1995,8 @@ F_SimpleOutput(ReplacementString, Oflag, SendFun, *)	;the last parameter: name o
 {
 	global	;assume-global mode of operation
 	Critical("On")
-	local	ThisHotkey 	:= A_ThisHotkey 
-		,	EndChar 		:= A_EndChar 
+	local	ThisHotkey 	:= F_ThisHotkey() 
+		,	EndChar 		:= F_LastEndChar() 
 		,	temp 		:= 0
 		,	LastChar 		:= SubStr(ReplacementString, -1)
 		,	TheRest 		:= ""
@@ -1999,9 +2037,10 @@ F_SimpleOutput(ReplacementString, Oflag, SendFun, *)	;the last parameter: name o
 	}	
 	
 	; OutputDebug, % A_ThisFunc . A_Space . "SendFun:" . SendFun . "|" . "`n"
-	v_InputH.Stop()	;Stop InputHook to prevent capturing the sent replacement text
+	v_Written := ReplacementString
+	F_BeginOutput()	;Stop InputHook to prevent capturing the sent replacement text
 	F_SendIsOflag(ReplacementString, Oflag, SendFun)
-	v_InputH.Start()	;Restart InputHook
+	F_EndOutput()	;Restart InputHook
 	F_EventSigOrdHotstring()
 	temp := F_DetermineGain2(v_InputString, ReplacementString)
 	v_CntCumGain += temp, v_LogCounter++	;counted also if the log is switched off
@@ -2194,6 +2233,7 @@ HK1_Esc() {
 		V1_Gui("HMenuAHK: Destroy")
 		V1_Gui("HMenuCLI: Destroy")
 		Send("{Raw}" v_InputString)	;SendRaw in order to correctly produce escape sequences from v_InputString ({}^!+#)
+		F_MenuCancelled(v_InputString)
 		v_InputString 			:= ""
 	,	v_InputH.VisibleText 	:= true
 	return
@@ -2438,7 +2478,7 @@ return
 ;##############################################
 HK62_Del() {
 	global
-	Hotstring("Reset")
+	F_ResetRecognition()
 	ToolTip()	;this line is necessary to close tooltips.
 	V1_Gui("Tt_HWT: Hide")	;Tooltip _ Hotstring Was Triggered
 	V1_Gui("Tt_ULH: Hide")	;Tooltip _ Undid the Last Hotstring
@@ -2460,7 +2500,7 @@ HK63_Control() {
 	if (!WinExist("ahk_id" HMenuCLIHwnd)) and (!WinExist("ahk_id" HMenuAHKHwnd))
 	{
 		; OutputDebug, % "Hotstring(""reset"")" . "`n"
-		Hotstring("Reset")
+		F_ResetRecognition()
 		v_InputString := ""
 	}	
 return 
@@ -2475,7 +2515,7 @@ HK64_Esc() {
 	F_DestroyTriggerstringTips(ini_TTCn)
 	if (!WinExist("ahk_id" HMenuCLIHwnd)) and (!WinExist("ahk_id" HMenuAHKHwnd))
 		v_InputString := ""
-	Hotstring("Reset")
+	F_ResetRecognition()
 return
 }
 ;##############################################

@@ -1,6 +1,6 @@
 # Design: InputHookManager and sequences of Hotstrings
 
-State: **proposal, waits for approval by the author**. Nothing described here is a part of the program yet. Planned version: 4.1.0.
+State: **approved by the author on 2026-12-29**. Step 1 (section 9) is ready for the manual test, the other steps are not started. Planned version: 4.1.0.
 
 ## 1. What it solves
 
@@ -52,6 +52,35 @@ Each of them can be used without the other one: *InputHookManager* + *ShiftFunct
 | :--- | :--- | :--- |
 | **Answers** | *ShiftFunctions*, *Hotstrings* | The manager asks and waits for an answer: *nothing*, or *replace the last n characters with this text*. |
 | **Watches** | *KeyboardAndMouseStats* | The manager only informs about keys and does not wait, so a watching program can never slow down typing. |
+
+### Several hooks at the same time
+
+How Windows handles them ([documentation](https://learn.microsoft.com/en-us/windows/win32/winmsg/about-hooks)):
+
+- Each program has at most one keyboard hook here. All *InputHook* objects, hotkeys and hotstrings of one AutoHotkey program use the same one.
+- Hooks are a queue, not a race. The program which installed its hook as the last one gets each key as the first one. The next program gets it after the previous one has finished.
+- Each program can pass the key on or block it. If it blocks the key, the next programs do not see it at all.
+- A slow program delays all next ones, and the letter on the screen too. If it does not answer in time (at most 1 s), Windows removes its hook **without any message**.
+
+Measured with three programs, started in the order 1, 2, 3:
+
+| Time after pressing the key | third | second | first |
+| :--- | ---: | ---: | ---: |
+| All are fast | 0.08 ms | 0.16 ms | 0.23 ms |
+| The third one is slow (40 ms) | 1 ms | 41 ms | 42 ms |
+
+So there is no race for the key. The race begins one step later:
+
+1. **Reaction.** A program notices the key, passes it on, and only then prepares its answer. If two programs answer to the same key, both send texts at the same time, and nobody decides about the order.
+2. **Sent texts are keys, too.** They go through the hooks of all programs again. Each program has to guess what to ignore: this is the reason for *SendLevel* and *MinSendLevel*, and this is how the dot in `api. cat` was lost.
+3. **The order changes** with each restart of one of the programs.
+4. **Slower output.** If another AutoHotkey program has a hook, `SendInput` cannot protect the sent text from keys pressed at the same time.
+
+*InputHookManager* solves 1 to 3 for connected programs: one hook, one program which writes, fixed order. Other programs with hooks can stay, e.g. *KeyboardAndMouseStats*, because it only watches. Rules which follow from it:
+
+- the manager only notes the key in its hook, all work is done later, so Windows never has to wait for it,
+- it installs its hook again after unlocking of Windows and after sleep, because a removed hook gives no message (step 2),
+- it waits with a correction until the key is on the screen. A program is informed about a key **before** the key has passed hooks of other programs, so a correction sent at once would overtake it. Windows marks the key as pressed only after all hooks have finished, and this is what the manager checks (at most 40 ms).
 
 ## 4. Safety
 
@@ -165,9 +194,37 @@ Each step ends with a manual test by the author. The next one starts after accep
 >
 > **Can I use only one of them?** Yes, *ShiftFunctions* without *Hotstrings* and the other way round.
 
-## 11. To be confirmed by the author
+## 11. Confirmed by the author on 2026-12-29
 
-1. One common text for all sequences (section 5), so that the order 1, 2, 3 keeps capital letters after `[` and `]`.
-2. Libraries are assigned to sequences, and only tips have separate settings for each sequence (section 5).
-3. The new repository *InputHookManager*: it has to be created on the web page of GitHub, empty, with the MIT license. It is necessary before step 2.
-4. The switch *Use InputHookManager*, off at first (section 8).
+1. One common text for all sequences.
+2. Libraries are assigned to sequences, and only tips have separate settings for each sequence. To be checked in practice.
+3. The switch *Use InputHookManager*, off at first.
+4. The repository [InputHookManager](https://github.com/mslonik/InputHookManager) was created by the author.
+
+## 12. Step 1: how to test it
+
+1. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* (version 1).
+2. Copy .csv files of *Hotstrings2* and *Hotstrings3* to the folder *Libraries* of *HotstringsV2*. **Do not overwrite a file with the same name**: rename the new one first, e.g. *Exceptions.csv* to *S3_Exceptions.csv*. Then menu *Libraries* → *Load new and changed .csv files*, answer *Yes*.
+3. Menu *Configuration* → *Sequences* → *Use InputHookManager*. The application is reloaded.
+4. Menu *Configuration* → *Sequences* → *2. Hotstrings2*: choose libraries which belong to it. The same for *3. Hotstrings3*. A library which is not chosen anywhere belongs to *Hotstrings1*.
+5. Type `api. cat`, `np. cat`, `yes[ cat] dog`.
+
+To go back, choose *Use InputHookManager* once more. Everything works as before.
+
+Results of tests on 2026-12-29:
+
+| Test | Result |
+| :--- | :--- |
+| All 7 643 enabled definitions typed in a simulation | all recognized |
+| 27 texts with all options and output functions, typed with real keys (40 ms), compared with AutoHotkey | the same (1 difference is intended: a definition of the third sequence) |
+| 8 texts with sequences, menus and exceptions, real keys, 40 ms and 15 ms between keys | all correct |
+| Very fast typing, 12 ms between keys, 3 times | *InputHookManager* 3 correct, AutoHotkey 2 correct |
+| Everything with the switch off | the same as in 4.0.1 |
+
+Not tested yet: together with *ShiftFunctions*, function *Picture (P)*, everyday work.
+
+Differences in step 1:
+
+- Exceptions without a text, e.g. `np.`, do not display the tooltip *Hotstring was triggered!* and are not counted.
+- *F10* switches immediately, because definitions do not have to be registered in AutoHotkey one by one.
+- The sequence is not displayed in the list of libraries yet, only in the menu.
