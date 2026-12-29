@@ -26,7 +26,7 @@ CoordMode("Mouse", "Screen")		; Only Screen makes sense for functions prepared i
 global AppIcon			:= "hotstrings.ico" ; Imagemagick: convert hotstrings.svg -alpha off -resize 96x96 -define icon:auto-resize="96,64,48,32,16" hotstrings.ico
 ;@Ahk2Exe-Let 			U_AppIcon=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% 	; Keep this line and the previous one together
 ;@Ahk2Exe-SetMainIcon  	%U_AppIcon%
-global AppVersion		:= "3.6.25"	;beginning on 2024-05-13 (Monday), only free version again 
+global AppVersion		:= "4.0.0"	;AutoHotkey 2, definitions in a database
 ;@Ahk2Exe-Let 			U_AppVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% ; Keep this line and the previous one together
 
 ;The compiler will be run at least once for each Base directive line. Only for .exe  Base it is possible to encrypt content!
@@ -385,8 +385,9 @@ V1_Menu("SubmenuReload", "Add", TransA["Reload in default mode"] . "`tShift + Ct
 V1_Menu("SubmenuReload", "Add", TransA["Reload in silent mode"], "F_ReloadApplication")
 V1_Menu("AppSubmenu", "Add", TransA["Reload"], ":SubmenuReload")
 
-V1_Menu("AppSubmenu", "Add", TransA["Suspend Hotstrings and all tips"] . "`tF10", "F_SuspendTipsAndHotkeys")
-V1_Menu("AppSubmenu", "Add", TransA["Suspend all tips"] . "`tF11", "F_SuspendAllTips")
+V1_Menu("AppSubmenu", "Add", TransA["Hotstrings active"] . "`tF10", "F_SuspendTipsAndHotkeys")
+V1_Menu("AppSubmenu", "Add", TransA["Triggerstring tips active"] . "`tF11", "F_SuspendAllTips")
+F_ShowTicks()
 V1_Menu("AppSubmenu", "Add", TransA["Exit"], "F_Exit")
 V1_Menu("AppSubmenu", "Add")	;To add a menu separator line, omit all three parameters.
 V1_Menu("AppSubmenu", "Add", TransA["Application hotstrings && hotkeys"], "F_InternalHot")

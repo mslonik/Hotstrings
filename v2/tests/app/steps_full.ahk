@@ -385,13 +385,13 @@ Active()	;number of active hotstrings
 		n += State
 	return n
 }
-Ticks()	;of F10 and F11 in the menu of the system tray and in the menu Application, e.g. "x- x-"
+Ticks()	;of F10 and F11 in the menu of the system tray and in the menu Application, e.g. "x- x-": hotstrings work, tips are switched off
 {
 	local Out := "", M, Item, Text := Buffer(1024), State
 	for M in [A_TrayMenu, T_V1.Menus["AppSubmenu"]]
 	{
 		Out .= A_Index = 1 ? "" : " "
-		for Item in [TransA["Suspend Hotstrings and all tips"] "`tF10", TransA["Suspend all tips"] "`tF11"]
+		for Item in ["Hotstrings active`tF10", "Triggerstring tips active`tF11"]
 		{
 			State := "?"
 			loop DllCall("GetMenuItemCount", "Ptr", M.Handle)
@@ -431,23 +431,25 @@ SuspendState(What, Hotstrings, Tips, MenuTicks)
 SuspendAll()	;F10 and F11 in both windows
 {
 	local n := Active()
-	Expect(n > 100, 1), SuspendState("start", n, "111", "-- --")
+	Expect(n > 100, 1), SuspendState("start", n, "111", "xx xx")
 	loop 2
 	{
-		HK40_F11(), SuspendState("F11 off", n, "000", "-x -x"), HK40_F11(), SuspendState("F11 on", n, "111", "-- --")
-		InMainWindow(HK39_F10), SuspendState("F10 off", 0, "000", "xx xx"), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 0)
-		InMainWindow(HK39_F10), SuspendState("F10 on", n, "111", "-- --"), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 1)
+		HK40_F11(), SuspendState("F11 off", n, "000", "x- x-"), HK40_F11(), SuspendState("F11 on", n, "111", "xx xx")
+		InMainWindow(HK39_F10), SuspendState("F10 off", 0, "000", "-- --"), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 0)
+		InMainWindow(HK39_F10), SuspendState("F10 on", n, "111", "xx xx"), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 1)
 		F_ToggleRightColumn()
 	}
-	HK40_F11(), HK39_F10(), SuspendState("F11, F10", 0, "000", "xx xx"), HK39_F10(), SuspendState("F11, F10, F10", n, "111", "-- --")
-	HK40_F11(), SuspendState("F11 after F10", n, "000", "-x -x"), HK40_F11(), SuspendState("F11 again", n, "111", "-- --")
-	HK39_F10(), HK40_F11(), SuspendState("F10, F11", 0, "111", "x- x-"), HK39_F10(), SuspendState("F10, F11, F10", n, "111", "-- --")
-	F_SuspendTipsAndHotkeys("disable"), SuspendState("hsdisable/", 0, "000", "xx xx"), HK39_F10(), SuspendState("hsdisable/, F10", n, "111", "-- --")
-	F_SuspendTipsAndHotkeys("enable"), SuspendState("hsenable/", n, "111", "-- --"), Expect(V1_GuiControlGet("Enabled", IdEdit1), 1), Expect(V1_GuiControlGet("Enabled", IdEdit1b), 1)
-	HK40_F11(), F_ToggleTt(), SuspendState("F11, tips switched on by shortcut", n, "111", "-- --")
+	HK40_F11(), HK39_F10(), SuspendState("F11, F10", 0, "000", "-- --"), HK39_F10(), SuspendState("F11, F10, F10", n, "111", "xx xx")
+	HK40_F11(), SuspendState("F11 after F10", n, "000", "x- x-"), HK40_F11(), SuspendState("F11 again", n, "111", "xx xx")
+	HK39_F10(), HK40_F11(), SuspendState("F10, F11", 0, "111", "-x -x"), HK39_F10(), SuspendState("F10, F11, F10", n, "111", "xx xx")
+	F_SuspendTipsAndHotkeys("disable"), SuspendState("hsdisable/", 0, "000", "-- --"), HK39_F10(), SuspendState("hsdisable/, F10", n, "111", "xx xx")
+	F_SuspendTipsAndHotkeys("enable"), SuspendState("hsenable/", n, "111", "xx xx"), Expect(V1_GuiControlGet("Enabled", IdEdit1), 1), Expect(V1_GuiControlGet("Enabled", IdEdit1b), 1)
+	HK40_F11(), F_ToggleTt(), SuspendState("F11, tips switched on by shortcut", n, "111", "xx xx")
 	global ini_UHTtEn := false
-	HK40_F11(), HK40_F11(), SuspendState("tips switched off in configuration", n, "101", "-- --"), HK39_F10(), HK39_F10(), SuspendState("the same, F10", n, "101", "-- --")
+	HK40_F11(), HK40_F11(), SuspendState("tips switched off in configuration", n, "101", "xx xx"), HK39_F10(), HK39_F10(), SuspendState("the same, F10", n, "101", "xx xx")
 	ini_UHTtEn := true
+	F_ToggleTt(), SuspendState("triggerstring tips switched off by shortcut", n, "110", "x- x-"), HK39_F10(), HK39_F10(), SuspendState("the same, F10, F10", n, "110", "x- x-")
+	HK40_F11(), SuspendState("the same, F11", n, "111", "xx xx"), HK40_F11(), HK40_F11(), SuspendState("F11, F11", n, "111", "xx xx"), F_ToggleTt(), F_ToggleTt()
 	HK39_F10(), F_ToggleRightColumn(), HK39_F10(), Expect(V1_GuiControlGet("Enabled", IdEdit1), 1, "right column"), Expect(V1_GuiControlGet("Enabled", IdEdit1b), 1, "right column"), F_ToggleRightColumn()
 	return n " hotstrings"
 }

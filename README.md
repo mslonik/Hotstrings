@@ -425,7 +425,7 @@ You can type them in any program:
 
 While you are typing, a small window lists triggerstrings which begin with the same characters. You can learn new abbreviations in this way.
 
-- *F11* in the main window suspends them.
+- *F11* in the main window switches them off and on. The menu of the icon next to the clock shows the state: a tick at *Triggerstring tips active* means that they are on.
 - *Libraries* → *Enable/disable triggerstring tips* switches them for single libraries.
 - *Configuration* → *Events: signalling* and *Events: styling* change their place, time, order, number, colours and font.
 
@@ -647,7 +647,7 @@ Your settings, libraries and database are not a part of the .zip file, so they s
 <summary>Nothing happens when I type a triggerstring</summary>
 
 - Is the icon of *Hotstrings* visible next to the clock? If not, run *HotstringsV2.ahk*.
-- Hotstrings may be suspended. Open the main window (*Win + Ctrl + H*) and press *F10*.
+- Hotstrings may be suspended. Click the icon with the right mouse button: *Hotstrings active* should have a tick. If it does not, click it.
 - Is the definition there? Press *F3* and search for it. *Dis* in the column *En/Dis* means that it is switched off.
 - Does the definition have the option `*`? If not, type a space or another EndChar after it.
 - Does it work in Notepad, but not in one program? The program may be run as administrator, see [Limitations](#how-hotstrings-work).

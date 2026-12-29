@@ -43,6 +43,19 @@ Events(Tab, Prefix, On, Off, Tests, First, Section, Key, SavedOn := 1, SavedOff 
 	F_GuiEvents(), Expect(IsShown(GuiEventsHwnd), 1), Press(%Id On%), Press(%Id "B" First%), Press(%Id "B" (First + 2)%), Expect(IsShown(GuiEventsHwnd), 0, "Cancel"), Expect(Saved(Section, Key), SavedOn, "Cancel")
 	Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1, "main window")
 }
+TipsTick()	;tick in the menu of the system tray
+{
+	local Text := Buffer(1024)
+	loop DllCall("GetMenuItemCount", "Ptr", A_TrayMenu.Handle)
+	{
+		DllCall("GetMenuStringW", "Ptr", A_TrayMenu.Handle, "UInt", A_Index - 1, "Ptr", Text, "Int", 500, "UInt", 0x400)
+		if (StrGet(Text, "UTF-16") = "Triggerstring tips active`tF11")
+			return DllCall("GetMenuState", "Ptr", A_TrayMenu.Handle, "UInt", A_Index - 1, "UInt", 0x400, "UInt") & 8 ? 1 : 0
+	}
+	return "not found"
+}
+Step("tick after start", () => Expect(TipsTick(), 1))
+Step("tick after a change in configuration", () => (F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", 4), Press(IdEvTt_R2), Press(IdEvTt_B2), Expect(TipsTick(), 0), Press(IdEvTt_R1), Press(IdEvTt_B3), Expect(TipsTick(), 1)))
 Step("events: basic hotstring", () => Events(1, "BH", "R1", "R2", 2, 3, "Event_BasicHotstring", "OHTtEn"))
 Step("events: menu", () => Events(2, "MH", "R3", "R4", 1, 2, "Event_MenuHotstring", "MHSEn"))
 Step("events: undo", () => Events(3, "UH", "R1", "R2", 2, 3, "Event_UndoHotstring", "UHTtEn"))

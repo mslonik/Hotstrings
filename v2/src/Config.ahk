@@ -1259,6 +1259,7 @@ have to be escaped in the following form:					= have to be escaped in the follow
 Header of library										= Header of library
 Help: AutoHotkey Hotstrings reference guide					= Help: AutoHotkey Hotstrings reference guide
 Help: Hotstrings application								= Help: Hotstrings application
+Hotstrings active										= Hotstrings active
 Hotstring 											= Hotstring
 Hotstring added to the file								= Hotstring added to the file
 Hotstrings application technical support e-mail: support@hotstrings.com = Hotstrings application technical support e-mail: support@hotstrings.com
@@ -1553,8 +1554,6 @@ Static triggerstring / hotstring menus						= Static triggerstring / hotstring m
 Style of GUI											= Style of GUI
 Such file already exists									= Such file already exists
 Support: technical issue request							= Support: technical issue request
-Suspend all tips										= Suspend all tips
-Suspend Hotstrings and all tips							= Suspend Hotstrings and all tips
 suspend triggerstrings tips and hotstrings					= suspend triggerstrings tips and hotstrings
 )"
 
@@ -1654,6 +1653,7 @@ Triggerstring tips 										= Triggerstring tips
 Triggerstring tips  are now								= Triggerstring tips  are now
 Triggerstring tips have been loaded from the following library file to memory: = Triggerstring tips have been loaded from the following library file to memory:
 Triggerstring tips related to the following library file have been unloaded from memory: = Triggerstring tips related to the following library file have been unloaded from memory:
+Triggerstring tips active								= Triggerstring tips active
 Triggerstring tips styling								= Triggerstring tips styling
 Triggerstring tooltip timeout in [ms]						= Triggerstring tooltip timeout in [ms]
 Type													= Type

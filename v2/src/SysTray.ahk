@@ -141,8 +141,7 @@ F_SuspendTipsAndHotkeys(parameter*)	;F10; parameter: "enable", "disable" or anyt
 		F_SwitchHotstrings("disabled")
 		if (!Before)	;Disable all GuiControls for time of adding / editing of d(t, o, h), in both windows
 			F_GuiHS3_EnDis("Disable"), F_GuiHS4_EnDis("Disable")
-		V1_Menu("Tray", "Check", TransA["Suspend Hotstrings and all tips"] . "`tF10")
-		V1_Menu("AppSubmenu", "Check", TransA["Suspend Hotstrings and all tips"] . "`tF10")
+		F_ShowTicks()
 		IsSwitching := false
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Hotstring definitions are now SUSPENDED."] . "`n`n" . TransA["It means other script threads are still running. Triggerstring tips are off for your convenience."])
 	}
@@ -155,8 +154,7 @@ F_SuspendTipsAndHotkeys(parameter*)	;F10; parameter: "enable", "disable" or anyt
 			F_GuiHS3_EnDis("Enable"), F_GuiHS4_EnDis("Enable")
 		Hotstring("Reset")
 		v_InputString := ""
-		V1_Menu("Tray", "UnCheck", TransA["Suspend Hotstrings and all tips"] . "`tF10")
-		V1_Menu("AppSubmenu", "UnCheck", TransA["Suspend Hotstrings and all tips"] . "`tF10")
+		F_ShowTicks()
 		IsSwitching := false
 		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Hotstring definitions are now ACTIVE."] . "`n`n" . TransA["It means triggerstring tips state is restored and hotstring definitions will be triggered as usual."])
 	}
@@ -170,8 +168,9 @@ F_SuspendAllTips(AllTipsState, MsgBoxState)	;F11; AllTipsState: true = tips on, 
 		,	temp_ini_TTTtEn := true
 	local	Hotstrings := TransA[f_HotstringsSuspended ? "Hotstring definitions are now SUSPENDED." : "Hotstring definitions are still active."]
 
-	if (IsNumber(AllTipsState) ? AllTipsState : f_TipsSuspended)	;enable previously disabled tooltips
+	if (IsNumber(AllTipsState) ? AllTipsState : !ini_TTTtEn)	;enable previously disabled tooltips
 	{
+		v_InputH.Start()	;stopped by F10
 		if (f_TipsSuspended)
 		{
 			if (temp_ini_OHTtEn)
@@ -181,11 +180,12 @@ F_SuspendAllTips(AllTipsState, MsgBoxState)	;F11; AllTipsState: true = tips on, 
 			if (temp_ini_TTTtEn)
 				ini_TTTtEn := true
 		}
+		if (!IsNumber(AllTipsState))	;F11 pressed when triggerstring tips were switched off in configuration
+			ini_TTTtEn := true
 		f_TipsSuspended := false
+		F_ShowTicks()
 		Hotstring("Reset")
 		v_InputString := ""
-		V1_Menu("Tray", "UnCheck", TransA["Suspend all tips"] . "`tF11")
-		V1_Menu("AppSubmenu", "UnCheck", TransA["Suspend all tips"] . "`tF11")
 		if (MsgBoxState)
 			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE."] . "`n`n" . Hotstrings)
 	}
@@ -198,18 +198,29 @@ F_SuspendAllTips(AllTipsState, MsgBoxState)	;F11; AllTipsState: true = tips on, 
 		ini_UHTtEn := false	;Undid Hotstring Triggerstring tip Enable
 		ini_TTTtEn := false	;Triggerstring Tips Enable
 		F_DestroyTriggerstringTips(ini_TTCn)
-		V1_Menu("Tray", "Check", TransA["Suspend all tips"] . "`tF11")
-		V1_Menu("AppSubmenu", "Check", TransA["Suspend all tips"] . "`tF11")
+		F_ShowTicks()
 		if (MsgBoxState)
 			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now SUSPENDED."] . "`n`n" . Hotstrings)
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ResumeTips()	;any of the tips was switched on in another way (shortcut, hstoggle/, configuration window) while all tips were suspended by F11
+F_ResumeTips()	;called after tips were switched in another way (shortcut, hstoggle/, configuration window). If all tips were suspended by F11 before, they are active again.
 {
 	global	;assume global mode
 	if (f_TipsSuspended and (ini_OHTtEn or ini_UHTtEn or ini_TTTtEn))
 		F_SuspendAllTips(true, false)
+	F_ShowTicks()
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ShowTicks()	;F10 and F11 in both menus, a tick means: it works
+{
+	global	;assume global mode
+	local	Name := ""
+	for Name in ["Tray", "AppSubmenu"]
+	{
+		V1_Menu(Name, f_HotstringsSuspended ? "UnCheck" : "Check", TransA["Hotstrings active"] . "`tF10")
+		V1_Menu(Name, ini_TTTtEn ? "Check" : "UnCheck", TransA["Triggerstring tips active"] . "`tF11")
+	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_InitiateTrayMenus(v_SilentMode)
@@ -239,8 +250,8 @@ F_InitiateTrayMenus(v_SilentMode)
 		V1_Menu("Tray", "Default", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["Silent mode"])
 		V1_Menu("Tray", "Add", TransA["Reload in default mode"] . "`tShift+Ctrl+R", "F_ReloadApplication")	;it is possible to reload, but then application will be run in default mode of operation (opposit to silent mode)
 		V1_Menu("Tray", "Add")	;line separator
-		V1_Menu("Tray", "Add", TransA["Suspend Hotstrings and all tips"] . "`tF10", "F_SuspendTipsAndHotkeys")
-		V1_Menu("Tray", "Add", TransA["Suspend all tips"] . "`tF11", "F_SuspendAllTips")
+		V1_Menu("Tray", "Add", TransA["Hotstrings active"] . "`tF10", "F_SuspendTipsAndHotkeys")
+		V1_Menu("Tray", "Add", TransA["Triggerstring tips active"] . "`tF11", "F_SuspendAllTips")
 		V1_Menu("Tray", "Add", TransA["Exit application"], "F_TrayExit")
 
 		Case "":
@@ -277,8 +288,8 @@ F_InitiateTrayMenus(v_SilentMode)
 			V1_Menu("Tray", "Add")	;line separator
 			V1_Menu("Tray", "Add", TransA["Application statistics"], "F_AppStats")
 			V1_Menu("Tray", "Add")	;line separator
-			V1_Menu("Tray", "Add", TransA["Suspend Hotstrings and all tips"] . "`tF10", "F_SuspendTipsAndHotkeys")
-			V1_Menu("Tray", "Add", TransA["Suspend all tips"] . "`tF11", "F_SuspendAllTips")
+			V1_Menu("Tray", "Add", TransA["Hotstrings active"] . "`tF10", "F_SuspendTipsAndHotkeys")
+			V1_Menu("Tray", "Add", TransA["Triggerstring tips active"] . "`tF11", "F_SuspendAllTips")
 			V1_Menu("Tray", "Add", TransA["Exit application"], "F_TrayExit")
 	}
 }
