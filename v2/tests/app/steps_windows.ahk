@@ -17,6 +17,19 @@ Texts()	;all texts of the program are in the language file
 	return n " texts"
 }
 Step("texts are in the language file", Texts)
+UnusedTexts()	;a translator should not work on texts which are not displayed any more
+{
+	local Source := FileRead(A_ScriptDir "\HotstringsV2.ahk", "UTF-8"), Key, Unused := "", n := 0
+	loop files, A_ScriptDir "\src\*.ahk"
+		Source .= FileRead(A_LoopFileFullPath, "UTF-8")
+	Source := StrReplace(StrReplace(Source, '``"', '"'), "``;", ";")
+	for Key in TransA
+		if (++n and !InStr(Source, '"' Key '"'))
+			Unused .= "[" Key "] "
+	Expect(Unused, ""), Expect(n > 400, 1)
+	return n " texts"
+}
+Step("no text of the language file is unused", UnusedTexts)
 OldLanguageFile()	;texts which did not exist in an older version must not be empty
 {
 	global

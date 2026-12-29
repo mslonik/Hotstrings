@@ -1,6 +1,6 @@
 # Action plan: Hotstrings for AutoHotkey 2.x
 
-State on 2026-12-29, version 4.0.0, branches `master` and `v2-upgrade`.
+State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 
 ## 1. Status
 
@@ -17,7 +17,7 @@ State on 2026-12-29, version 4.0.0, branches `master` and `v2-upgrade`.
 | 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
 | 10 | Comparison of version 2 with version 1 | done, see section 7; confirmed by the author |
 | 11 | Main branch `master` instead of `free` | done |
-| 12 | Release 4.0.0 | done, published on 2026-12-29 |
+| 12 | Releases 4.0.0 and 4.0.1 | done on 2026-12-29 |
 | 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
 | 14 | Counter of menu positions | **next step**, see section 8 |
 | 15 | Manager of instances, connected to the pipeline | planned, see section 8 |
@@ -129,7 +129,7 @@ Confirmed by tests: `api. cat` → `Application Programming Interface. Cat`, `np
 
 - The name is *HotstringsV2*, so it has its own folder *AppData\Local\HotstringsV2* and does not touch the present configuration.
 - Compared with v1: the same menus (two positions more: load and save .csv files), 66 hotkeys, 12 built-in commands (`hsstats/` etc.), settings in *Config.ini* and controls in windows.
-- Tested automatically: 83 unit tests and 172 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call about 90 % of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
+- Tested automatically: 83 unit tests and 173 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all buttons of configuration windows, keys, speed) and layout compared with pictures of v1. The steps call about 90 % of 420 functions. The other ones were tested with real typing, by downloads, conversion to .exe and installation, or are not used.
 - Tested with real keys: *F9*, *F10*, *F11* in the main window and typing in another window after each of them.
 - Tested by simulated typing with 7 700 definitions: correct down to 30 ms between keys.
 - Text functions of v1 and v2 (capital letters, escape sequences, gain) compared on 7 618 definitions, each typed as `abc`, `Abc` and `ABC`: no differences.
@@ -199,6 +199,7 @@ All 159 message boxes, menus, labels and descriptions under ⓘ were read; 234 t
 - The built-in help (`hstoggle/`), the place of library files, and the ranges of sound and timeout were described incorrectly.
 - If the script could not make a copy of itself before a change of encoding, it could delete the original file (also in v1). Now it stops first.
 - *English.txt* was written up to three times into the same file. Now it is written again only if the texts of the application change, and the previous file is kept as *English.old*. Translations in other files stay valid, because names of texts (left side) have not changed.
+- 174 texts which were not used any more (license keys, moving of folders etc.) were removed from the language file. A test keeps it clean.
 - Texts in columns are aligned in each language and on each scale of the screen.
 
 ## 8. Next steps
@@ -215,7 +216,6 @@ All 159 message boxes, menus, labels and descriptions under ⓘ were read; 234 t
 Ideas, not decided yet:
 
 - Menu *Application* → *Convert to executable (.exe)* is not active in version 2: it looks for the compiler in another folder and uses files of AutoHotkey 1. Conversion as described in the ReadMe works.
-- *English.txt* contains 174 texts which are not used any more, e.g. about license keys. They could be removed, so a translator would have less work.
 - Faster *F10*: now 3 to 5 s with 10 000 definitions.
 - Sounds in the background. Now the application waits until a sound ends (250 ms by default), and a hotstring menu appears after the sound.
 - One question about the location of files at the first start instead of three.
