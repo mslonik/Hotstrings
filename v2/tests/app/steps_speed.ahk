@@ -43,6 +43,31 @@ SameAsHotstrings()	;text in exported scripts is the same as sent by Hotstrings; 
 Step("export: the same text as from Hotstrings", SameAsHotstrings)
 Ms("F10: suspend all hotstrings", HK39_F10)
 Ms("F10: activate all hotstrings", HK39_F10)
+QuickTips()	;tips are created and destroyed by several threads at the same time, as at quick typing
+{
+	global	T_Threads := 0
+	local	End := A_TickCount + 2500, Errors := T_Errors
+	Critical("Off")
+	SetTimer(T_Destroy, 7), SetTimer(T_Create, 11)
+	while (A_TickCount < End)
+		v_InputString := "", F_OneCharPressed(v_InputH, "a"), F_DestroyTriggerstringTips(ini_TTCn), Sleep(-1)
+	SetTimer(T_Destroy, 0), SetTimer(T_Create, 0), F_DestroyTriggerstringTips(ini_TTCn), Sleep(150), F_DestroyTriggerstringTips(ini_TTCn)
+	Expect(T_Errors, Errors, "errors"), Expect(T_V1.Guis.Has("TT_C2"), 0), Expect(T_Threads > 50, 1)
+	DetectHiddenWindows(true)
+	Expect(WinExist("ahk_id" TT_C2Hwnd), 0, "window left on the screen"), DetectHiddenWindows(false)
+	return T_Threads " interruptions"
+}
+T_Destroy()
+{
+	global	T_Threads
+	T_Threads++, F_DestroyTriggerstringTips(ini_TTCn)
+}
+T_Create()
+{
+	global	T_Threads
+	T_Threads++, F_PTTT("ab"), F_ShowTipsNow()	;as after a break in typing
+}
+Step("tips: many threads at the same time", QuickTips)
 Matching(Text)
 {
 	local n := 0, key, value

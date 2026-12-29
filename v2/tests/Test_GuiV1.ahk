@@ -182,6 +182,24 @@ Test_DefaultWindowBelongsToThread()	;e.g. the tips window created by a timer in 
 	V1_Gui("Other: Destroy")
 }
 
+Test_WindowDestroyedTwice()	;an other thread destroys the same window, or creates it again, in the middle of its destruction
+{
+	local n := 0, New := ""
+	T_V1.Guis["Tst"] := {Name: "Tst", Gui: {Destroy: (*) => (++n = 1 ? V1_Gui("Tst: Destroy") : 0)}}
+	V1_Gui("Tst: Destroy"), T_Equal(T_V1.Guis.Has("Tst"), 0), T_Equal(n, 1)
+	T_V1.Guis["Tst"] := {Name: "Tst", Gui: {Destroy: (*) => V1_Gui("Tst: New")}}
+	V1_Gui("Tst: Destroy"), T_Equal(T_V1.Guis.Has("Tst"), 1, "the new window stays"), V1_Gui("Tst: Destroy")
+}
+
+Test_CommandForWindowDestroyedMeanwhile()	;v1 ignored commands for windows which do not exist
+{
+	local Obj
+	V1_Gui("Tst: New"), V1_Gui("Tst: Add", "Text", "HwndIdA", "x"), Obj := T_V1.Guis["Tst"]
+	Obj.Gui.DefineProp("Show", {Call: (*) => (V1_Gui("Tst: Destroy"), Gui.Prototype.Show.Call(Obj.Gui))})
+	V1_Gui("Tst: Show", "Hide"), T_Equal(T_V1.Guis.Has("Tst"), 0)
+	V1_Gui("Tst: New"), T_Throws(() => V1_Gui("Tst: Show", "wrong option"), "other errors are not hidden"), V1_Gui("Tst: Destroy")
+}
+
 F_TestKey()
 {
 	global T_Log .= V1_A_GuiEvent (V1_A_GuiEvent = "K" ? V1_A_EventInfo : "") " "

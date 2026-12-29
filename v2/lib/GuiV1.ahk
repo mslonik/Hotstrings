@@ -144,13 +144,10 @@ V1_Obj(Name, Create := true)
 {
 	if (Name = "")
 		Name := T_V1.Default
-	if (!T_V1.Guis.Has(Name))
-	{
-		if (!Create)
-			return ""
-		T_V1.Guis[Name] := T_V1Gui(Name)
-	}
-	return T_V1.Guis[Name]
+	local Obj := T_V1.Guis.Get(Name, "")
+	if (!Obj and Create)
+		T_V1.Guis[Name] := Obj := T_V1Gui(Name)
+	return Obj
 }
 
 V1_Items(Text, Delimiter, &Selected)	;"a|b||c" -> [a, b, c], Selected = 2
@@ -194,6 +191,18 @@ V1_Gui(Sub, P2 := "", P3 := "", P4 := "")
 	Obj := V1_Obj(Name, Command = "Add" or Command = "Font" or Command = "Color" or Command = "Margin" or Command = "Menu")
 	if (!Obj)	;v1 did nothing or created an empty, hidden window
 		return
+	try
+		V1_GuiCommand(Obj, Command, Sub, P2, P3, P4)
+	catch as e
+		if (!V1_IsGone(e))
+			throw e
+}
+
+V1_IsGone(e) => InStr(e.Message, "The control is destroyed") or InStr(e.Message, "Gui has no window")	;an other thread destroyed the window meanwhile; v1 ignored commands for windows and controls which do not exist
+
+V1_GuiCommand(Obj, Command, Sub, P2, P3, P4)
+{
+	local Name := Obj.Name, Title
 	switch Command
 	{
 		case "Add": V1_Add(Obj, P2, P3, P4)
@@ -234,10 +243,9 @@ V1_Gui(Sub, P2 := "", P3 := "", P4 := "")
 
 V1_Destroy(Name)
 {
-	if (!T_V1.Guis.Has(Name))
-		return
-	T_V1.Guis[Name].Gui.Destroy()
-	T_V1.Guis.Delete(Name)
+	local Obj := T_V1.Guis.Has(Name) ? T_V1.Guis.Delete(Name) : ""	;removed from the list first: in the middle of destruction an other thread can destroy or create the same window
+	if (Obj)
+		Obj.Gui.Destroy()
 }
 
 V1_ShowOptions(Options)	;v1 ignored e.g. "X" without number and accepted fractions
@@ -477,7 +485,17 @@ V1_Ctrl(Name, Id, &Obj := "")	;by handle, variable or text; "" if it does not ex
 	return ""
 }
 
-V1_GuiControl(Sub, Id, P3 := "")	;returns false if control does not exist (ErrorLevel in v1)
+V1_GuiControl(Params*)
+{
+	try
+		return V1_GuiControlNow(Params*)
+	catch as e
+		if (!V1_IsGone(e))
+			throw e
+	return 0
+}
+
+V1_GuiControlNow(Sub, Id, P3 := "")	;returns false if control does not exist (ErrorLevel in v1)
 {
 	local Name, Command, Obj, Ctrl, M, Selected
 	V1_Split(Sub, &Name, &Command)
@@ -571,7 +589,17 @@ V1_SetContent(Obj, Ctrl, Text)
 	}
 }
 
-V1_GuiControlGet(Sub := "", Id := "", P3 := "")
+V1_GuiControlGet(Params*)
+{
+	try
+		return V1_GuiControlGetNow(Params*)
+	catch as e
+		if (!V1_IsGone(e))
+			throw e
+	return ""
+}
+
+V1_GuiControlGetNow(Sub := "", Id := "", P3 := "")
 {
 	local Name, Command, Obj, Ctrl, h
 	V1_Split(Sub, &Name, &Command)
@@ -595,7 +623,17 @@ V1_GuiControlGet(Sub := "", Id := "", P3 := "")
 	throw ValueError("Unknown GuiControlGet command", -1, Sub)
 }
 
-V1_ControlPos(Sub, Id := "")
+V1_ControlPos(Params*)
+{
+	try
+		return V1_ControlPosNow(Params*)
+	catch as e
+		if (!V1_IsGone(e))
+			throw e
+	return {X: "", Y: "", W: "", H: ""}
+}
+
+V1_ControlPosNow(Sub, Id := "")
 {
 	local Name, Command, Ctrl, Obj, Origin, X, Y, W, H
 	V1_Split(Sub, &Name, &Command)
