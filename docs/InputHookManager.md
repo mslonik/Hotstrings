@@ -1,0 +1,173 @@
+# Design: InputHookManager and sequences of Hotstrings
+
+State: **proposal, waits for approval by the author**. Nothing described here is a part of the program yet. Planned version: 4.1.0.
+
+## 1. What it solves
+
+| Today | In 4.1.0 |
+| :--- | :--- |
+| *Hotstrings*, *Hotstrings2*, *Hotstrings3* and *ShiftFunctions* read the keyboard separately. The result depends on the order in which they were started. | One program reads the keyboard and keeps the order. |
+| `api. cat` gives *Application Programming Interface. cat*, because the dot is lost for *Hotstrings2*. | *Application Programming Interface. Cat* |
+| Three copies of *Hotstrings* have to be installed, configured and started with pauses. | One *Hotstrings* with sequences. |
+| *ShiftFunctions* blocks each letter and sends it again. | Letters go directly to the screen. |
+
+## 2. Decisions of the author (2026-12-29)
+
+1. The manager is a separate small program, **InputHookManager**. It starts and closes automatically, without its own installation.
+2. It has no icon next to the clock. It displays a message only if something goes wrong.
+3. *ShiftFunctions* stays a separate project and becomes one of the programs connected to the manager. Its repository may be changed for this purpose. It works alone, as today, until the new version is accepted.
+4. The manager has its own repository and the MIT license.
+5. Order of sequences: *Hotstrings1*, *Hotstrings2*, *Hotstrings3*.
+6. Code of the manager is kept in a separate file. *ReadMe* explains the architecture and why there is no icon (draft in section 10).
+7. *KeyboardAndMouseStats* may be connected in future, so the design has to be ready for it.
+
+## 3. Architecture
+
+```
+            keyboard
+               |
+      InputHookManager  ------>  KeyboardAndMouseStats (future: only watches)
+               |
+               |  asks, one after another, if they are running:
+               |
+               +-- 1. ShiftFunctions
+               |
+               +-- 2. Hotstrings
+               |         Hotstrings1 -> Hotstrings2 -> Hotstrings3
+               |
+            screen
+```
+
+| Program | What it does | What it does not do any more |
+| :--- | :--- | :--- |
+| **InputHookManager** | Reads the keyboard. Remembers the last typed text. Asks connected programs in fixed order. Writes corrections to the screen. | |
+| **ShiftFunctions** | Decides: letter + *Shift* gives `ą`; *Shift* + letter gives a capital; 3 x *Shift* switches Caps Lock. | Does not read, block or send keys. |
+| **Hotstrings** | Recognizes triggerstrings in all sequences. Displays tips, menus, windows. Keeps the database. | Does not use recognition of AutoHotkey and its own InputHook. |
+
+Each of them can be used without the other one: *InputHookManager* + *ShiftFunctions*, *InputHookManager* + *Hotstrings*, or all together.
+
+### Two kinds of connection
+
+| Kind | For | How it works |
+| :--- | :--- | :--- |
+| **Answers** | *ShiftFunctions*, *Hotstrings* | The manager asks and waits for an answer: *nothing*, or *replace the last n characters with this text*. |
+| **Watches** | *KeyboardAndMouseStats* | The manager only informs about keys and does not wait, so a watching program can never slow down typing. |
+
+## 4. Safety
+
+A program which reads the keyboard must never be able to block it.
+
+1. **Keys go directly to the screen**, corrections follow. If the manager stops working, ordinary typing works.
+2. **Keys are held back only if it is necessary**:
+
+   | Situation | Which keys | How long |
+   | :--- | :--- | :--- |
+   | *Shift* was tapped, the next letter has to be a capital | one letter | until the answer |
+   | Menu with hotstrings is open | *1* to *7*, arrows, *Tab*, *Enter*, *Esc* | until the menu is closed |
+   | A text is being replaced | all | until the text is written, then they are written in the right order |
+
+3. **Limited waiting.** If a program does not answer in 100 ms, the key continues without it. A program which does not answer 3 times in succession is disconnected, and a message is displayed.
+4. **Only the manager writes** to the screen, so texts of two programs cannot be mixed.
+5. **Restart.** If the manager is closed unexpectedly, connected programs start it again.
+6. **Nothing is saved.** The manager keeps the last 200 characters in memory only. They are forgotten after a mouse click, after arrows, *Home*, *End* etc., and after a change of the window.
+
+Measured time of one question to another program: 0.03 ms, two programs one after another: 0.06 ms, a program which is busy: 31 ms, at most 47 ms. Fast typing means 30 ms or more between keys.
+
+## 5. Sequences
+
+- Each sequence has a name, a switch on / off and its own libraries. By default: *Hotstrings1*, *Hotstrings2*, *Hotstrings3*. Names can be changed.
+- They are configured in a new menu *Configuration* → *Sequences*. A library belongs to one sequence. The database is already prepared for it.
+- Settings of a sequence: triggerstring tips on / off. All other settings are common. Of 93 settings in the present three programs only 9 are different: 2 levels and 3 shortcuts, which are not necessary any more, and 4 settings of tips.
+- A replaced text cannot trigger its own sequence again, but it can trigger the next ones.
+- All sequences see **one common text**: exactly what is on the screen.
+
+### Why the common text is necessary
+
+Simulated with the real libraries (7 588 + 142 + 6 definitions), no keyboard was used:
+
+| Typed | Order 1, 2, 3 without the common text | Order 1, 2, 3 with the common text |
+| :--- | :--- | :--- |
+| `api. cat` | API. Cat | API. Cat |
+| `np. cat` (exception) | np. cat | np. cat |
+| `yes[ cat] dog` (`[` gives `!`, `]` gives `?`) | yes! cat? dog | **yes! Cat? Dog** |
+| `api[ cat` | API! cat | **API! Cat** |
+
+Without it *Hotstrings2* sees `[`, because *Hotstrings3* changes it into `!` later, so the capital letter is lost. Compared with the former order 3, 1, 2 in 516 texts: 173 differences without the common text, 1 with it (`nonbreakinghyphen/---cat`, an artificial example).
+
+Time of recognition of one key in all three sequences: 0.1 to 0.25 ms.
+
+## 6. Start and end
+
+1. *Hotstrings* or *ShiftFunctions* starts. If the manager is not running, the program starts it.
+2. The program connects: *I am Hotstrings, I answer, my position is 2*.
+3. The order of start does not matter. A program can be closed and started again at any time.
+4. The manager closes itself 5 s after the last program was disconnected.
+5. Both programs contain a copy of the manager. If a program contains a newer one than the running one, the older one is replaced.
+6. All programs have to run with the same rights. Windows does not let an ordinary program talk to one which was run as administrator.
+
+## 7. Files and repositories
+
+| Where | What |
+| :--- | :--- |
+| Repository *InputHookManager* (new, MIT) | *InputHookManager.ahk*: the program. *InputHookClient.ahk*: connection for other programs. Tests, *ReadMe*. |
+| *Hotstrings*, folder *v2/InputHookManager* | Copy of both files. A test checks that it is the same as in the repository. |
+| *ShiftFunctions*, folder *InputHookManager* | The same. |
+
+A copy is necessary, because a .zip file from GitHub does not contain files of other repositories. An executable file contains the manager as well: *Hotstrings.exe* starts itself once more with the parameter `/manager`.
+
+License: MIT allows the use in *Hotstrings* (MIT) and in *ShiftFunctions* (GPL). Code from *ShiftFunctions* cannot be copied to the manager.
+
+## 8. What the user will see
+
+| | Change |
+| :--- | :--- |
+| Windows, menus, shortcuts, `hs...` commands, sounds, log, statistics, undo | none |
+| Menu *Configuration* | new position *Sequences* |
+| List of libraries, window *Move definition* | shows also the sequence |
+| Icons next to the clock | one *Hotstrings* instead of three |
+| Settings *SendLevel* and *MinSendLevel* | remain for other scripts, not necessary for own sequences |
+
+**Switch.** Until 4.1.0 is accepted, the menu *Configuration* → *Sequences* contains *Use InputHookManager*. It is off at first, and then everything works as in 4.0.1. It can be switched back at any time.
+
+## 9. Order of work
+
+Each step ends with a manual test by the author. The next one starts after acceptance.
+
+| Step | Content | Checked by |
+| ---: | :--- | :--- |
+| 1 | Sequences inside of *Hotstrings*, with the switch. Libraries of *Hotstrings2* and *Hotstrings3* are added. The code of the manager is already in its own file, but it still runs inside of *Hotstrings*. | Unit tests; all definitions typed with real keys, results compared with recognition of AutoHotkey |
+| 2 | *InputHookManager* as a separate program, *Hotstrings* is connected | Tests of safety: a program is busy, stops answering, is closed in the middle of typing; the manager is closed |
+| 3 | *ShiftFunctions* is connected (separate branch of its repository) | Its present tests; all functions with and without *Hotstrings* |
+| 4 | *ReadMe*, *HotstringsStartup.ps1*, release 4.1.0 with the counter of menu positions | Installation from the beginning |
+| later | *KeyboardAndMouseStats* as a watching program | |
+
+### Known difficulties
+
+- **Recognition.** AutoHotkey has recognized triggerstrings until now. Own recognition has to give the same results for each option. This is the biggest part of the work.
+- **An error in AutoHotkey**, found during the simulation: `RegExMatch` never ends if it starts in the middle of an emoji, e.g. 🤦. The planned recognizer has to avoid it. The present version is not affected, because it does not use this recognizer.
+- **Commands which move the cursor**, e.g. `{Left 5}`: the position of the cursor is not known any more, so the common text is forgotten after them.
+
+## 10. Draft for the ReadMe
+
+> ### How Hotstrings reads the keyboard
+>
+> *Hotstrings* does not read the keyboard itself. A small helper program does it: **InputHookManager**.
+>
+> `keyboard → InputHookManager → ShiftFunctions (if you use it) → Hotstrings → screen`
+>
+> **Why a separate program?** If several programs change what you type, somebody has to decide who is the first one. Without it the result depends on the order in which they were started.
+>
+> **Do I have to install it?** No. It is a part of *Hotstrings* and of *ShiftFunctions*. It starts with the first of them and closes after the last one.
+>
+> **Why does it have no icon?** There is nothing to set in it. All settings are in *Hotstrings* and *ShiftFunctions*. You can see it in the *Task Manager*. It displays a message only if something goes wrong.
+>
+> **Is it safe?** Each key goes directly to your program, and only then *Hotstrings* corrects the text if necessary. So if *InputHookManager* stopped working, you could still type. It keeps the last 200 characters in memory to recognize abbreviations. It does not save them and does not send them anywhere.
+>
+> **Can I use only one of them?** Yes, *ShiftFunctions* without *Hotstrings* and the other way round.
+
+## 11. To be confirmed by the author
+
+1. One common text for all sequences (section 5), so that the order 1, 2, 3 keeps capital letters after `[` and `]`.
+2. Libraries are assigned to sequences, and only tips have separate settings for each sequence (section 5).
+3. The new repository *InputHookManager*: it has to be created on the web page of GitHub, empty, with the MIT license. It is necessary before step 2.
+4. The switch *Use InputHookManager*, off at first (section 8).

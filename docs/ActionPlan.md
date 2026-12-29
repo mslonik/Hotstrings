@@ -11,7 +11,7 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 3 | Measurement of adding a definition | done, see section 3 |
 | 4 | v1: slow sort, wrong options after edit | fixed in *Hotstrings.ahk* |
 | 5 | Database + import / export of .csv | done, used by *HotstringsV2*, see section 5 |
-| 6 | One recognizer with layers | logic done and tested, *v2/lib/Pipeline.ahk*; not connected to keyboard |
+| 6 | One recognizer with layers | logic done and tested, *v2/lib/Pipeline.ahk*; not connected to keyboard. Its order changes, see *docs/InputHookManager.md* |
 | 7 | Conversion of *Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; nearly everything confirmed in manual tests, see section 7 |
 | 8 | ReadMe | done: text expander, hotstrings, options, requirements, installation tested from the beginning |
 | 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
@@ -19,8 +19,8 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 11 | Main branch `master` instead of `free` | done |
 | 12 | Releases 4.0.0 and 4.0.1 | done on 2026-12-29 |
 | 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
-| 14 | Counter of menu positions | done, for the next version |
-| 15 | Manager of instances, connected to the pipeline | **next step**, see section 8 |
+| 14 | Counter of menu positions | done, will be released in 4.1.0 |
+| 15 | InputHookManager and sequences *Hotstrings1*, *2*, *3* | design waits for approval: *docs/InputHookManager.md* |
 
 ## 2. Repositories
 
@@ -99,20 +99,13 @@ With all libraries (7 696 definitions, 49 libraries):
 2. The dot is sent again with SendLevel 0. Hotstrings of all instances ignore such input.
 3. Whether *Hotstrings2* knows about the dot depends only on the order of hooks, so on the start-up sequence.
 
-### API between processes or one process?
+### Solution
 
-API is possible, but more complicated: each key would have to wait for answers of the other processes, and one process would have to read the keyboard and decide about the order anyway.
+Agreed on 2026-12-29, design: *docs/InputHookManager.md*. It replaces the former plan (one program with layers, *ShiftFunctions* as one of them):
 
-Decision (2026-12-28, to be verified in practice): a **manager** with any number of instances inside of one program. Each instance has a name, libraries, priority and on / off switch. Technically it is **one process with layers in fixed order**, all definitions in one database, column `layer`:
-
-`key → ShiftFunctions → layer 3 (keys, e.g. [ → !) → layer 1 (texts) → layer 2 (first capital) → screen`
-
-- Each layer sees the text after the previous one, together with EndChar.
-- EndChar may begin the next triggerstring, but the replaced text cannot trigger its own layer again.
-- `S1` / `S2` definitions trigger the next layers, as now with SendLevel.
-- *FirstCapitalExceptions* work also for text created by another hotstring.
-
-Confirmed by tests: `api. cat` → `Application Programming Interface. Cat`, `np. cat` stays, `api[ cat` → `Application Programming Interface! Cat`.
+- one separate program, *InputHookManager*, reads the keyboard,
+- *ShiftFunctions* and *Hotstrings* are connected to it, each of them can be used alone,
+- *Hotstrings1*, *Hotstrings2* and *Hotstrings3* are sequences inside of one *Hotstrings*, in this order.
 
 ## 7. Conversion to v2
 
@@ -213,7 +206,7 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. **Manager**: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances. It solves `api. cat` → *Application Programming Interface. Cat*. Then *HotstringsStartup.ps1* is reduced to one program.
+2. **InputHookManager and sequences**, version 4.1.0. Work starts after approval of the design: *docs/InputHookManager.md*. The order of steps is in its section 9.
 
 Ideas, not decided yet:
 
