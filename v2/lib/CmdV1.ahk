@@ -275,7 +275,11 @@ V1_Hotkey(Key, Action := "", Options := "")	;Action = name of function without p
 		return Action = "" ? HotIfWinExist() : HotIfWinExist(Action)
 	if (!Wrapped.Has(Action))
 		Wrapped[Action] := V1_HotkeyCall.Bind(V1_Fn(Action))
-	Hotkey(Key, Wrapped[Action], Options)
+	if (Options != "Off")
+		Hotkey(Key, Wrapped[Action], Options)
+	else if (Key != "" and Key != "none")
+		try	;shortcut which does not exist does not have to be switched off
+			Hotkey(Key, Wrapped[Action], Options)
 }
 V1_HotkeyCall(Fn, *) => V1_InThread("", "", "", Fn, [])
 V1_HotkeyIf(Condition := unset) => HotIf(Condition?)

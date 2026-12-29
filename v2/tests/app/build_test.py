@@ -42,6 +42,10 @@ T_RunProgram(Target)
 	global T_Messages .= "RUN " Target "`n"
 	T_Log("RUN " Target)
 }
+T_Hotkey(Key, Fn, State)	;remembers which hotkeys are active
+{
+	Hotkey(Key, Fn, State), T_Keys[StrReplace(Key, "~")] := State = "On"
+}
 T_Hotstring(Name, Fn, State)	;remembers which hotstrings are active
 {
 	local Trigger := SubStr(Name, InStr(Name, ":", , 2) + 1)
@@ -77,7 +81,7 @@ def replace(text, old, new):
 
 def isolate_main(text, steps):
     text = replace(text, "#Include lib\\GuiV1.ahk",
-                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_EndChar := \"\", T_ThisHotkey := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
+                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_Keys := Map(), T_EndChar := \"\", T_ThisHotkey := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
     text, count = re.subn(r"c_AppDataLocal(\s*):=[^\n]*", r'c_AppDataLocal\1:= A_ScriptDir . "\\AppData"', text, count=1)
     if count != 1:
         sys.exit("settings folder not found")
@@ -89,6 +93,7 @@ def isolate_commands(text):
                    'T_MsgBox(Text, Title, Options = "" ? 0 : Options, Timeout)')
     text = replace(text, '	TrayTip(Text = ""', '	;TrayTip(Text = ""')
     text = replace(text, "V1_Try(() => WinActivate(Title))", "0")
+    text = replace(text, "	Hotkey(Key, Wrapped[Action], Options)", "	T_Hotkey(Key, Wrapped[Action], Options)")
     text = replace(text, "		Run(Target, Dir, Options, &Pid)", '		T_RunProgram(Target)')
     return replace(text, 'V1_Try(() => FileSelect(Options, Root, Title, V1_Filter(Filter)), "")', "T_File")
 

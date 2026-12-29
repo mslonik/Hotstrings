@@ -199,7 +199,7 @@ return
 :*:hstrig/::										;toggle triggerstring tips
 {
 global
-	ini_TTTtEn := !ini_TTTtEn
+	ini_TTTtEn := !ini_TTTtEn, F_ResumeTips()
 	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Triggerstring tips  are now"] . A_Space . (ini_TTTtEn ? TransA["ENABLED"] : TransA["DISABLED"]) . ".")
 	if (ini_TTTtEn)
 	{
@@ -520,10 +520,10 @@ F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 		Hotstring("Reset")
 	v_InputString := ""
 ,	temp := F_DetermineGain2(v_InputString, Temp1)
-	v_CntCumGain += temp
+	v_CntCumGain += temp, v_LogCounter++	;counted also if the log is switched off
 
 	if (ini_THLog)
-		V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . ++v_LogCounter . "|" . "SI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . Temp1 . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
+		V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "SI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . Temp1 . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
 
 	return true	; v_InputString will be cleared only if function returns true if function returns false, characters still will be invisible
 }
@@ -728,7 +728,7 @@ F_InputHookOnEnd(ih)	;for debugging purposes
 	local 	KeyName 	:= ih.EndKey, Reason	:= ih.EndReason
 
 	if (ini_THLog)	
-		V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . ++v_LogCounter . "|" . "OnEnd" . "|" . KeyName . "|" . "GetKeyName:" 	. "|" . GetKeyName(KeyName) . "|" . "GetKeyVK:" 	. "|" . GetKeyVK(KeyName) . "|" . "GetKeySC:" 	. "|" . GetKeySC(KeyName) . "|" . "EndReason:"	. "|" . Reason . "|" . "`n", v_LogFileName)
+		V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "OnEnd" . "|" . KeyName . "|" . "GetKeyName:" 	. "|" . GetKeyName(KeyName) . "|" . "GetKeyVK:" 	. "|" . GetKeyVK(KeyName) . "|" . "GetKeySC:" 	. "|" . GetKeySC(KeyName) . "|" . "EndReason:"	. "|" . Reason . "|" . "`n", v_LogFileName)
 
 	if (Reason = "Max")
 		ih.Start()
@@ -1175,7 +1175,7 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 	F_FlipMenu(a_MCSIMenuPos[1], a_MCSIMenuPos[2], "HMenuP")
 	V1_GuiControl("Choose", Id_LB_HMenuP, "1")
 
-	Ovar := Oflag
+	Ovar := Oflag, v_LogCounter++
 
 	Loop
 	{	
@@ -1242,6 +1242,7 @@ F_RunApplication(PHotstring, Oflag, SendFun, *)
 {
 	global	;assume-global mode of operation
 	V1_Run(PHotstring, "", "Max UseErrorLevel")
+	v_LogCounter++
 	if (V1_ErrorLevel = "ERROR")
 		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], TransA["Application"] . ":" . "`n`n" . PHotstring . "`n`n" . TransA["wasn't found or couldn't be run"] . ".")
 }
@@ -1252,6 +1253,8 @@ F_ModifyHDef(Triggerstring, Options, HotstringText, OutFun, DefOnOff, Library)
 	local	Oflag := false
 		,	HC2SubstOpt := ""	;hotstring (definition) C2 substitute options (string); variable to keep that user wants to set up C2 option for order of letters; actually what is set for HotstringText function is "" option instead of "C2" option
 
+	HotIf()	;definitions are valid in all windows. Thread of a hotkey limited to a window (F9, F10) passes its limit to Hotstring(): existing definitions would not be found.
+	DefOnOff := DefOnOff and !f_HotstringsSuspended	;F10
 	if (InStr(Options, "O", A_StringCaseSense))
 		Oflag := true
 	else
@@ -1595,9 +1598,9 @@ F_HMenu_Mouse(SendFun, *) ; Handling of mouse events for F_HMenu_Output;The subr
 		if (InStr(ThisHotkey, "?", A_StringCaseSense))
 			v_InputString := SubStr(ThisHotkey, (InStr(ThisHotkey, ":", A_StringCaseSense, 2) + 1)<1 ? (InStr(ThisHotkey, ":", A_StringCaseSense, 2) + 1)-1 : (InStr(ThisHotkey, ":", A_StringCaseSense, 2) + 1))	;A_ThisHotkey: the most recently executed non-auto-replace hotstring (blank if none).
 		temp := F_DetermineGain2(v_InputString, OutputVarTemp)
-		v_CntCumGain += temp
+		v_CntCumGain += temp, v_LogCounter++	;counted also if the log is switched off
 		if (ini_THLog)
-			V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . ++v_LogCounter . "|" . "MSI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . OutputVarTemp . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
+			V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "MSI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . OutputVarTemp . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
 		v_UndoTriggerstring 	:= v_InputString
 	,	v_InputString 			:= ""
 	}
@@ -2001,10 +2004,10 @@ F_SimpleOutput(ReplacementString, Oflag, SendFun, *)	;the last parameter: name o
 	v_InputH.Start()	;Restart InputHook
 	F_EventSigOrdHotstring()
 	temp := F_DetermineGain2(v_InputString, ReplacementString)
-	v_CntCumGain += temp
+	v_CntCumGain += temp, v_LogCounter++	;counted also if the log is switched off
 	; OutputDebug, % A_ThisFunc . A_Space . "ThisHotkey:" . ThisHotkey . A_Space . "v_EndChar:" . v_EndChar . "`n"
 	if (ini_THLog)
-		V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . ++v_LogCounter . "|" . "SI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . ReplacementString . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
+		V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "SI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . ReplacementString . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
 	v_InputString 		:= ""
 	; OutputDebug, % "v_Options:" . v_Options . "|" . "`n"
 	if (InStr(v_Options, "z", false))	;fundamental change, now "z" parameter metters

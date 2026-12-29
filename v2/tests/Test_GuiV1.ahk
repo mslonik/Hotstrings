@@ -223,6 +223,12 @@ Test_FontColorAndTab()
 	T_Equal(V1_FontOptions(T_V1.Guis["Tst"].Font), "norm s12 cBlue bold")
 }
 
+Test_HotkeyControl()	;window with definition of shortcuts
+{
+	V1_Gui("Tst: New"), V1_Gui("Tst: Color", "Default", "Default"), V1_Gui("Tst: Add", "Hotkey", "HwndIdA", "^!F7")
+	T_Equal(V1_GuiControlGet("", IdA), "^!F7"), V1_GuiControl("", IdA, "+F8"), T_Equal(V1_GuiControlGet("", IdA), "+F8"), V1_Gui("Tst: Destroy")
+}
+
 Test_Menu()
 {
 	global T_Log := ""

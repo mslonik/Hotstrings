@@ -497,13 +497,13 @@ F_StaticMenu_Keyboard(IsPreviousWindowIDvital := false, PressedKey := A_ThisHotk
 			if (InStr(A_ThisHotkey, "?"))
 				v_InputString := SubStr(A_ThisHotkey, (InStr(A_ThisHotkey, ":", , 2) + 1)<1 ? (InStr(A_ThisHotkey, ":", , 2) + 1)-1 : (InStr(A_ThisHotkey, ":", , 2) + 1))	;A_ThisHotkey: the most recently executed non-auto-replace hotstring (blank if none).
 			temp := F_DetermineGain2(v_InputString, ReplacementString)
-			v_CntCumGain += temp
+			v_CntCumGain += temp, v_LogCounter++	;counted also if the log is switched off
 			if (ini_THLog)
 			{
 				Switch WhichMenu, false
 				{
-					Case "SI":	V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . ++v_LogCounter . "|" . "MSI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . Temp1 . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
-					Case "CLI":	V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . ++v_LogCounter . "|" . "MCL" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . Temp1 . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
+					Case "SI":	V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "MSI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . Temp1 . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
+					Case "CLI":	V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "MCL" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . Temp1 . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
 				}
 			}
 			v_UndoTriggerstring 	:= v_InputString
@@ -2316,6 +2316,7 @@ F_EvTt_B2()	;Event Tooltip (is triggered) Button Apply
 		Case 1:	ini_TTTtEn := true
 		Case 2:	ini_TTTtEn := false
 	}
+	F_ResumeTips()
 	Switch EvTt_R3R4, false	;Finite timeout
 	{
 		Case 1:	ini_TTTD := EvTt_S1
@@ -2348,6 +2349,7 @@ F_EvTt_B3()	;Event Tooltip (is triggered) Button Close
 		Case 1:	ini_TTTtEn := true
 		Case 2:	ini_TTTtEn := false
 	}
+	F_ResumeTips()
 	Switch EvTt_R3R4, false	;Finite timeout
 	{
 		Case 1:	ini_TTTD := EvTt_S1
@@ -2540,6 +2542,7 @@ F_EvUH_B3()	;Event Undo Hotstring (is triggered) Button Apply
 		Case 1:	ini_UHTtEn := true
 		Case 2:	ini_UHTtEn := false
 	}
+	F_ResumeTips()
 	Switch EvUH_R3R4, false	;Finite timeout
 	{
 		Case 1:	ini_UHTD := EvUH_S1
@@ -2574,6 +2577,7 @@ F_EvUH_B4()	;Event Undo Hotstring (is triggered) Button Close
 		Case 1:	ini_UHTtEn := true
 		Case 2:	ini_UHTtEn := false
 	}
+	F_ResumeTips()
 	Switch EvUH_R3R4, false	;Finite timeout
 	{
 		Case 1:	ini_UHTD := EvUH_S1
@@ -3422,6 +3426,7 @@ F_EvBH_B3()	;Events Basic Hotstring (is triggered) Button Apply
 		Case 1:	ini_OHTtEn := true
 		Case 2:	ini_OHTtEn := false
 	}
+	F_ResumeTips()
 	Switch EvBH_R3R4, false	;Finite timeout
 	{
 		Case 1:	ini_OHTD := EvBH_S1
@@ -3456,6 +3461,7 @@ F_EvBH_B4()	;Events Basic Hotstring (is triggered) Button Close
 		Case 1:	ini_OHTtEn := true
 		Case 2:	ini_OHTtEn := false
 	}
+	F_ResumeTips()
 	Switch EvBH_R3R4, false	;Finite timeout
 	{
 		Case 1:	ini_OHTD := EvBH_S1
@@ -5122,18 +5128,22 @@ F_ChangeMainWindowTitle()
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_PresentShortcut()	;of the function chosen in the menu, as in Config.ini. It was calculated from the displayed text, which does not contain all details (Shift, ~)
+{
+	global	;assume-global mode of operation
+	if (InStr(V1_A_ThisMenuItem, TransA["Call Graphical User Interface"]))
+		return ini_HK_Main
+	if (InStr(V1_A_ThisMenuItem, TransA["Copy clipboard content into `"Enter hotstring`""]))
+		return ini_HK_IntoEdit
+	return InStr(V1_A_ThisMenuItem, TransA["Undo the last hotstring"]) ? ini_HK_UndoLH : ini_HK_ToggleTt
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ShortDefB2_RestoreHotkey()
 {
 	global	;assume-global mode of operation
 	local	OldHotkey := "", WindowKey := false
 	
-	OldHotkey := V1_GuiControlGet("", IdShortDefT3)
-	OldHotkey := StrReplace(OldHotkey, "Shift", "+")
-,	OldHotkey := StrReplace(OldHotkey, "Ctrl", "^")
-,	OldHotkey := StrReplace(OldHotkey, "Alt", "!")
-,	OldHotkey := StrReplace(OldHotkey, "Win", "#")
-,	OldHotkey := StrReplace(OldHotkey, "+")
-,	OldHotkey := StrReplace(OldHotkey, " ")
+	OldHotkey := F_PresentShortcut()
 
 	if (InStr(V1_A_ThisMenuItem, TransA["Call Graphical User Interface"]))
 	{
@@ -5224,6 +5234,7 @@ F_ShortDefB1_SaveHotkey()
 	global	;assume-global mode of operation
 	local	OldHotkey := "", WindowKey := false, TildeKey := false
 	
+	OldHotkey := F_PresentShortcut()	;before it is changed
 	if (InStr(V1_A_ThisMenuItem, TransA["Call Graphical User Interface"]))
 		F_InterpretNewDynHK(WhichHK := "Main")
 	if (InStr(V1_A_ThisMenuItem, TransA["Copy clipboard content into `"Enter hotstring`""]))
@@ -5233,13 +5244,6 @@ F_ShortDefB1_SaveHotkey()
 	if (InStr(V1_A_ThisMenuItem, TransA["Toggle triggerstring tips"]))
 		F_InterpretNewDynHK(WhichHK := "ToggleTt")
 
-	OldHotkey := V1_GuiControlGet("", IdShortDefT3)	;OldHotkey := RegExReplace(OldHotkey, "(Ctrl)|(Shift)|(Win)|(\+)|( )")	;future: trick from AutoHotkey forum after my question
-	OldHotkey := StrReplace(OldHotkey, "Shift", "+")
-,	OldHotkey := StrReplace(OldHotkey, "Ctrl", "^")
-,	OldHotkey := StrReplace(OldHotkey, "Alt", "!")
-,	OldHotkey := StrReplace(OldHotkey, "Win", "#")
-,	OldHotkey := StrReplace(OldHotkey, "+")
-,	OldHotkey := StrReplace(OldHotkey, " ")
 
 	if (InStr(V1_A_ThisMenuItem, TransA["Call Graphical User Interface"]))
 	{
@@ -8359,9 +8363,9 @@ F_MouseMenuCombined() ;Handling of mouse events for static menus window; Valid i
 		if (InStr(A_ThisHotkey, "?"))
 			v_InputString := SubStr(A_ThisHotkey, (InStr(A_ThisHotkey, ":", , 2) + 1)<1 ? (InStr(A_ThisHotkey, ":", , 2) + 1)-1 : (InStr(A_ThisHotkey, ":", , 2) + 1))	;A_ThisHotkey: the most recently executed non-auto-replace hotstring (blank if none).
 		temp := F_DetermineGain2(v_InputString, ReplacementString)
-		v_CntCumGain += temp
+		v_CntCumGain += temp, v_LogCounter++	;counted also if the log is switched off
 		if (ini_THLog)
-			V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . ++v_LogCounter . "|" . "MSI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . OutputVarTemp . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
+			V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . v_LogCounter . "|" . "MSI" . "|" . v_InputString . "|" . v_EndChar . "|" . v_Options . "|" . OutputVarTemp . "|" . temp . "|" . v_CntCumGain . "|" . "`n", v_LogFileName)
 		v_UndoTriggerstring 	:= v_InputString
 	,	v_InputString 			:= ""
 	,	v_InputH.VisibleText 	:= true

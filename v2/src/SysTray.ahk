@@ -67,13 +67,13 @@ F_AppStats()
 	local	TimeNow := A_Now, HowManyHours := TimeNow, HowManyMinutes := TimeNow
 	HowManyHours := DateDiff((HowManyHours != "" ? HowManyHours : A_Now), (AppStartTime != "" ? AppStartTime : A_Now), "Hours")
 	HowManyMinutes := DateDiff((HowManyMinutes != "" ? HowManyMinutes : A_Now), (AppStartTime != "" ? AppStartTime : A_Now), "Minutes")
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Application statistics"] . ":" . "`n`n" . TransA["Start-up time"] . A_Tab . A_Tab . A_Tab . SubStr(AppStartTime, 1, 4) . "-" . SubStr(AppStartTime, 5, 2) . "-" . SubStr(AppStartTime, 7, 2) . A_Space . SubStr(AppStartTime, 9, 2) . ":" . SubStr(AppStartTime, 11, 2) . "`n" . TransA["Current time"]  . A_Tab . A_Tab . A_Tab . SubStr(TimeNow, 1, 4) . "-" . SubStr(TimeNow, 5, 2) . "-" . SubStr(TimeNow, 7, 2) . A_Space . SubStr(TimeNow, 9, 2) . ":" . SubStr(TimeNow, 11, 2) . "`n" . TransA["Application has been running since"] . A_Tab . HowManyHours . A_Space . "[h]" . A_Space . TransA["or"] . A_Space . HowManyMinutes . A_Space . "[min.]" . "`n`n" . TransA["Number of loaded d(t, o, h)"] . A_Tab . A_Tab . v_TotalHotstringCnt . "`n" . TransA["Number of fired hotstrings"]  . A_Tab . A_Tab . v_LogCounter . "`n" . TransA["Cumulative gain [characters]"] . A_Tab . v_CntCumGain . "`n" . TransA["Logging of d(t, o, h)"] . A_Tab . A_Tab . (ini_THLog ? TransA["yes"] : TransA["no"]))
+	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Application statistics"] . ":" . "`n`n" . TransA["Start-up time"] . A_Tab . A_Tab . A_Tab . SubStr(AppStartTime, 1, 4) . "-" . SubStr(AppStartTime, 5, 2) . "-" . SubStr(AppStartTime, 7, 2) . A_Space . SubStr(AppStartTime, 9, 2) . ":" . SubStr(AppStartTime, 11, 2) . "`n" . TransA["Current time"]  . A_Tab . A_Tab . A_Tab . SubStr(TimeNow, 1, 4) . "-" . SubStr(TimeNow, 5, 2) . "-" . SubStr(TimeNow, 7, 2) . A_Space . SubStr(TimeNow, 9, 2) . ":" . SubStr(TimeNow, 11, 2) . "`n" . F_Text("Application has been running for") . A_Tab . HowManyHours . A_Space . "h" . A_Space . F_Text("and") . A_Space . Mod(HowManyMinutes, 60) . A_Space . "min." . "`n`n" . TransA["Number of loaded d(t, o, h)"] . A_Tab . A_Tab . v_TotalHotstringCnt . "`n" . TransA["Number of fired hotstrings"]  . A_Tab . A_Tab . v_LogCounter . "`n" . TransA["Cumulative gain [characters]"] . A_Tab . v_CntCumGain . "`n" . TransA["Logging of d(t, o, h)"] . A_Tab . A_Tab . (ini_THLog ? TransA["yes"] : TransA["no"]))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ToggleTt()
 {
 	global	;assume-global mode of operation
-	ini_TTTtEn := !ini_TTTtEn
+	ini_TTTtEn := !ini_TTTtEn, F_ResumeTips()
 	V1_IniWrite(ini_TTTtEn, ini_HADConfig, "Event_TriggerstringTips", "TTTtEn")
 	F_UpdateStateOfLockKeys(ini_HK_ToggleTt, ini_TTTtEn)	
 }
@@ -123,115 +123,93 @@ F_TrayExit()
 	ExitApp(2)	;2 = by Tray
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_SuspendTipsAndHotkeys(parameter*)	;F10
+F_SuspendTipsAndHotkeys(parameter*)	;F10; parameter: "enable", "disable" or anything else (e.g. name of the menu item) = opposite to the current state
 {
 	global	;assume-global mode: v_InputH
-	static	PreviousState := true
+	static	IsSwitching := false
+	local	Before := f_HotstringsSuspended
 
-	Switch parameter[1], false
+	if (IsSwitching)	;thousands of definitions are switched in a few seconds; F10 pressed again in this time would leave a part of them in the opposite state
+		return
+	IsSwitching := true
+	f_HotstringsSuspended := parameter[1] = "enable" ? false : parameter[1] = "disable" ? true : !f_HotstringsSuspended
+	if (f_HotstringsSuspended)
 	{
-		Case "enable":
-		EnableTipsAndHotkeys:
-			v_InputH.Start()
-			F_SuspendAllTips(true, false)	;enable all triggerstring tips
-			F_SwitchHotstrings("enabled")
-			Switch WhichGuiEnable := F_WhichGui(), false	;Disable all GuiControls for time of adding / editing of d(t, o, h)	
-			{
-				Case "HS3":	F_GuiHS3_EnDis("Enable")
-				Case "HS4": 	F_GuiHS4_EnDis("Enable")
-			}
-			Hotstring("Reset")
-			v_InputString := ""
-			V1_Menu("Tray", "UnCheck", TransA["Suspend Hotstrings and all tips"] . "`tF10")
-			V1_Menu("AppSubmenu", "UnCheck", TransA["Suspend Hotstrings and all tips"] . "`tF10")
-			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Hotstring definitions are now ACTIVE."] . "`n`n" . TransA["It means triggerstring tips state is restored and hotstring definitions will be triggered as usual."])
-
-		Case "disable":
-		DisableTipsAndHotkeys:
-			v_InputH.Stop()
-			F_SuspendAllTips(false, false)	;disable all triggerstring tips
-			F_DestroyTriggerstringTips(ini_TTCn)
-			F_SwitchHotstrings("disabled")
-			Switch WhichGuiEnable := F_WhichGui(), false	;Disable all GuiControls for time of adding / editing of d(t, o, h)	
-			{
-				Case "HS3":	F_GuiHS3_EnDis("Disable")
-				Case "HS4": 	F_GuiHS4_EnDis("Disable")
-			}
-			V1_Menu("Tray", "Check", TransA["Suspend Hotstrings and all tips"] . "`tF10")
-			V1_Menu("AppSubmenu", "Check", TransA["Suspend Hotstrings and all tips"] . "`tF10")
-			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Hotstring definitions are now SUSPENDED."] . "`n`n" . TransA["It means other script threads are still running. Triggerstring tips are off for your convenience."])
-
-		Default:	;including "toggle"
-			PreviousState := !PreviousState
-			if (PreviousState)
-			{
-				Goto("EnableTipsAndHotkeys")
-				Return
-			}
-			else
-			{
-				Goto("DisableTipsAndHotkeys")
-				Return
-			}
+		v_InputH.Stop()
+		F_SuspendAllTips(false, false)	;disable all triggerstring tips
+		F_DestroyTriggerstringTips(ini_TTCn)
+		F_SwitchHotstrings("disabled")
+		if (!Before)	;Disable all GuiControls for time of adding / editing of d(t, o, h), in both windows
+			F_GuiHS3_EnDis("Disable"), F_GuiHS4_EnDis("Disable")
+		V1_Menu("Tray", "Check", TransA["Suspend Hotstrings and all tips"] . "`tF10")
+		V1_Menu("AppSubmenu", "Check", TransA["Suspend Hotstrings and all tips"] . "`tF10")
+		IsSwitching := false
+		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Hotstring definitions are now SUSPENDED."] . "`n`n" . TransA["It means other script threads are still running. Triggerstring tips are off for your convenience."])
+	}
+	else
+	{
+		v_InputH.Start()
+		F_SuspendAllTips(true, false)	;enable all triggerstring tips
+		F_SwitchHotstrings("enabled")
+		if (Before)
+			F_GuiHS3_EnDis("Enable"), F_GuiHS4_EnDis("Enable")
+		Hotstring("Reset")
+		v_InputString := ""
+		V1_Menu("Tray", "UnCheck", TransA["Suspend Hotstrings and all tips"] . "`tF10")
+		V1_Menu("AppSubmenu", "UnCheck", TransA["Suspend Hotstrings and all tips"] . "`tF10")
+		IsSwitching := false
+		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Hotstring definitions are now ACTIVE."] . "`n`n" . TransA["It means triggerstring tips state is restored and hotstring definitions will be triggered as usual."])
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_SuspendAllTips(AllTipsState, MsgBoxState)	;F11
+F_SuspendAllTips(AllTipsState, MsgBoxState)	;F11; AllTipsState: true = tips on, false = tips off, anything else ("toggle", name of the menu item) = opposite to the current state
 {
 	global	;assume global mode
 	static	temp_ini_OHTtEn := true	;set of variables to store in memory state of variables
 		,	temp_ini_UHTtEn := true
 		,	temp_ini_TTTtEn := true
-		,	PreviousState := true
+	local	Hotstrings := TransA[f_HotstringsSuspended ? "Hotstring definitions are now SUSPENDED." : "Hotstring definitions are still active."]
 
-	Switch AllTipsState, false
+	if (IsNumber(AllTipsState) ? AllTipsState : f_TipsSuspended)	;enable previously disabled tooltips
 	{
-		Case true:	;enable previously disabled tooltips
-		enable:
+		if (f_TipsSuspended)
+		{
 			if (temp_ini_OHTtEn)
 				ini_OHTtEn := true
 			if (temp_ini_UHTtEn)
 				ini_UHTtEn := true
 			if (temp_ini_TTTtEn)
 				ini_TTTtEn := true
-			Hotstring("Reset")
-			v_InputString := ""
-			V1_Menu("Tray", "UnCheck", TransA["Suspend all tips"] . "`tF11")
-			V1_Menu("AppSubmenu", "UnCheck", TransA["Suspend all tips"] . "`tF11")
-			if (MsgBoxState)
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE."] . "`n`n" . TransA["Hotstring definitions are still active."])
-
-		Case false: 	;disable tooltips
-		disable:
-			if (ini_OHTtEn or ini_UHTtEn or ini_TTTtEn)	;if tips are already disabled (F11 and then F10), the previous state has to stay in memory
-				temp_ini_OHTtEn := ini_OHTtEn
-			,	temp_ini_UHTtEn := ini_UHTtEn
-			,	temp_ini_TTTtEn := ini_TTTtEn
-
-			if (ini_OHTtEn)	;Ordinary Hotstring Triggerstring tip Enable
-				ini_OHTtEn := false
-			if (ini_UHTtEn)	;Undid Hotstring Triggerstring tip Enable
-				ini_UHTtEn := false
-			if (ini_TTTtEn)	;Triggerstring Tips Enable
-				ini_TTTtEn := false
-			F_DestroyTriggerstringTips(ini_TTCn)
-			V1_Menu("Tray", "Check", TransA["Suspend all tips"] . "`tF11")
-			V1_Menu("AppSubmenu", "Check", TransA["Suspend all tips"] . "`tF11")
-			if (MsgBoxState)
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now SUSPENDED."] . "`n`n" . TransA["Hotstring definitions are still active."])
-		Default:		;including "toggle"
-			PreviousState := !PreviousState
-			if (PreviousState)
-			{
-				Goto("enable")
-				Return
-			}
-			else
-			{
-				Goto("disable")
-				Return
-			}
+		}
+		f_TipsSuspended := false
+		Hotstring("Reset")
+		v_InputString := ""
+		V1_Menu("Tray", "UnCheck", TransA["Suspend all tips"] . "`tF11")
+		V1_Menu("AppSubmenu", "UnCheck", TransA["Suspend all tips"] . "`tF11")
+		if (MsgBoxState)
+			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE."] . "`n`n" . Hotstrings)
 	}
+	else	;disable tooltips
+	{
+		if (!f_TipsSuspended)	;if tips are already disabled (F11 and then F10), the previous state has to stay in memory
+			temp_ini_OHTtEn := ini_OHTtEn, temp_ini_UHTtEn := ini_UHTtEn, temp_ini_TTTtEn := ini_TTTtEn
+		f_TipsSuspended := true
+		ini_OHTtEn := false	;Ordinary Hotstring Triggerstring tip Enable
+		ini_UHTtEn := false	;Undid Hotstring Triggerstring tip Enable
+		ini_TTTtEn := false	;Triggerstring Tips Enable
+		F_DestroyTriggerstringTips(ini_TTCn)
+		V1_Menu("Tray", "Check", TransA["Suspend all tips"] . "`tF11")
+		V1_Menu("AppSubmenu", "Check", TransA["Suspend all tips"] . "`tF11")
+		if (MsgBoxState)
+			V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now SUSPENDED."] . "`n`n" . Hotstrings)
+	}
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ResumeTips()	;any of the tips was switched on in another way (shortcut, hstoggle/, configuration window) while all tips were suspended by F11
+{
+	global	;assume global mode
+	if (f_TipsSuspended and (ini_OHTtEn or ini_UHTtEn or ini_TTTtEn))
+		F_SuspendAllTips(true, false)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_InitiateTrayMenus(v_SilentMode)

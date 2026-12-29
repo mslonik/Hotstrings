@@ -293,7 +293,7 @@ V1_ControlColor(Obj, Ctrl)
 {
 	switch Ctrl.Type
 	{
-		case "Edit", "ListBox", "DDL", "ComboBox", "ListView", "TreeView", "Hotkey":
+		case "Edit", "ListBox", "DDL", "ComboBox", "ListView", "TreeView":	;Hotkey does not support colors
 			if (!Obj.Info[Ctrl.Hwnd].OwnColor)
 				Ctrl.Opt("Background" Obj.ControlColor)
 	}

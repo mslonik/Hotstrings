@@ -293,7 +293,14 @@ Step("move window", MoveWindow)
 Step("intro", F_GuiShowIntro), Step("intro close", ShowIntroGuiClose)
 Step("header edit", F_EditLibHeader), Step("header close", LibHeaderGuiEscape)
 Step("header show", F_ShowLibHeader)
-Step("statistics", F_AppStats)
+Statistics()
+{
+	global	AppStartTime
+	local	Old := AppStartTime, Before := v_LogCounter
+	Expect(ini_THLog, 0), Fire(":*Z:akpia/", "tekst", "SI", "akpia/"), Expect(v_LogCounter, Before + 1), MenuKeys("<0>one {+}", "MSI", "1"), Expect(v_LogCounter, Before + 2), F_RunApplication("x.exe", false, "R"), Expect(v_LogCounter, Before + 3)
+	AppStartTime := DateAdd(A_Now, -65, "Minutes"), Told("Number of fired hotstrings`t`t" Before + 3, F_AppStats, "running for`t1 h and 5 min."), AppStartTime := Old
+}
+Step("statistics", Statistics)
 Step("built-in list", F_InternalHot)
 Step("small window", F_ToggleRightColumn), Step("full window", F_ToggleRightColumn)
 Step("sandbox", F_ToggleSandbox), Step("sandbox back", F_ToggleSandbox)
@@ -395,17 +402,70 @@ Active()	;number of active hotstrings
 		n += State
 	return n
 }
-SuspendAll()	;F10 in both windows
+Ticks()	;of F10 and F11 in the menu of the system tray and in the menu Application, e.g. "x- x-"
+{
+	local Out := "", M, Item, Text := Buffer(1024), State
+	for M in [A_TrayMenu, T_V1.Menus["AppSubmenu"]]
+	{
+		Out .= A_Index = 1 ? "" : " "
+		for Item in [TransA["Suspend Hotstrings and all tips"] "`tF10", TransA["Suspend all tips"] "`tF11"]
+		{
+			State := "?"
+			loop DllCall("GetMenuItemCount", "Ptr", M.Handle)
+			{
+				DllCall("GetMenuStringW", "Ptr", M.Handle, "UInt", A_Index - 1, "Ptr", Text, "Int", 500, "UInt", 0x400)
+				if (StrGet(Text, "UTF-16") = Item)
+					State := DllCall("GetMenuState", "Ptr", M.Handle, "UInt", A_Index - 1, "UInt", 0x400, "UInt") & 8 ? "x" : "-"
+			}
+			Out .= State
+		}
+	}
+	return Out
+}
+InMainWindow(Fn)	;hotkey limited to one window: its thread passes the limit to Hotstring(), so existing definitions are not found
+{
+	local key := 0, Found := 0, Checked := 0
+	HotIfWinExist("ahk_id 1")
+	try
+		Fn()
+	HotIfWinExist("ahk_id 1")
+	for key in a_Id	;definition limited to the window must not be created
+	{
+		if (a_EnableDisable[key] != "En" or !RegExMatch(a_Triggerstring[key], "^\w+$") or a_Options[key] ~= "[C?]")
+			continue
+		try
+			Hotstring("::" a_Triggerstring[key], , "Off"), Found++
+		if (++Checked = 30)
+			break
+	}
+	HotIf()
+	Expect(Checked > 9, 1), Expect(Found, 0, "definitions limited to the main window")
+}
+SuspendState(What, Hotstrings, Tips, MenuTicks)
+{
+	Expect(Active(), Hotstrings, What ", hotstrings"), Expect((ini_OHTtEn ? 1 : 0) (ini_UHTtEn ? 1 : 0) (ini_TTTtEn ? 1 : 0), Tips, What ", tips"), Expect(Ticks(), MenuTicks, What ", ticks")
+}
+SuspendAll()	;F10 and F11 in both windows
 {
 	local n := Active()
-	Expect(n > 100, 1), Expect(ini_TTTtEn, 1)
+	Expect(n > 100, 1), SuspendState("start", n, "111", "-- --")
 	loop 2
 	{
-		HK39_F10(), Expect(Active(), 0, "off"), Expect(ini_TTTtEn, 0), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 0)
-		HK39_F10(), Expect(Active(), n, "on again"), Expect(ini_TTTtEn, 1), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 1)
+		HK40_F11(), SuspendState("F11 off", n, "000", "-x -x"), HK40_F11(), SuspendState("F11 on", n, "111", "-- --")
+		InMainWindow(HK39_F10), SuspendState("F10 off", 0, "000", "xx xx"), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 0)
+		InMainWindow(HK39_F10), SuspendState("F10 on", n, "111", "-- --"), Expect(V1_GuiControlGet("Enabled", F_WhichGui() = "HS3" ? IdEdit1 : IdEdit1b), 1)
 		F_ToggleRightColumn()
 	}
-	HK40_F11(), Expect(ini_TTTtEn, 0), HK39_F10(), HK39_F10(), Expect(Active(), n), Expect(ini_TTTtEn, 1, "tips after F11, F10, F10"), HK40_F11()
+	HK40_F11(), HK39_F10(), SuspendState("F11, F10", 0, "000", "xx xx"), HK39_F10(), SuspendState("F11, F10, F10", n, "111", "-- --")
+	HK40_F11(), SuspendState("F11 after F10", n, "000", "-x -x"), HK40_F11(), SuspendState("F11 again", n, "111", "-- --")
+	HK39_F10(), HK40_F11(), SuspendState("F10, F11", 0, "111", "x- x-"), HK39_F10(), SuspendState("F10, F11, F10", n, "111", "-- --")
+	F_SuspendTipsAndHotkeys("disable"), SuspendState("hsdisable/", 0, "000", "xx xx"), HK39_F10(), SuspendState("hsdisable/, F10", n, "111", "-- --")
+	F_SuspendTipsAndHotkeys("enable"), SuspendState("hsenable/", n, "111", "-- --"), Expect(V1_GuiControlGet("Enabled", IdEdit1), 1), Expect(V1_GuiControlGet("Enabled", IdEdit1b), 1)
+	HK40_F11(), F_ToggleTt(), SuspendState("F11, tips switched on by shortcut", n, "111", "-- --")
+	global ini_UHTtEn := false
+	HK40_F11(), HK40_F11(), SuspendState("tips switched off in configuration", n, "101", "-- --"), HK39_F10(), HK39_F10(), SuspendState("the same, F10", n, "101", "-- --")
+	ini_UHTtEn := true
+	HK39_F10(), F_ToggleRightColumn(), HK39_F10(), Expect(V1_GuiControlGet("Enabled", IdEdit1), 1, "right column"), Expect(V1_GuiControlGet("Enabled", IdEdit1b), 1, "right column"), F_ToggleRightColumn()
 	return n " hotstrings"
 }
 Step("F10: hotstrings off and on again", SuspendAll)
@@ -442,6 +502,34 @@ Menus()	;no menu has the same item twice, positions of the menu Libraries
 	Expect(F_ParseHotkey("~^#c", "space"), "Ctrl+Win+C"), Expect(F_ParseHotkey("~#z", "space"), "Win+Z"), Expect(F_ParseHotkey("~#z"), "Win+Z"), Expect(F_ParseHotkey("none", "space"), "None")
 }
 Step("menus: items", Menus)
+Shortcut(Text, Variable, Default, New, Win, Tilde, Shown)	;change of one shortcut in its window, then back to the default one
+{
+	local Item, Setting := SubStr(Variable, 5), Full := (Tilde ? "~" : "") (Win ? "#" : "") New
+	for Item in MenuItems(T_V1.Menus["Submenu1Shortcuts"])
+		if (InStr(Item, Text) = 1)
+			break
+	V1_SetVar("V1_A_ThisMenuItem", Text "`t" F_ParseHotkey(Default, "space")), V1_SetVar("V1_A_Gui", "HS3"), F_GuiShortDef(V1_A_ThisMenuItem)
+	V1_GuiControl("", IdShortDefH1, New), V1_GuiControl("", IdShortDefCB1, Win), V1_GuiControl("", IdShortDefCB2, Tilde), F_ShortDefB1_SaveHotkey()
+	Expect(%Variable%, Full), Expect(V1_IniRead(ini_HADConfig, "Configuration", Setting), Full), Expect(InMenu(Text "`t" Shown), 1, "menu"), Expect(T_Keys.Get(StrReplace(Full, "~"), 0), 1, "new one is active")
+	if (Default != "none")
+		Expect(T_Keys[StrReplace(Default, "~")], 0, "old one is not active")
+	V1_SetVar("V1_A_ThisMenuItem", Text "`t" Shown), F_GuiShortDef(V1_A_ThisMenuItem), F_ShortDefB2_RestoreHotkey()
+	Expect(%Variable%, Default), Expect(T_Keys[StrReplace(Full, "~")], 0, "after restoring"), Expect(InMenu(Text "`t" F_ParseHotkey(Default, "space")), 1, "menu after restoring")
+	if (Default != "none")
+		Expect(T_Keys[StrReplace(Default, "~")], 1, "default one is active again")
+}
+InMenu(Item)
+{
+	local One
+	for One in MenuItems(T_V1.Menus["Submenu1Shortcuts"])
+		if (One = Item)
+			return 1
+	return 0
+}
+Step("shortcut: main window", () => Shortcut(TransA["Call Graphical User Interface"], "ini_HK_Main", c_dHK_CallGUI, "+^!F7", 0, 0, "Shift+Ctrl+Alt+F7"))
+Step("shortcut: clipboard", () => Shortcut(TransA["Copy clipboard content into `"Enter hotstring`""], "ini_HK_IntoEdit", c_dHK_CopyClip, "^!F7", 1, 1, "Win+Ctrl+Alt+F7"))
+Step("shortcut: undo", () => Shortcut(TransA["Undo the last hotstring"], "ini_HK_UndoLH", c_dHK_UndoLH, "^!F8", 0, 1, "Ctrl+Alt+F8"))
+Step("shortcut: tips", () => Shortcut(TransA["Toggle triggerstring tips"], "ini_HK_ToggleTt", c_dHK_ToggleTt, "+^F9", 0, 0, "Shift+Ctrl+F9"))
 PublicLibraries()	;answer of GitHub
 {
 	local L := F_PublicLibrariesFrom('[{"name": "Forms\u0026Frameworks.csv","path": "x","size": 12,"_links": 1,"download_url": "https://x/Forms%26Frameworks.csv","type": "file"},{"name": "README.md","size": 5,"download_url": "https://x/README.md"},{"name": "..\\\\a.csv","size": 1,"download_url": "https://x/a.csv"},{"name":"B.csv","size":3,"download_url":"https://x/B.csv"}]')

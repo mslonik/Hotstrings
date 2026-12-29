@@ -41,8 +41,16 @@ SameAsHotstrings()	;text in exported scripts is the same as sent by Hotstrings; 
 	return Count " definitions"
 }
 Step("export: the same text as from Hotstrings", SameAsHotstrings)
-Ms("F10: suspend all hotstrings", HK39_F10)
-Ms("F10: activate all hotstrings", HK39_F10)
+TwiceF10(Suspended)	;impatient user: F10 pressed again before all definitions are switched is ignored
+{
+	local n := 0, State
+	SetTimer(HK39_F10, -300), HK39_F10()
+	for , State in T_States
+		n += State
+	Expect(f_HotstringsSuspended, Suspended, "state"), Expect(Suspended ? n : n > 5000, Suspended ? 0 : 1, "active hotstrings")
+}
+Ms("F10: suspend all hotstrings", () => TwiceF10(true))
+Ms("F10: activate all hotstrings", () => TwiceF10(false))
 QuickTips()	;tips are created and destroyed by several threads at the same time, as at quick typing
 {
 	global	T_Threads := 0
