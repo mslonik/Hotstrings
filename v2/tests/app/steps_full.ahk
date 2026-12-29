@@ -454,6 +454,17 @@ Update()	;the script must not be overwritten: address in v1 does not exist any m
 	Told("RUN https://github.com/mslonik/Hotstrings/archive/HEAD.zip", F_VerUpdDownload, A_ScriptDir), Expect(FileRead(A_ScriptFullPath, "UTF-8") == Before, 1)
 }
 Step("download of a new version", Update)
+Language()	;translated copy of English.txt
+{
+	global	ini_Language, TransA
+	local	Old := TransA["Search (F3)"], Dir := v_ScriptDir "\Languages\", Text := RegExReplace(FileRead(Dir "English.txt", "UTF-8"), "m)^(Search \(F3\)\s*=\s*).*$", "$1Szukaj ż (F3)", &Count)
+	Expect(Count > 0, 1), FileOpen(Dir "Polski.txt", "w", "UTF-8").Write(Text), V1_SetVar("V1_A_ThisMenuItem", "Polski.txt")
+	Told("Application language changed to: Polski", F_ChangeLanguage), Expect(V1_IniRead(ini_HADConfig, "GraphicalUserInterface", "Language"), "Polski.txt")
+	F_CheckCreateLanguageTxt("Polski.txt"), Expect(TransA["Search (F3)"], "Szukaj ż (F3)")
+	V1_IniWrite("English.txt", ini_HADConfig, "GraphicalUserInterface", "Language"), ini_Language := "English.txt", TransA["Search (F3)"] := Old	;the application is restarted after a change of language
+}
+Step("change of language", Language)
+Step("output: Run", () => Told("RUN C:\Windows\notepad.exe", () => F_RunApplication("C:\Windows\notepad.exe", false, "R")))
 Step("help of AutoHotkey 2", () => Told("https://www.autohotkey.com/docs/v2/Hotstrings.htm", F_GuiAboutLink2))
 Step("log", () => (Set("V1_A_ThisMenuItem", TransA["enable"]), F_MenuLogEnDis(), Fire(":*Z:akpia/", "tekst", "SI", "akpia/"), F_ViewCurrentLog()))
 ExportImport(Fn, First)	;export to .ahk and import back

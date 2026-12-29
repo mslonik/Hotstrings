@@ -182,7 +182,7 @@
 :*:hshelp/::										;run web browser and enter Hotstrings application help on Github.
 {
 global
-	F_GuiAboutLink2()
+	F_GuiAboutLink1()
 return
 }
 

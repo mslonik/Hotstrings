@@ -12,9 +12,11 @@ State on 2026-12-29, branch `v2-upgrade` (based on `free`).
 | 4 | v1: slow sort, wrong options after edit | fixed in *Hotstrings.ahk* |
 | 5 | Database + import / export of .csv | done, used by *HotstringsV2*, see section 5 |
 | 6 | One recognizer with layers | logic done and tested, *v2/lib/Pipeline.ahk*; not connected to keyboard |
-| 7 | Conversion of *Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; manual test in progress, see section 7 |
-| 8 | ReadMe: requirements, building of .exe, screenshots | done |
-| 9 | Manager of instances, connected to the pipeline | not started, next step |
+| 7 | Conversion of *Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; nearly everything confirmed in manual tests, see section 7 |
+| 8 | ReadMe | done: text expander, hotstrings, options, requirements, installation tested from the beginning |
+| 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
+| 10 | Counter of menu positions | planned, see section 8 |
+| 11 | Manager of instances, connected to the pipeline | not started, see section 8 |
 
 ## 2. Repositories
 
@@ -122,11 +124,13 @@ Confirmed by tests: `api. cat` → `Application Programming Interface. Cat`, `np
 | *v2/lib/GuiV1.ahk*, *CmdV1.ahk* | commands which work in a different way in v2, translated one to one | 1 004 |
 
 - The name is *HotstringsV2*, so it has its own folder *AppData\Local\HotstringsV2* and does not touch the present configuration.
-- Tested automatically: 109 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all windows) and layout compared with pictures of v1.
+- Tested automatically: 113 steps in the whole application (add, change, enable, disable, delete, search, tips, menus, export, all windows) and layout compared with pictures of v1.
 - Tested by simulated typing with 7 700 definitions: correct down to 30 ms between keys.
 - Text functions of v1 and v2 (capital letters, escape sequences, gain) compared on 7 618 definitions, each typed as `abc`, `Abc` and `ABC`: no differences.
 - Hotstring menus (MSI, MCL) tested with real keys and mouse; examples 1 to 26 of *Examples_TestLib.csv* typed with real keys.
-- Not tested: configurable hotkeys, clipboard output (CL), pictures (P), updates from GitHub, download of public libraries, change of language, more monitors.
+- Installation from the .zip file tested as by a new user: first start, download of 57 public libraries (10 568 definitions, about 6 s), typing, Autostart, exit, second start. Memory 28 MB without libraries, 59 MB with them.
+- Known limit: at 45 ms between keys (more than 20 keys per second) 1 of 8 texts was damaged, because the key was pressed at the moment when the window with tips was created. At 70 and 100 ms all texts were correct.
+- Not tested: configurable hotkeys, pictures (P), more monitors.
 - Export to .ahk creates scripts for AutoHotkey 2 (*v2/lib/AhkScript.ahk*). Tested with all 49 libraries, static and dynamic: AutoHotkey 2 loads the scripts without errors, import gives the same definitions.
 
 With 48 libraries (7 569 definitions): start-up about 8 s, selection of the biggest library 0.55 s (measured while other tests were running).
@@ -153,6 +157,8 @@ With 48 libraries (7 569 definitions): start-up about 8 s, selection of the bigg
 | Menu *Libraries*: position *Enable/disable triggerstring tips* was doubled. In v1 deletion of a submenu deletes also its position in the parent menu, in v2 it does not. | Position is created only once. A test checks all menus. |
 | Export to .ahk created scripts which AutoHotkey 2 did not accept, import did not understand comments and escape sequences. | New module *AhkScript.ahk*. |
 | `~` in names of shortcuts; help about hotstrings opened the page of AutoHotkey 1.1. | `~` is not displayed, the page of AutoHotkey 2 is opened. |
+| Error *Item has no value* at quick typing (found during the test of installation): two threads destroyed the window with tips at the same time. | Windows are removed from the list before destruction, commands for destroyed windows are ignored as in v1. Stress test added. |
+| *Download public libraries* downloaded nothing, because GitHub changed its web page. *Download repository version* would replace the program with the text `404: Not Found` (both also in v1). | List of files is taken from the interface of GitHub, size of files is checked. The new version is downloaded as .zip in the web browser. |
 | Window *Move definition to another library*: two narrow columns, names of libraries were cut. | One column, as wide as the longest name. |
 | Error message after a click with the middle mouse button on a menu, or after a number typed in other window when the static window shows a menu (found by new tests). | Corrected. |
 | *Enter* could choose the position selected in the previous menu instead of the highlighted one (also in v1, found by new tests). | Position is read from the menu. |
@@ -160,12 +166,25 @@ With 48 libraries (7 569 definitions): start-up about 8 s, selection of the bigg
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. Manager: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances.
-3. Release; *HotstringsStartup.ps1* reduced to one program.
+2. **Counter of menu positions** (requested on 2026-12-29).
+   - Above the table, next to the present counters: `0 / 7701 / 7706`, that is definitions in the selected library / all definitions / all definitions together with menu positions.
+   - Third number = all definitions + number of positions of all menus. Example: 7701 definitions, one of them is a menu with 5 positions: 7706.
+   - All counters are updated after selection of a library, adding, changing, moving, deleting, and switching of libraries.
+   - Description under ⓘ explains all three numbers.
+   - Present libraries of the author: 7 700 definitions, 831 menus with 2 459 positions, so the third number would be 10 159.
+3. **Manager**: window with instances, their libraries, order and interactions; connection of the pipeline to the keyboard; *ShiftFunctions* as one of instances. It solves `api. cat` → *Application Programming Interface. Cat*.
+4. **Release**: version number, tag, *HotstringsStartup.ps1* reduced to one program.
+
+Ideas, not decided yet:
+
+- Sounds in the background. Now the application waits until a sound ends (250 ms by default), and a hotstring menu appears after the sound.
+- One question about the location of files at the first start instead of three.
+- Automatic update instead of unpacking the .zip file.
+- Pictures (P): copying to the clipboard has been switched off since v1, because the library *Gdip* was removed.
 
 ## 9. Tests
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: libraries, database, import and export of .ahk, pipeline, order of programs.
-- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows.
+- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
 
 They do not use the keyboard and only read the libraries.

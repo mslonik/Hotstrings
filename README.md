@@ -1,104 +1,473 @@
 # Hotstrings
 
-| Description: | Advanced, configurable, text replacement tool written in AutoHotkey language. |
+**A text expander for Microsoft Windows: you type a short abbreviation, *Hotstrings* writes the long text.** It works in all your programs: e-mail, web browser, Word, chat, code editor.
+
+| You type | You get |
 | :--- | :--- |
-| Copyright ©: | Maciej Słojewski, mslonik (🐘) |
-| License: | [MIT license](https://en.wikipedia.org/wiki/MIT_License) |
-| Operatting system: | Microsoft Windows |
+| `api/` | Application Programming Interface |
+| `fyi/` | for your information |
+| `FYI/` | FOR YOUR INFORMATION |
+| `br/` | a menu: 1. Best regards, 2. Kind regards, 3. Yours sincerely, |
+| `d/` | 2026-12-29 (always the current date) |
 
-This is free 🆓 edition of *Hotstrings* application. If you wish to get commercial edition 💰, visit [this page](https://hotstrings.technology/). <br />
-For comparison between free and commercial edition please see the file 20221204_HotstringsForAll.pdf available in this repository. <br />
-This project is present at [SourceForge](https://sourceforge.net/projects/hotstrings/). <br />
-If you wish to discuss 🗪 any issue 💬 I'm present at [this forum](https://www.autohotkey.com/boards/viewtopic.php?f=6&t=82352). <br />
+The first three examples come from free libraries with over 10 000 ready definitions. The last two show what you can define yourself.
 
-Please [buy me a coffee ☕ or support me 💪 in any other meaningful way](https://www.patreon.com/user?u=18185391). <br />
-Please 😌 spread the word about *Hotstrings*, write ✍ [review](https://sourceforge.net/projects/hotstrings/). <br />
-If you wish to be informed about news 🆕, please join [newsletter](https://hotstrings.technology/newsletter). <br />
-At your service! Kind regards, mslonik (🐘) <br />
+![Main window](docs/pictures/main.png)
+
+**Contents:**
+[What is a text expander?](#what-is-a-text-expander) ·
+[How hotstrings work](#how-hotstrings-work) ·
+[Requirements](#requirements) ·
+[Installation](#installation-step-by-step) ·
+[Your first definition](#your-first-definition) ·
+[Options](#triggerstring-options) ·
+[Output functions](#output-functions) ·
+[Special content](#special-content-of-hotstrings) ·
+[Shortcuts](#keyboard-shortcuts-and-commands) ·
+[Libraries](#libraries-and-database) ·
+[User interface](#user-interface) ·
+[Files, update, uninstallation](#files-update-uninstallation) ·
+[Problems](#if-something-does-not-work) ·
+[Executable](#how-to-make-executable-out-of-the-script) ·
+[For developers](#for-developers) ·
+[Version 1](#version-1) ·
+[Contact](#license-and-contact)
 
 <br />
 
-# Introduction
+# What is a text expander?
 
-This file contains only the most general info about **Hotstrings** project.
+A text expander watches what you type. If it recognizes one of your abbreviations, it erases it and writes the full text instead. You do not have to press any special key, open a window or use the mouse.
 
-There are dedicated repositiories where you can find more information:
+What people use it for:
 
-- help: [Hotstrings-help](https://github.com/mslonik/Hotstrings-Help)
-- free set of Libraries: [Hotstrings-Libraries](https://github.com/mslonik/Hotstrings-Libraries)
-- localization of GUI: [Hotstrings-Languages](https://github.com/mslonik/Hotstrings-Languages)
-- additional conversion scripts and miscellaneous other files: [Hotstrings-Tools](https://github.com/mslonik/Hotstrings-Tools)
+- phrases which are repeated every day: greetings, signatures, addresses, answers to customers,
+- names and terms which are long or easy to misspell,
+- correction of typing mistakes: `teh` → `the`,
+- characters which are not on the keyboard: `→`, `°`, `≥`, emoji, letters of other languages,
+- pieces of code, HTML and Markdown,
+- current date and time,
+- starting of programs.
+
+**Your typing stays on your computer.** Each text expander has to see the keys which you press, and so does *Hotstrings*. It does not send them anywhere and by default it does not write them to any file (a log of triggered hotstrings can be switched on in the menu *Application*). It connects to the Internet only if you download libraries or check for a new version. The whole source code is in this repository.
+
+<br />
+
+# How hotstrings work
+
+Words used in this application:
+
+| Word | Meaning | Example |
+| :--- | :--- | :--- |
+| Triggerstring | The abbreviation which you type. | `btw` |
+| Hotstring | The text which replaces it. | `by the way` |
+| EndChar | The character which ends a word. | space, `.`, `,`, *Enter* |
+| Definition | Triggerstring, options, output function, hotstring and comment. | |
+| Library | File with definitions on one subject. It can be switched on and off. | *Finance.csv* |
+
+What happens when you type `btw,` (definition without any options):
+
+1. You type `b`, `t`, `w`. A small window with triggerstring tips shows which triggerstrings begin with these letters.
+2. You type `,`. It is an EndChar, so the word is finished and *Hotstrings* recognizes the triggerstring `btw`.
+3. `btw` is erased and `by the way,` is written. The EndChar is kept.
+4. You did not want it? Press *Win + Z* to undo.
+
+Three rules apply if you do not choose any options:
+
+- **The triggerstring has to be a separate word.** `btw` inside of `xbtw` is not replaced.
+- **It has to be followed by an EndChar.**
+- **The size of letters is adjusted:** `btw` → *by the way*, `Btw` → *By the way*, `BTW` → *BY THE WAY*.
+
+Each of these rules can be changed with [options](#triggerstring-options).
+
+**Why so many triggerstrings end with `/`.** Nobody writes `api/` by accident, so with the option *Immediate Execute (\*)* the text appears as soon as you press `/`, and the ordinary word `api` stays as it is. That is why `/` is not an EndChar by default. The set of EndChars can be changed in the menu *Configuration*.
+
+<details>
+<summary>What is different from hotstrings written directly in AutoHotkey?</summary>
+
+*Hotstrings* is written in the language [AutoHotkey](https://www.autohotkey.com/), which has hotstrings built in. The application adds:
+
+- windows for adding, searching, moving and testing of definitions, so you do not have to write code,
+- libraries with thousands of ready definitions,
+- menus: one triggerstring, up to 7 texts to choose from,
+- triggerstring tips while you are typing and undo of the last replacement,
+- option *Capitalize each word (C2)*,
+- warnings if the same triggerstring already exists in other libraries,
+- import from and export to AutoHotkey scripts.
+
+</details>
+
+---
+
+<details>
+<summary>Limitations</summary>
+
+- In programs which are run as administrator hotstrings work only if *Hotstrings* is run as administrator too. This is a rule of Windows.
+- Some games and remote desktops read the keyboard in their own way and do not accept replaced text.
+- Do not use two text expanders at the same time, also not two copies of *Hotstrings*: texts would be replaced twice.
+- Triggerstrings work in password fields as well. If your password contains one, suspend hotstrings for a while: type `hssuspend/` in another program first, and once more afterwards.
+
+</details>
 
 <br />
 
 # Requirements
 
-- Microsoft Windows 10 or newer.
-- To run scripts: [AutoHotkey](https://www.autohotkey.com/).
-  - *v2\HotstringsV2.ahk*: AutoHotkey 2.0 or newer. This version is [under test](docs/ActionPlan.md).
-  - *Hotstrings.ahk*: AutoHotkey 1.1.34 or newer from line 1.1.
-- The executable (*Hotstrings.exe*) does not need AutoHotkey.
+| | |
+| :--- | :--- |
+| System | Microsoft Windows 10 or newer. Tested on Windows 10 (64-bit). |
+| AutoHotkey | [Version 2.0](https://www.autohotkey.com/) or newer, free of charge. Tested with 2.0.22 and 2.0.35. The older AutoHotkey 1.1 may stay on your computer, both versions can be used side by side. |
+| Disk | About 1 MB, with all public libraries about 6 MB. |
+| Memory | About 30 MB, with all public libraries (over 10 000 definitions) about 65 MB. |
+| Administrator rights | Not necessary for *Hotstrings*. |
+| Internet | Only to download the application, libraries and new versions. |
+
+Nothing else has to be installed. The database engine (SQLite) is a part of Windows.
 
 <br />
 
-# How to make executable out of the script
+# Installation, step by step
 
-1. Install AutoHotkey v2 together with its compiler *Ahk2Exe* (AutoHotkey Dash → *Compile*).
-2. Download the whole folder *v2*.
-3. Run *Ahk2Exe*, choose *HotstringsV2.ahk* as *Source* and press *Convert*. Icon, version and base file are already defined inside of the script.
+The whole installation takes a few minutes. There is no installer: you download a folder and run one file.
 
-The same from command line, in the folder *v2*:
+## 1. Install AutoHotkey 2
 
-`"C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in HotstringsV2.ahk`
+1. Open [www.autohotkey.com](https://www.autohotkey.com/), press *Download* and choose version 2.0.
+2. Run the downloaded file and press *Install*.
+
+## 2. Download Hotstrings
+
+1. [Download the .zip file](https://github.com/mslonik/Hotstrings/archive/HEAD.zip) (less than 1 MB). It is the same file as from the green button *Code* → *Download ZIP* at the top of this page.
+2. Unpack it to a folder where it can stay, e.g. `C:\Users\<your name>\Hotstrings`. Do not run it directly from the .zip file.
+
+> Avoid folders *Documents* and *Desktop* if the Windows function *Controlled folder access* is switched on. It can block writing of settings there, see [If something does not work](#if-something-does-not-work).
+
+## 3. Run it for the first time
+
+Open the folder *v2* and double-click *HotstringsV2.ahk*. The application creates its files and asks where to put them:
+
+| Message | What to answer |
+| :--- | :--- |
+| *Config.ini does not exist. Where would you like to create it?* | **1**: in your user profile (`C:\Users\<your name>\AppData\Local\HotstringsV2`), recommended. **2**: next to the script. |
+| *The default Config.ini has now been created…* | *OK* |
+| *English.txt does not exist. … Where would you like to create it?* | The same number as before. |
+| *There is no Libraries subfolder…* | *OK*. Libraries are downloaded in the next step. |
+| *Log does not exist. Where would you like to create it?* | The same number as before. |
+
+Then the window *Introduction* appears. Close it with *OK*. The icon of *Hotstrings* (a flame) next to the clock shows that the application is running.
+
+## 4. Download libraries
+
+1. Press *Win + Ctrl + H* to open the main window.
+2. Choose the menu *Libraries* → *Download public libraries*. 57 files are downloaded, it takes several seconds.
+3. Answer *Yes* to the question about uploading of libraries into memory. A list of loaded libraries appears.
+
+You do not need all of them. *Libraries* → *Enable/disable libraries* switches off the ones which you do not want, for example those for languages which you do not use.
+
+## 5. Check if it works
+
+Open Notepad and type `api/`. You should see *Application Programming Interface*.
+
+## 6. Start it together with Windows (optional)
+
+Choose the menu *Application* → *Add to Autostart* → *Default mode*.
+
+After the next start *Hotstrings* does not ask any questions.
 
 <br />
 
-# Screenshots
+# Your first definition
+
+1. Press *Win + Ctrl + H* to open the main window.
+2. *Enter triggerstring*: `br/`
+3. Select the option *Immediate Execute (\*)*.
+4. *Enter hotstring*: `Best regards,{Enter}John`
+5. *Select hotstring library*: choose the library for this definition. To make your own one, use the menu *Libraries* → *Add new library file*.
+6. Press *F9*. The definition is saved and works at once in all programs.
+7. Press *F6* to go to the *Sandbox* and try it there: type `br/`.
+
+To change a definition, click on it in the table, correct it on the left side and press *F9* again. *F8* or *Del* deletes it.
+
+The sign ⓘ next to each field displays a detailed description.
+
+<br />
+
+# Triggerstring options
+
+They decide when a triggerstring is recognized and what happens with it. Letters in brackets are the same as in [AutoHotkey](https://www.autohotkey.com/docs/v2/Hotstrings.htm#Options). They are displayed in the column *Trigg Opt* and saved in library files. Options can be combined, e.g. `*Z`.
 
 <details>
-<summary>Main window</summary>
+<summary><b>Immediate Execute (*)</b>: no EndChar is necessary</summary>
 
-![Main window](docs/pictures/main.png)
+| Definition | You type | You get |
+| :--- | :--- | :--- |
+| `btw/` → *by the way*, option `*` | `btw/` | by the way |
+| `btw` → *by the way*, without options | `btw,` | by the way, |
+
+The text appears as soon as the last character of the triggerstring is typed. Use it for triggerstrings which cannot be the beginning of an ordinary word, e.g. if they end with `/`.
+
 </details>
 
 ---
 
 <details>
-<summary>Main window without library content (F4)</summary>
+<summary><b>Inside Word (?)</b>: also in the middle of other words</summary>
 
-![Small main window](docs/pictures/small.png)
+| Definition | You type | You get |
+| :--- | :--- | :--- |
+| `al` → *airline*, option `?` | `practical is` | practicairline is |
+| `al` → *airline*, without options | `practical is` | practical is |
+
+It is useful for endings of words, signs like `(c)` → `©` or units directly after a number. Be careful with short triggerstrings.
+
 </details>
 
 ---
 
 <details>
-<summary>Search (F3)</summary>
+<summary><b>No Backspace (B0)</b>: the triggerstring is not erased</summary>
 
-![Search window](docs/pictures/search.png)
+| Definition | You type | You get |
+| :--- | :--- | :--- |
+| `<em>` → `</em>{Left 5}`, options `*B0` | `<em>` | `<em></em>` with the cursor in the middle |
+| `.ahk` → (empty), options `B0?` | `file.ahk,` | file.ahk, |
+
+The second example is an **exception**. There is another definition `ahk` → *AHK*, which would also change the name of a file `file.ahk`. The definition with an empty hotstring is recognized instead and leaves the text as it was typed. The library *Fileformats* contains many of them.
+
 </details>
 
 ---
 
 <details>
-<summary>Events: signalling</summary>
+<summary><b>No EndChar (O)</b>: EndChar triggers the text, but is not written</summary>
 
-![Events window](docs/pictures/events.png)
+| Definition | You type | You get |
+| :--- | :--- | :--- |
+| `ar` → *aristocrat*, option `O` | `ar s` | aristocrats |
+| `ar` → *aristocrat*, without options | `ar s` | aristocrat s |
+
+Use it if you want to continue the word.
+
 </details>
 
 ---
 
 <details>
-<summary>Events: styling</summary>
+<summary><b>Reset Recognizer (Z)</b>: each triggerstring starts from the beginning</summary>
 
-![Styling window](docs/pictures/styling.png)
+After a replacement the application forgets what you typed before. Characters which were already used cannot become a part of the next triggerstring, so there are no unexpected replacements one after another. It is recommended for most definitions, and nearly all public libraries use it.
+
 </details>
 
 ---
 
 <details>
-<summary>About</summary>
+<summary><b>Size of letters</b>: Case-Conforming, C, C1, C2</summary>
 
-![About window](docs/pictures/about.png)
+One of four possibilities. Example: `btw/` → *by the way*.
+
+| Option | `btw/` | `Btw/` | `BTW/` | When to use it |
+| :--- | :--- | :--- | :--- | :--- |
+| Case-Conforming (default) | by the way | By the way | BY THE WAY | Ordinary texts, which can begin a sentence. |
+| Case Sensitive (C) | by the way | – | – | Only exactly the same size of letters is recognized. `WHO` can be *World Health Organization*, and the word `who` stays. |
+| Not Case-Conforming (C1) | by the way | by the way | by the way | Names, units and code, which have to be written always in the same way, e.g. *kWh*. |
+| Capitalize each word (C2) | by the way | By The Way | BY THE WAY | Titles, positions and names of organizations. This option exists only in *Hotstrings*. |
+
+</details>
+
+<br />
+
+# Output functions
+
+They decide how the hotstring is written.
+
+<details>
+<summary><b>SendInput (SI)</b>: default, the best choice for most texts</summary>
+
+The text is "typed" very quickly.
+
+</details>
+
+---
+
+<details>
+<summary><b>Clipboard (CL)</b>: for long texts</summary>
+
+The text is pasted with *Ctrl + V*, so even long texts appear at once. The previous content of the clipboard is restored afterwards. If a slow program pastes a wrong text, increase the delay: menu *Clipboard Delay (F7)*.
+
+</details>
+
+---
+
+<details>
+<summary><b>Menu & SendInput (MSI), Menu & Clipboard (MCL)</b>: one triggerstring, up to 7 texts</summary>
+
+After typing of the triggerstring a small menu appears next to the cursor:
+
+- keys *1* to *7* choose a position at once,
+- arrows or *Tab* change the position, *Enter* confirms it, a mouse click works as well,
+- *Esc* closes the menu and leaves the triggerstring,
+- *?* displays this list.
+
+A sound informs that a menu is waiting. It can be changed or switched off in the menu *Configuration* → *Events: signalling*.
+
+</details>
+
+---
+
+<details>
+<summary><b>Run (R)</b>: starts a program</summary>
+
+The hotstring is a path to a program, e.g. `np/` → `C:\Windows\notepad.exe`.
+
+</details>
+
+---
+
+<details>
+<summary><b>Special functions (S1, S2)</b>: one hotstring triggers another one</summary>
+
+Normally the replaced text cannot trigger other hotstrings. With *S2* the whole text, and with *S1* its last character, is sent in such a way that *Hotstrings* and other AutoHotkey scripts see it as typed by you.
+
+</details>
+
+---
+
+<details>
+<summary><b>SendRaw (SR), SendEvent (SE), SendPlay (SP), Picture (P)</b>: rarely used</summary>
+
+| Function | Description |
+| :--- | :--- |
+| SendRaw (SR) | Characters `{ } ^ + ! #` are ordinary text, see [Special content](#special-content-of-hotstrings). |
+| SendEvent (SE) | Slower way of typing, for programs which lose characters with *SendInput*. |
+| SendPlay (SP) | For some older games. Usually does not work if User Account Control of Windows is active. |
+| Picture (P) | Opens a picture in Paint or copies its path. Not tested in version 2 yet. |
+
+</details>
+
+<br />
+
+# Special content of hotstrings
+
+| In the hotstring | Result |
+| :--- | :--- |
+| `{Enter}`, `{Tab}`, `{Space 3}` | Key, or the same key 3 times. |
+| `{Left 5}`, `{Up}`, `{Home}` | Moves the cursor, e.g. between two tags. |
+| `{BackSpace 3}` | Deletes 3 characters. |
+| `{+} {!} {^} {#} {{} {}}` | Characters `+ ! ^ # { }`. Without brackets they mean *Shift*, *Alt*, *Ctrl* and *Win*. |
+| `` `n `` and `` `t `` | New line and tabulator. |
+| `A_YYYY-A_MM-A_DD` | Current date, e.g. 2026-12-29. |
+| `A_Hour:A_Min` | Current time. |
+| `A_DDDD`, `A_DDD`, `A_MMMM`, `A_MMM` | Name of the day and of the month, full and short. |
+
+Spaces at the end of a hotstring are removed. To keep them, write `{Space}` or end the text with the character `` ` ``.
+
+All names of keys are described in the [documentation of AutoHotkey](https://www.autohotkey.com/docs/v2/lib/Send.htm#keynames).
+
+<br />
+
+# Keyboard shortcuts and commands
+
+<details>
+<summary>In all programs</summary>
+
+| Shortcut | Function |
+| :--- | :--- |
+| *Win + Ctrl + H* | Opens the main window. |
+| *Win + Z* | Undo of the last hotstring. |
+| *Ctrl + Win + C* | Copies the clipboard into *Enter hotstring*. The main window has to be open. |
+
+They can be changed in the menu *Configuration* → *Shortcut (hotkey) definitions*.
+
+</details>
+
+---
+
+<details>
+<summary>In the main window</summary>
+
+| Shortcut | Function | Shortcut | Function |
+| :--- | :--- | :--- | :--- |
+| *F1* | This page | *F8*, *Del* | Delete the selected definition |
+| *Ctrl + F1* | AutoHotkey: guide to hotstrings | *F9* | Add or change a definition |
+| *F2* | Go to the table | *F10* | Suspend or activate all hotstrings |
+| *F3* | Search | *F11* | Suspend or activate tips |
+| *F4* | Main window: large or small | *Ctrl + S* | Save position of the window |
+| *F5* | Clear all fields | *Ctrl + F6* | Show or hide the sandbox |
+| *F6* | Go to the sandbox | *Shift + Ctrl + R* | Restart the application |
+| *F7* | Clipboard delay | *Shift + Ctrl + S* | Statistics |
+
+</details>
+
+---
+
+<details>
+<summary>Commands: triggerstrings which control the application</summary>
+
+You can type them in any program:
+
+| Command | Function |
+| :--- | :--- |
+| `hshelp/` | Opens help in the web browser. |
+| `hssuspend/` | Suspends all hotstrings and tips, or activates them again. |
+| `hsdisable/`, `hsenable/` | Suspends, activates all hotstrings and tips. |
+| `hstoggle/` | Switches triggerstring tips on and off. |
+| `hsrestart/`, `hsreload/` | Restarts the application. |
+| `hsstats/` | Statistics. |
+| `hsexit/`, `hsquit/`, `hsstop/` | Closes the application. |
+
+</details>
+
+---
+
+<details>
+<summary>Triggerstring tips</summary>
+
+While you are typing, a small window lists triggerstrings which begin with the same characters. You can learn new abbreviations in this way.
+
+- *F11* in the main window suspends them.
+- *Libraries* → *Enable/disable triggerstring tips* switches them for single libraries.
+- *Configuration* → *Events: signalling* and *Events: styling* change their place, time, order, number, colours and font.
+
+</details>
+
+<br />
+
+# Libraries and database
+
+A library is a group of definitions on one subject, e.g. *Finance* or *PolishHotstrings*. In the main window you choose the library in the list *Select hotstring library*. The menu *Libraries* contains functions for adding, renaming, deleting and switching of libraries.
+
+*Hotstrings* keeps definitions in an [SQLite](https://www.sqlite.org/) database (*Hotstrings.db*, next to *Config.ini*). SQLite is a part of Windows, so nothing has to be installed. Files .csv from the folder *Libraries* are used for import and export:
+
+- at the first start all .csv files are imported, they are not changed,
+- menu *Libraries* → *Save changed libraries to .csv files* writes your changes to the files,
+- menu *Libraries* → *Load new and changed .csv files* loads files which you added, downloaded or edited. It is checked also at start-up.
+
+A library can be also exchanged with scripts of AutoHotkey (menu *Libraries*):
+
+- *Export from .csv to .ahk* creates a script for AutoHotkey 2 with static (`:*:btw/::by the way`) or dynamic (`Hotstring(":*:btw/", "by the way")`) hotstrings. Exceptions with empty text, date and time and running of applications are exported as functions. Only the first position of a menu is active, the other ones are commented out.
+- *Import from .ahk to .csv* reads static and dynamic hotstrings from scripts for AutoHotkey 2, and also 1.1 if they are written in the same way. Hotstrings which run their own code are omitted and listed.
+
+<details>
+<summary>Format of library files</summary>
+
+Text file .csv in UTF-8 with BOM, one definition in each line, 6 fields separated with `‖`:
+
+`options‖triggerstring‖output function‖En or Dis‖hotstring‖comment`
+
+For example: `*Z‖btw/‖SI‖En‖by the way‖`. Positions of a menu are separated with `¦`. The comment at the beginning of the file, between `/*` and `*/`, is the header of the library.
+
+</details>
+
+---
+
+<details>
+<summary>Import and export without the application</summary>
+
+
+- import of the whole folder: `v2\HotstringsDb.ahk import hotstrings.db Libraries`
+- export of all libraries: `v2\HotstringsDb.ahk export hotstrings.db ExportFolder`
+
 </details>
 
 <br />
@@ -178,10 +547,205 @@ Click with the right mouse button on the table:
 
 </details>
 
+<br />
+
+# Pictures of other windows
+
+<details>
+<summary>Main window without library content (F4)</summary>
+
+![Small main window](docs/pictures/small.png)
+</details>
+
 ---
 
 <details>
-<summary>For developers</summary>
+<summary>Search (F3)</summary>
+
+![Search window](docs/pictures/search.png)
+</details>
+
+---
+
+<details>
+<summary>Events: signalling</summary>
+
+![Events window](docs/pictures/events.png)
+</details>
+
+---
+
+<details>
+<summary>Events: styling</summary>
+
+![Styling window](docs/pictures/styling.png)
+</details>
+
+---
+
+<details>
+<summary>About</summary>
+
+![About window](docs/pictures/about.png)
+</details>
+
+<br />
+
+# Files, update, uninstallation
+
+<details>
+<summary>Where are my files?</summary>
+
+In the folder which you chose at the first start, by default `C:\Users\<your name>\AppData\Local\HotstringsV2`:
+
+| File or folder | Content |
+| :--- | :--- |
+| *Config.ini* | All settings. |
+| *Hotstrings.db* | Database with all definitions. |
+| *Hotstrings_backup.db* | Copy of the database, made once a day. |
+| *Libraries* | Library files .csv. |
+| *Languages* | Texts of the user interface. To translate it, copy *English.txt*, change the texts and choose the new file in the menu *Configuration* → *Graphical User Interface* → *Change language*. |
+| *Log* | Triggered hotstrings, only if you switched the log on. |
+
+To take your definitions to another computer, choose the menu *Libraries* → *Save changed libraries to .csv files* and copy the files from the folder *Libraries* to the same folder on the new computer. They are loaded at the next start.
+
+</details>
+
+---
+
+<details>
+<summary>How to update</summary>
+
+1. Menu *Application* → *Version / Update* → *Check repository version* shows if there is a new version.
+2. *Download repository version* opens the .zip file in the web browser.
+3. Exit *Hotstrings*: menu *Application* → *Exit*.
+4. Unpack the folder *v2* from the .zip file and replace the old files.
+5. Run *HotstringsV2.ahk* again.
+
+Your settings, libraries and database are not a part of the .zip file, so they stay unchanged.
+
+</details>
+
+---
+
+<details>
+<summary>How to uninstall</summary>
+
+1. Exit *Hotstrings*: menu *Application* → *Exit*.
+2. If you added it to Autostart: press *Win + R*, type `shell:startup` and delete *HotstringsV2_DM* or *HotstringsV2_SM*.
+3. Delete the folder of the application and the folder `C:\Users\<your name>\AppData\Local\HotstringsV2`. The second one contains your definitions, so keep a copy if you may need them.
+
+*Hotstrings* does not write anything to the Windows registry.
+
+</details>
+
+<br />
+
+# If something does not work
+
+<details>
+<summary>Nothing happens when I type a triggerstring</summary>
+
+- Is the icon of *Hotstrings* visible next to the clock? If not, run *HotstringsV2.ahk*.
+- Hotstrings may be suspended. Open the main window (*Win + Ctrl + H*) and press *F10*.
+- Is the definition there? Press *F3* and search for it. *Dis* in the column *En/Dis* means that it is switched off.
+- Does the definition have the option `*`? If not, type a space or another EndChar after it.
+- Does it work in Notepad, but not in one program? The program may be run as administrator, see [Limitations](#how-hotstrings-work).
+
+</details>
+
+---
+
+<details>
+<summary>Texts are replaced twice, or characters are doubled</summary>
+
+Two copies of *Hotstrings*, or *Hotstrings* and another text expander, are running at the same time. Close one of them.
+
+</details>
+
+---
+
+<details>
+<summary>Settings or definitions cannot be saved</summary>
+
+Windows may block the application. *Windows Security* → *Virus & threat protection* → *Protection history* shows such cases as *Protected folder access blocked*.
+
+Move the application out of the folder *Documents*, or allow it: *Windows Security* → *Virus & threat protection* → *Manage ransomware protection* → *Allow an app through Controlled folder access* → *Add an allowed app* → `C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe`. Caution: this allows all scripts of AutoHotkey 2 to write there.
+
+</details>
+
+---
+
+<details>
+<summary>AutoHotkey displays an error at start</summary>
+
+The message about a required version means that the script was run with AutoHotkey 1.1. Install [AutoHotkey 2](https://www.autohotkey.com/), it can stay next to the older version.
+
+</details>
+
+---
+
+<details>
+<summary>I found a bug</summary>
+
+Please [describe it here](https://github.com/mslonik/Hotstrings/issues): what you did, what you expected and what happened. A picture of the message helps a lot.
+
+</details>
+
+<br />
+
+# How to make executable out of the script
+
+An executable (.exe) can be used on computers without AutoHotkey. Be prepared that antivirus programs often warn about executables made in this way.
+
+1. Install AutoHotkey 2 together with its compiler *Ahk2Exe* (AutoHotkey Dash → *Compile*).
+2. Download the whole folder *v2*.
+3. Run *Ahk2Exe*, choose *HotstringsV2.ahk* as *Source* and press *Convert*. Icon, version and base file are already defined inside of the script.
+
+The same from command line, in the folder *v2*:
+
+`"C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in HotstringsV2.ahk`
+
+<br />
+
+# For developers
+
+<details>
+<summary>Source code</summary>
+
+| File | Content |
+| :--- | :--- |
+| *v2/HotstringsV2.ahk* | Start-up, menus, settings of the compiler. |
+| *v2/src/Engine.ahk* | Hotkeys, recognition, output, undo. |
+| *v2/src/Data.ahk* | Libraries: load, add, change, move, delete, import, export. |
+| *v2/src/Gui.ahk*, *SysTray.ahk* | Windows; tray icon and menus. |
+| *v2/src/Config.ahk*, *Globals.ahk* | Settings, languages, updates; global variables. |
+| *v2/lib/HotstringStore.ahk*, *SQLite.ahk* | Database. |
+| *v2/lib/AhkScript.ahk* | Import from and export to scripts of AutoHotkey. |
+| *v2/lib/GuiV1.ahk*, *CmdV1.ahk* | Commands of AutoHotkey 1.1 which work in a different way in version 2. |
+| *v2/lib/Pipeline.ahk* | Planned recognizer with several layers, not used yet. |
+
+What is done and what is planned: [action plan](docs/ActionPlan.md). Exit codes of the application: [ExitCodes.md](ExitCodes.md).
+
+</details>
+
+---
+
+<details>
+<summary>Tests</summary>
+
+They do not touch your settings and libraries. The second and third one need Python 3.
+
+- `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
+- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
+- The same with `-Steps steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+
+</details>
+
+---
+
+<details>
+<summary>Main window: names and layouts</summary>
 
 - Short names of windows in the source code: *HS3* is the main window, *HS4* the small one.
 - Parameters in *Config.ini*: `WhichGui` (HS3 or HS4), `Sandbox` (1: visible, 0: hidden), `MainWindowPosX`, `MainWindowPosY`, `MainWindowPosW`, `MainWindowPosH`, `GuiMaximized`.
@@ -196,73 +760,29 @@ Click with the right mouse button on the table:
 
 <br />
 
-# Libraries and database
+# Version 1
 
-*HotstringsV2* keeps definitions in an [SQLite](https://www.sqlite.org/) database (*Hotstrings.db*, next to *Config.ini*). SQLite is a part of Windows, so nothing has to be installed. Files .csv from the folder *Libraries* are used for import and export:
+*Hotstrings.ahk* in this repository is the older version for AutoHotkey 1.1. It stays here for present users, but it is not developed any more. The following errors are corrected only in version 2:
 
-- at the first start all .csv files are imported, they are not changed,
-- menu *Libraries* → *Save changed libraries to .csv files* writes your changes to the files,
-- menu *Libraries* → *Load new and changed .csv files* loads files which you added, downloaded or edited. It is checked also at start-up.
+- *F10* suspends hotstrings, but does not activate them again,
+- EndChar is doubled after exceptions, e.g. `file.ahk,,`,
+- public libraries cannot be downloaded,
+- **do not use the button *Download repository version***: it damages the application, because the address of the file is out of date.
 
-A library can be also exchanged with scripts of AutoHotkey (menu *Libraries*):
-
-- *Export from .csv to .ahk* creates a script for AutoHotkey 2 with static (`:*:btw/::by the way`) or dynamic (`Hotstring(":*:btw/", "by the way")`) hotstrings. Exceptions with empty text, date and time and running of applications are exported as functions. Only the first position of a menu is active, the other ones are commented out.
-- *Import from .ahk to .csv* reads static and dynamic hotstrings from scripts for AutoHotkey 2, and also 1.1 if they are written in the same way. Hotstrings which run their own code are omitted and listed.
-
-The same without the application:
-
-- import of the whole folder: `v2\HotstringsDb.ahk import hotstrings.db Libraries`
-- export of all libraries: `v2\HotstringsDb.ahk export hotstrings.db ExportFolder`
+Library files .csv are the same in both versions. To move to version 2, install it as described above and copy your files to its folder *Libraries*. They are loaded at the next start. Close version 1 first.
 
 <br />
 
-# How to install
+# License and contact
 
-## 1. Recommended: installer file (*HotstringsInstaller.exe*). 
- 
-Just download this file from this repository and run it. 
+| | |
+| :--- | :--- |
+| Author | Maciej Słojewski, mslonik (🐘), [mslonik.pl](http://mslonik.pl) |
+| License | [MIT](LICENSE_MIT.md) |
+| Questions and bugs | [GitHub Issues](https://github.com/mslonik/Hotstrings/issues) |
+| Discussion | [AutoHotkey forum](https://www.autohotkey.com/boards/viewtopic.php?f=6&t=82352) |
+| Libraries | [Hotstrings-Libraries](https://github.com/mslonik/Hotstrings-Libraries) |
+| Films | [YouTube](https://youtu.be/O5TihlOUaAE?si=Hiq7GF3JXmVvEfa-) (they show version 1) |
+| Reviews | [SourceForge](https://sourceforge.net/projects/hotstrings/) |
 
-Caveat: many anti-virus software may warn you about virus threat or threat related to installation of software from unknown source.
-Advantage: installer installs not only *Hotstrings* application, but also set of *libraries* and other files (license, icon, etc.).
-
-- Installer can be run in silent mode. To do so run it from command line wit */S* switch (capital letter is mandatory).
-- Default location of all the files: *c:\users\<user>\AppData\Local\Hotstrings*.
-- Installer source code is available [here](https://github.com/mslonik/Hotstrings-NSIS_installer).
-
-<br />
-
-## 2. Script (*Hotstrings.ahk*)
-
-Just download this file. To run it you will need so called AutoHotkey interpreter. You can easily install it as standalone application. Just visit the [AutoHotkey](https://www.autohotkey.com/) webpage, download and install it. 
-
-Advantages:
-- You will be able to run any *AutoHotkey* script, not only *Hotstrings*.
-- No virus warnings.
-- Full access to source code (happy hacking!).
-
-The script is prepared to create / prepare all necessary files and folders upon the first run. I strongly recommend you to install it in default folder (*c:\users\<user>\AppData\Local\Hotstrings*).
-
-Caveat: *Libraries* are not installed by script itself. You will need to download them manually from [here](https://github.com/mslonik/Hotstrings-Libraries) or from application menu.
-
-<br />
-
-## 3. Executable (*Hotstrings.exe*)
-
-Just download and run this file.
-
-Caveat: many anti-virus software may warn you about virus threat or threat related to installation of software from unknown source.
-
-Advantage: 
-- You don't need to install any other executable, as the *AutoHotkey* interpreter is bundled with script in this executable.
-- The executable will create / prepare all necessary files and folders upon the first run. I strongly recommend you to install it in default folder (*c:\users\<user>\AppData\Local\Hotstrings*).
-
-<br />
-
-## How to start using *Hotstrings*?
-
-You can watch [YouTube videos](https://youtu.be/O5TihlOUaAE?si=Hiq7GF3JXmVvEfa-) about *Hotstrings*.
-
-<br />
-
-## How to get into touch?
-tbc
+If you like *Hotstrings*, please tell others about it, write a review or [support the author ☕](https://www.patreon.com/user?u=18185391).
