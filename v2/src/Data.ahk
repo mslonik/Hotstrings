@@ -139,7 +139,7 @@ F_RefreshTips()	;creates table of triggerstring tips again
 			Visible[StrLower(SubStr(key, 1, -4))] := true
 	a_Combined := []
 	for key, value in a_Library
-		if (Visible.Has(StrLower(value))) and (!ini_UseManager or (a_SequenceTips[F_SequenceOf(value)] and o_Sequences.List[F_SequenceOf(value)].On))
+		if (Visible.Has(StrLower(value))) and (!ini_UseManager or (a_LayerTips[F_LayerOf(value)] and o_Layers.List[F_LayerOf(value)].On))
 			a_Combined.Push(a_Triggerstring[key] . c_TextDelimiter . a_Options[key] . c_TextDelimiter . a_EnableDisable[key] . c_TextDelimiter . a_Hotstring[key])
 	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)
 }
@@ -147,7 +147,7 @@ F_RefreshTips()	;creates table of triggerstring tips again
 F_RefreshLibraries()	;after any change of the list of libraries
 {
 	F_ValidateIniLibSections()
-	F_ReadSequencesOfLibraries(), F_RefreshSequences()
+	F_ReadLayersOfLibraries()
 	F_RefreshListOfLibraries()	; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
 	F_UpdateSelHotLibDDL()
 	F_RefreshTips()
@@ -232,7 +232,7 @@ F_ImportCsv(Name, Path, &Imported, &Refused)	;file with errors is refused as a w
 	{
 		if (IsLoaded)
 			F_UnloadHotstringsFromFile(Name . ".csv")
-		Result := o_Store.ImportCsv(Path, false, o_Store.Has(Name) ? o_Store.Layer(Name) : 1, Name)	;it stays in its sequence
+		Result := o_Store.ImportCsv(Path, false, o_Store.Has(Name) ? o_Store.Layer(Name) : 1, Name)	;it stays in its layer
 		o_Store.MarkSynchronized(Name, Path)
 		Imported .= Name . ".csv: " . Result.Count . "`n"
 	}

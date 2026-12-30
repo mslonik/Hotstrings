@@ -1,23 +1,37 @@
-; Connection of Hotstrings with InputHookManager; sequences Hotstrings1 -> Hotstrings2 -> Hotstrings3 and their menu. Design: docs\InputHookManager.md
+; Connection of Hotstrings with InputHookManager; Layer 1 -> Layer 2 -> Layer 3. Their window: LayersGui.ahk. Design: docs\InputHookManager.md
 ; InputHookManager is a separate program: it reads the keyboard, holds keys back and writes. This application only decides what has to be written.
 ; If ini_UseManager = false, triggerstrings are recognized by AutoHotkey as before, and nothing from this file is used except of the menu.
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_LoadSequences()
+F_LoadLayers()
 {
 	global	;assume-global mode of operation
 	local	i := 0
 
-	ini_UseManager := V1_IniRead(ini_HADConfig, "Sequences", "UseInputHookManager", "0") = "1"
-,	o_Sequences := T_Sequences(3), o_Sequences.Writer := F_WriteHotstring, a_SequenceTips := []
+	F_RenameIniSection("Sequences", "Layers")	;name used before 4.1.0
+	ini_UseManager := V1_IniRead(ini_HADConfig, "Layers", "UseInputHookManager", "0") = "1"
+,	o_Layers := T_Layers(3), o_Layers.Writer := F_WriteHotstring, a_LayerTips := []
 	for i in [1, 2, 3]
-		o_Sequences.List[i].Name := V1_IniRead(ini_HADConfig, "Sequences", "Name" . i, "Hotstrings" . i)
-	,	o_Sequences.List[i].On := V1_IniRead(ini_HADConfig, "Sequences", "Active" . i, "1") = "1"
-	,	a_SequenceTips.Push(V1_IniRead(ini_HADConfig, "Sequences", "Tips" . i, i = 1 ? "1" : "0") = "1")
-	F_ReadSequencesOfLibraries()
+		o_Layers.List[i].Name := Format(F_Text("Layer {1}"), i)
+	,	o_Layers.List[i].On := V1_IniRead(ini_HADConfig, "Layers", "Active" . i, "1") = "1"
+	,	a_LayerTips.Push(i = 1 or V1_IniRead(ini_HADConfig, "Layers", "Tips" . i, "0") = "1")	;tips of Layer 1 are switched in the menu Libraries
+	F_ReadLayersOfLibraries()
 	if (ini_UseManager)
 	{
 		o_Client := T_InputHookClient("Hotstrings", 2, {Char: F_OnManagerChar, KeyDown: F_OnManagerKeyDown, KeyUp: (Vk, Sc) => F_BackspaceProcessing("", Vk, Sc), Forget: F_ForgetText, Lost: F_OnManagerLost, HookChanged: F_OnManagerHook, Problem: F_OnManagerProblem}, ini_MinSendLevel)
 		o_Client.Prepare(), OnExit((*) => (o_Client.Close(), 0))
+	}
+}
+
+F_RenameIniSection(OldName, NewName)
+{
+	global	ini_HADConfig
+	local	Content := ""
+	try	;IniRead reports an error if there is no such section
+	{
+		Content := IniRead(ini_HADConfig, OldName)
+		if (Content != "") and (IniRead(ini_HADConfig, NewName, , "") = "")
+			IniWrite(Content, ini_HADConfig, NewName)
+		IniDelete(ini_HADConfig, OldName)
 	}
 }
 
@@ -51,10 +65,10 @@ F_MenuChar(Char)	;the manager blocks characters when a menu is displayed; the sa
 
 F_OnManagerKeyDown(Vk, Sc, IsPhysical)
 {
-	global	o_Sequences
+	global	o_Layers
 	Critical("On")
-	if (Vk = 0x08) and (!o_Sequences.IsWaiting())
-		o_Sequences.Backspace()
+	if (Vk = 0x08) and (!o_Layers.IsWaiting())
+		o_Layers.Backspace()
 	if (Vk = 0x08 or Vk = 0xA0 or Vk = 0xA1)
 	{
 		if (IsPhysical)
@@ -67,9 +81,9 @@ F_OnManagerKeyDown(Vk, Sc, IsPhysical)
 
 F_OnManagerLost()	;the manager was closed, it will be started again
 {
-	global	o_Sequences, v_InputString, v_Qinput
-	if (!o_Sequences.IsWaiting())
-		o_Sequences.Reset(), v_InputString := "", v_Qinput := ""
+	global	o_Layers, v_InputString, v_Qinput
+	if (!o_Layers.IsWaiting())
+		o_Layers.Reset(), v_InputString := "", v_Qinput := ""
 }
 
 F_OnManagerHook()	;ShiftFunctions has to be started after the manager
@@ -79,7 +93,7 @@ F_OnManagerHook()	;ShiftFunctions has to be started after the manager
 		SetTimer(F_CheckShiftFunctions, -300)
 }
 
-F_OnManagerProblem(Text) => SetTimer(() => V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . "InputHookManager", Text . "`n`n" . F_Text("You can switch it off: menu Configuration, Sequences, Use InputHookManager.")), -10)
+F_OnManagerProblem(Text) => SetTimer(() => V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . "InputHookManager", Text . "`n`n" . F_Text("You can switch it off: menu Configuration, Use InputHookManager and layers.")), -10)
 ; - - - - - - - - - - - - - - keyboard: own InputHook or the manager - - - - - - - - - - - - - -
 F_StartInput()
 {
@@ -103,13 +117,13 @@ F_StopInput()	;F10
 
 F_BlockText(IsBlocked, IsPicture := false)	;a menu is displayed: characters choose its position. The menu of pictures reads its keys on its own
 {
-	global	ini_UseManager, o_Client, o_Sequences, v_InputH
+	global	ini_UseManager, o_Client, o_Layers, v_InputH
 	if (!ini_UseManager)
 		v_InputH.VisibleText := !IsBlocked
 	else if (IsPicture)
 		o_Client.IsPaused := IsBlocked
 	else if (IsBlocked)
-		o_Client.Menu(() => o_Sequences.IsWaiting())
+		o_Client.Menu(() => o_Layers.IsWaiting())
 }
 
 F_Send(Text, Mode := "Input")	;everything what a hotstring writes
@@ -126,19 +140,19 @@ F_Send(Text, Mode := "Input")	;everything what a hotstring writes
 	}
 }
 
-F_ReadSequencesOfLibraries()
+F_ReadLayersOfLibraries()
 {
-	global	o_Store, o_LibrarySequence
+	global	o_Store, o_LibraryLayer
 	local	Row := []
-	o_LibrarySequence := V1_Assoc()
+	o_LibraryLayer := V1_Assoc()
 	for Row in o_Store.Layers()
-		o_LibrarySequence[Row[1]] := Row[2]
+		o_LibraryLayer[Row[1]] := Row[2]
 }
 
-F_SequenceOf(Library)	;number of the sequence; name of the library with or without .csv
+F_LayerOf(Library)	;number of the layer; name of the library with or without .csv
 {
-	global	o_LibrarySequence
-	local	Number := o_LibrarySequence[RegExReplace(Library, "i)\.csv\b.*$")]
+	global	o_LibraryLayer
+	local	Number := o_LibraryLayer[RegExReplace(Library, "i)\.csv\b.*$")]
 	return Number = 2 or Number = 3 ? Number : 1
 }
 ; - - - - - - - - - - - - - - recognition and output - - - - - - - - - - - - - -
@@ -159,7 +173,7 @@ F_RecognizeHotstring(Char)	;the character is already on the screen; returns true
 	global	;assume-global mode of operation
 	if (f_HotstringsSuspended) or (A_IsSuspended)	;F10, search window
 		return false
-	if (!o_Sequences.Type(Char))
+	if (!o_Layers.Type(Char))
 		return false
 	F_EndWriting()
 	return true
@@ -196,7 +210,7 @@ F_WriteHotstring(M, Back, EndChar, Tail)	;the same functions as called by AutoHo
 	}
 	if (Tail != "")
 		F_Send("{Raw}" . Tail)
-	Out := T_Sequence.Render(v_Written, Def.Fun)
+	Out := T_Layer.Render(v_Written, Def.Fun)
 	if (IsRWin)	;EndChar was erased by F_RWinEndChar
 		Out.Known := false
 	if (Out.Known and EndChar = "" and Tail = "")
@@ -215,8 +229,8 @@ F_TellShiftFunctions(Text, Typed := "")	;Text: written by a hotstring. Its last 
 
 F_EndWriting()	;keys pressed during the replacement come now, one after another
 {
-	global	ini_UseManager, o_Sequences, o_Client
-	if (ini_UseManager) and (!o_Sequences.IsWaiting())
+	global	ini_UseManager, o_Layers, o_Client
+	if (ini_UseManager) and (!o_Layers.IsWaiting())
 		o_Client.End()
 }
 
@@ -224,25 +238,25 @@ F_MenuWritten(Text, SendFun)	;position of the menu was chosen and written
 {
 	global	;assume-global mode of operation
 	local	Out := ""
-	if (!ini_UseManager) or (!o_Sequences.IsWaiting())
+	if (!ini_UseManager) or (!o_Layers.IsWaiting())
 	{
 		F_EndWriting()
 		return
 	}
-	if (o_Sequences.Waiting.Tail != "")
-		F_Send("{Raw}" . o_Sequences.Waiting.Tail)
-	Out := T_Sequence.Render(Text, SendFun)
-	if (Out.Known and o_Sequences.Waiting.EndChar = "" and o_Sequences.Waiting.Tail = "")
+	if (o_Layers.Waiting.Tail != "")
+		F_Send("{Raw}" . o_Layers.Waiting.Tail)
+	Out := T_Layer.Render(Text, SendFun)
+	if (Out.Known and o_Layers.Waiting.EndChar = "" and o_Layers.Waiting.Tail = "")
 		F_TellShiftFunctions(Out.Text)
-	o_Sequences.MenuWritten(Out.Text, Out.Known)
+	o_Layers.MenuWritten(Out.Text, Out.Known)
 	F_EndWriting()
 }
 
 F_MenuCancelled(Text)
 {
-	global	ini_UseManager, o_Sequences
+	global	ini_UseManager, o_Layers
 	if (ini_UseManager)
-		o_Sequences.MenuCancelled(Text), F_EndWriting()
+		o_Layers.MenuCancelled(Text), F_EndWriting()
 }
 
 F_BeginOutput()	;what is sent by the application must not be read again
@@ -263,7 +277,7 @@ F_EndOutput()
 	}
 }
 
-F_OutputLevel()	;SendLevel of special functions S1, S2: next sequences are informed directly, so it is not necessary to send them the text
+F_OutputLevel()	;SendLevel of special functions S1, S2: next layers are informed directly, so it is not necessary to send them the text
 {
 	global	ini_UseManager, ini_SendLevel
 	return ini_UseManager ? 0 : ini_SendLevel
@@ -272,107 +286,42 @@ F_OutputLevel()	;SendLevel of special functions S1, S2: next sequences are infor
 F_ForgetText()	;mouse click, change of the window, arrows...
 {
 	global	;assume-global mode of operation
-	if (ini_UseManager) and (!o_Sequences.IsWaiting())
-		o_Sequences.Reset(), v_InputString := "", v_Qinput := ""
+	if (ini_UseManager) and (!o_Layers.IsWaiting())
+		o_Layers.Reset(), v_InputString := "", v_Qinput := ""
 }
 
 F_ResetRecognition()
 {
-	global	ini_UseManager, o_Sequences
+	global	ini_UseManager, o_Layers
 	Hotstring("Reset")
 	if (ini_UseManager)
-		o_Sequences.Reset()
+		o_Layers.Reset()
 }
 
-F_RebuildSequences()	;after a library was assigned to another sequence
+F_RebuildLayers()	;after a library was assigned to another layer
 {
 	global	;assume-global mode of operation
 	local	Item := "", key := 0, value := ""
 	if (!ini_UseManager)
 		return
-	for Item in o_Sequences.List
+	for Item in o_Layers.List
 		Item.Clear()
 	for key, value in a_EnableDisable
 		if (value = "En")
 			F_ModifyHDef(a_Triggerstring[key], a_Options[key], a_Hotstring[key], a_OutputFunction[key], true, a_Library[key])
-	o_Sequences.Reset()
+	o_Layers.Reset()
 }
-; - - - - - - - - - - - - - - menu Configuration, Sequences - - - - - - - - - - - - - -
-F_RefreshSequences()
-{
-	global	;assume-global mode of operation
-	local	i := 0, key := "", value := "", Name := "", Sequence := ""
-
-	V1_Menu("SequencesSubmenu", "Delete")	;only its content
-	V1_Menu("SequencesSubmenu", "Add", F_Text("Use InputHookManager"), "F_ToggleManager")
-	if (ini_UseManager)
-		V1_Menu("SequencesSubmenu", "Check", F_Text("Use InputHookManager"))
-	V1_Menu("SequencesSubmenu", "Add")	;line separator
-	for i, Sequence in o_Sequences.List
-	{
-		Name := "Sequence" . i
-		V1_Menu(Name, "Delete")
-		V1_Menu(Name, "Add", F_Text("Active"), "F_ToggleSequence")
-		V1_Menu(Name, Sequence.On ? "Check" : "UnCheck", F_Text("Active"))
-		V1_Menu(Name, "Add", TransA["Triggerstring tips"], "F_ToggleSequenceTips")
-		V1_Menu(Name, a_SequenceTips[i] ? "Check" : "UnCheck", TransA["Triggerstring tips"])
-		V1_Menu(Name, "Add")
-		for key, value in ini_LoadLib
-		{
-			V1_Menu(Name, "Add", key, "F_LibraryToSequence")
-			if (F_SequenceOf(key) = i)
-				V1_Menu(Name, "Check", key)
-		}
-		V1_Menu("SequencesSubmenu", "Add", i . ". " . Sequence.Name, ":" . Name)
-		if (!ini_UseManager)
-			V1_Menu("SequencesSubmenu", "Disable", i . ". " . Sequence.Name)
-	}
-}
-
+; - - - - - - - - - - - - - - menu Configuration, Use InputHookManager and layers - - - - - - - - - - - - - -
 F_ToggleManager()
 {
 	global	;assume-global mode of operation
-	V1_MsgBox("36", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], (ini_UseManager ? F_Text("Triggerstrings will be recognized by AutoHotkey, as before. Sequences will not be used.") : F_Text("InputHookManager will recognize triggerstrings in sequences. This function is being tested, and it can be switched off here at any time. Before you use it, exit version 1 of Hotstrings, Hotstrings2 and Hotstrings3.")) . "`n`n" . F_Text("The application has to be reloaded to apply the change.") . "`n" . TransA["(Current configuration will be saved befor reload takes place)."] . "`n`n" . TransA["Do you want to reload application now?"])
+	V1_MsgBox("36", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], (ini_UseManager ? F_Text("Triggerstrings will be recognized by AutoHotkey, as before. Layers will not be used.") : F_Text("InputHookManager will recognize triggerstrings in layers. This function is being tested, and it can be switched off here at any time. Before you use it, exit version 1 of Hotstrings, Hotstrings2 and Hotstrings3.")) . "`n`n" . F_Text("The application has to be reloaded to apply the change.") . "`n" . TransA["(Current configuration will be saved befor reload takes place)."] . "`n`n" . TransA["Do you want to reload application now?"])
 	if (V1_MsgResult = "Yes")
 	{
-		V1_IniWrite(ini_UseManager ? 0 : 1, ini_HADConfig, "Sequences", "UseInputHookManager")
+		V1_IniWrite(ini_UseManager ? 0 : 1, ini_HADConfig, "Layers", "UseInputHookManager")
 		F_SaveGUIPos()
 		ini_GuiReload := true
 		V1_IniWrite(ini_GuiReload, ini_HADConfig, "GraphicalUserInterface", "GuiReload")
 		Reload()
 	}
-}
-
-F_ToggleSequence()	;V1_A_ThisMenu = "Sequence1", "Sequence2", "Sequence3"
-{
-	global	;assume-global mode of operation
-	local	i := Integer(SubStr(V1_A_ThisMenu, -1))
-	o_Sequences.List[i].On := !o_Sequences.List[i].On
-	V1_IniWrite(o_Sequences.List[i].On ? 1 : 0, ini_HADConfig, "Sequences", "Active" . i)
-	V1_Menu(V1_A_ThisMenu, o_Sequences.List[i].On ? "Check" : "UnCheck", F_Text("Active"))
-	F_RefreshTips()
-}
-
-F_ToggleSequenceTips()
-{
-	global	;assume-global mode of operation
-	local	i := Integer(SubStr(V1_A_ThisMenu, -1))
-	a_SequenceTips[i] := !a_SequenceTips[i]
-	V1_IniWrite(a_SequenceTips[i] ? 1 : 0, ini_HADConfig, "Sequences", "Tips" . i)
-	V1_Menu(V1_A_ThisMenu, a_SequenceTips[i] ? "Check" : "UnCheck", TransA["Triggerstring tips"])
-	F_RefreshTips()
-}
-
-F_LibraryToSequence()
-{
-	global	;assume-global mode of operation
-	local	i := Integer(SubStr(V1_A_ThisMenu, -1)), Library := V1_A_ThisMenuItem
-	if (F_SequenceOf(Library) = i)	;to remove it from here, it has to be chosen in the menu of another sequence
-	{
-		V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("This library already belongs to this sequence. To move it, choose it in the menu of another sequence."))
-		return
-	}
-	o_Store.SetLayer(SubStr(Library, 1, -4), i)
-	F_ReadSequencesOfLibraries(), F_RebuildSequences(), F_RefreshSequences(), F_RefreshTips()
-	F_Confirm(Format(F_Text("The library {1} now belongs to the sequence {2}."), Library, o_Sequences.List[i].Name), , , , , true)
 }

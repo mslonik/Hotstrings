@@ -2,7 +2,7 @@
 	Purpose:	Import / export between library files (.csv) and database. Does not touch keyboard.
 	Usage:	HotstringsDb.ahk import <database> <folder or .csv file> [layer]
 			HotstringsDb.ahk export <database> <folder> [library name]
-	Notes:	layer: 1 = Hotstrings (default), 2 = Hotstrings2 (first capital), 3 = Hotstrings3 (keys)
+	Notes:	layer: 1 (default), 2 or 3, see docs\InputHookManager.md
 			Import replaces the library with the same name. Files with malformed lines are refused and reported. Exit code = number of refused files.
 */
 #Requires AutoHotkey v2.0

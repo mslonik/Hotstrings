@@ -27,8 +27,14 @@ F_GuiAbout(), Sleep(200), Shot("about", MyAboutGuiHwnd), MyAboutGuiClose()
 loop 30	;more names than rows
 	ini_LoadLib["Example library " A_Index ".csv"] := 1
 F_MoveList(), Sleep(200), Shot("move", MoveLibsHwnd), MoveLibsGuiCancel()
+F_LoadLayers(), o_LibraryLayer["AbbreviationsPolish"] := 2, F_GuiLayers(), o_LayersWindow.Tab.Choose(2), Sleep(200), Shot("layers_all", o_LayersWindow.Gui.Hwnd), F_GuiLayersClose()
 loop 30
 	ini_LoadLib.Delete("Example library " A_Index ".csv")
+loop parse, "Emails,First capital,Punctuation,Technical terms", ","
+	ini_LoadLib[A_LoopField ".csv"] := 1
+o_LibraryLayer["AbbreviationsPolish"] := 1, o_LibraryLayer["First capital"] := 2, o_LibraryLayer["Punctuation"] := 3, F_GuiLayers(), Sleep(200), Shot("layers1", o_LayersWindow.Gui.Hwnd), o_LayersWindow.Tab.Choose(2), Sleep(200), Shot("layers", o_LayersWindow.Gui.Hwnd), F_GuiLayersClose()
+loop parse, "Emails,First capital,Punctuation,Technical terms", ","
+	ini_LoadLib.Delete(A_LoopField ".csv")
 v_InputString := "x/", F_HMenu_Output.Bind("one¦two¦three", false, "MSI")(":*Z:x/"), Sleep(100), F_HMenu_Keyboard("MSI", "Down"), Sleep(200), Shot("menu", HMenuAHKHwnd), V1_Gui("HMenuAHK: Destroy")
 V1_SetVar("ini_TTCn", 3), F_PTTT("ak"), F_ShowTriggerstringTips2(a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS, 3), V1_Gui("TT_C3: Show"), Sleep(200), Shot("tips", TT_C3Hwnd)
 F_ToggleRightColumn(), Sleep(300), Shot("small", HS4GuiHwnd)

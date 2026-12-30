@@ -62,7 +62,7 @@ ScreenSend(Text)
 	else if (Text = "^v")
 		Screen .= T_Clipboard
 	else
-		Out := T_Sequence.Render(Text, "SI"), Screen := T_Sequence.CutChars(Screen, Out.Back) Out.Text
+		Out := T_Layer.Render(Text, "SI"), Screen := T_Layer.CutChars(Screen, Out.Back) Out.Text
 }
 Type(Text)	;returns the screen; ← = Backspace, ↖ = mouse click
 {
@@ -70,7 +70,7 @@ Type(Text)	;returns the screen; ← = Backspace, ↖ = mouse click
 	loop parse, Text
 		switch A_LoopField
 		{
-			case "←": Screen := T_Sequence.CutChars(Screen, 1), o_Client.On.KeyDown.Call(8, 14, 1), o_Client.On.KeyUp.Call(8, 14)
+			case "←": Screen := T_Layer.CutChars(Screen, 1), o_Client.On.KeyDown.Call(8, 14, 1), o_Client.On.KeyUp.Call(8, 14)
 			case "↖": o_Client.On.Forget.Call()
 			default: o_Client.Key(A_LoopField)
 		}
@@ -81,25 +81,25 @@ Types(Pairs*)	;typed text, expected screen, ...
 	global Screen
 	loop Pairs.Length // 2
 	{
-		Screen := "", o_Sequences.Reset(), v_InputString := "", Type(Pairs[2 * A_Index - 1])
+		Screen := "", o_Layers.Reset(), v_InputString := "", Type(Pairs[2 * A_Index - 1])
 		Expect(Screen, Pairs[2 * A_Index], "[" Pairs[2 * A_Index - 1] "]")
-		if (!o_Sequences.IsWaiting() and o_Sequences.Text != "")
-			Expect(o_Sequences.Text == SubStr(Screen, -StrLen(o_Sequences.Text)), 1, "common text [" o_Sequences.Text "]")
+		if (!o_Layers.IsWaiting() and o_Layers.Text != "")
+			Expect(o_Layers.Text == SubStr(Screen, -StrLen(o_Layers.Text)), 1, "common text [" o_Layers.Text "]")
 	}
 }
-NewLibrary(Name, Sequence, Lines*)
+NewLibrary(Name, Layer, Lines*)
 {
 	local L
 	FileAppend("", ini_HADL "\" Name ".csv", "UTF-8")
 	for L in Lines
 		FileAppend(L "`r`n", ini_HADL "\" Name ".csv", "UTF-8")
-	o_Store.ImportCsv(ini_HADL "\" Name ".csv", false, Sequence), o_Store.MarkSynchronized(Name, ini_HADL "\" Name ".csv")
-	F_ReadSequencesOfLibraries(), F_LoadDefinitionsFromFile(Name ".csv"), F_RefreshLibraries()
+	o_Store.ImportCsv(ini_HADL "\" Name ".csv", false, Layer), o_Store.MarkSynchronized(Name, ini_HADL "\" Name ".csv")
+	F_ReadLayersOfLibraries(), F_LoadDefinitionsFromFile(Name ".csv"), F_RefreshLibraries()
 }
 Prepare()
 {
 	local i, Capital := [], c
-	Expect(ini_UseManager, 1), Expect(o_Sequences.List[1].Count() > 100, 1), Expect(T_States.Count, 0, "definitions known to AutoHotkey")
+	Expect(ini_UseManager, 1), Expect(o_Layers.List[1].Count() > 100, 1), Expect(T_States.Count, 0, "definitions known to AutoHotkey")
 	for c in [". ", "! ", "? "]
 		loop 26
 			Capital.Push("Z*CB0?‖" c Chr(96 + A_Index) "‖S2‖En‖{BS}{U+" Format("{:04X}", 64 + A_Index) "}‖")
@@ -108,10 +108,10 @@ Prepare()
 	NewLibrary("Texts", 1, "Z‖api‖SI‖En‖Application Programming Interface‖", "*Z‖btw/‖SI‖En‖by the way‖", "Z‖long‖CL‖En‖long text {Enter}‖", "*Z‖raw/‖SR‖En‖a{b}+c‖", "*Z‖br/‖SI‖En‖Best regards,{Enter}John‖", "*OZ‖tag/‖SI‖En‖<b></b>{left 4}‖"
 		, "Z‖deg‖MSI‖En‖MSc¦Master of Science¦np‖", "Z‖pas‖MCL‖En‖one¦two‖", "O‖sp‖SI‖En‖x‖", "?*‖🙂‖SI‖En‖🤦‖", "*Z‖end/‖S1‖En‖end.‖", "*B0‖<i>‖SI‖En‖</i>‖", "*Z‖date/‖SI‖En‖A_YYYY‖")
 	NewLibrary("Capital", 2, Capital*), NewLibrary("Keys", 3, "*?Z‖[‖S2‖En‖{U+0021}‖", "*?Z‖]‖S2‖En‖{U+003F}‖", "*?Z‖---‖SI‖En‖_‖", "*?Z‖; ‖SI‖En‖:‖", "*?Z‖;;‖SI‖En‖;‖")
-	Expect(o_Sequences.List[2].Count(), 80), Expect(o_Sequences.List[3].Count(), 5), Expect(F_SequenceOf("Keys.csv"), 3), Expect(F_SequenceOf("AcademicDegrees"), 1)
+	Expect(o_Layers.List[2].Count(), 80), Expect(o_Layers.List[3].Count(), 5), Expect(F_LayerOf("Keys.csv"), 3), Expect(F_LayerOf("AcademicDegrees"), 1)
 	F_GUIInit()
 }
-Step("sequences: definitions are loaded", Prepare)
+Step("layers: definitions are loaded", Prepare)
 Step("api. cat", () => Types("api. cat", "Application Programming Interface. Cat", "Api. cat", "Application Programming Interface. Cat", "API, cat", "APPLICATION PROGRAMMING INTERFACE, cat", "rapi. cat", "rapi. Cat"))
 Step("exceptions", () => Types("np. cat", "np. cat", "godz. cat", "godz. cat", "end. cat", "end. Cat"))
 Step("order 1, 2, 3 and the common text", () => Types("yes[ cat] dog", "yes! Cat? Dog", "api[ cat", "Application Programming Interface! Cat", "a---b", "a_b", "a; b;; c", "a:b; c"))
@@ -121,34 +121,34 @@ Step("emoji", () => Types("🙂. cat", "🤦. Cat"))
 Step("backspace and mouse", () => Types("apx←i. cat", "Application Programming Interface. Cat", "ap↖i. ", "api. ", "api.← cat", "Application Programming Interface cat"))
 MoveOfCursor()
 {
-	Types("tag/", "<b></b>"), Expect(o_Sequences.Text, "", "position of the cursor is not known")
+	Types("tag/", "<b></b>"), Expect(o_Layers.Text, "", "position of the cursor is not known")
 	Types("ap", "ap"), o_Client.On.KeyDown.Call(0x25, 0x14B, 1), Expect(Type("i. "), "api. ", "after the key Left")
 	Types("ap", "ap"), o_Client.On.Lost.Call(), Expect(Type("i. "), "api. ", "after the manager was closed")
 	Types("ap", "ap"), HK63_Control(), Expect(Type("i. "), "api. ", "after Control"), Types("ap", "ap"), HK64_Esc(), Expect(Type("i. "), "api. ", "after Esc")
 }
 Step("text is forgotten", MoveOfCursor)
-MenuInSequence()	;the next sequences continue after the choice
+MenuInLayer()	;the next layers continue after the choice
 {
 	global Screen
-	Types("x deg. ", "x "), Expect(o_Sequences.IsWaiting(), 1), Expect(DllCall("IsWindow", "Ptr", HMenuAHKHwnd), 1)
+	Types("x deg. ", "x "), Expect(o_Layers.IsWaiting(), 1), Expect(DllCall("IsWindow", "Ptr", HMenuAHKHwnd), 1)
 	F_HMenu_Keyboard("MSI", "2"), Expect(Screen, "x Master of Science."), Expect(Type(" cat"), "x Master of Science. Cat")
 	Types("deg.", ""), F_HMenu_Keyboard("MSI", "3"), Expect(Type(" cat"), "np. cat", "exception in a text from the menu")
-	Types("deg.", ""), F_HMenu_Keyboard("MSI", "Down"), Sleep(80), Expect(o_Sequences.IsWaiting(), 1), F_HMenu_Keyboard("MSI", "Enter"), Expect(Screen, "Master of Science.")
-	Types("x deg.", "x "), HK1_Esc(), Expect(Screen, "x deg"), Expect(o_Sequences.IsWaiting(), 0), Expect(Type("x"), "x degx")
+	Types("deg.", ""), F_HMenu_Keyboard("MSI", "Down"), Sleep(80), Expect(o_Layers.IsWaiting(), 1), F_HMenu_Keyboard("MSI", "Enter"), Expect(Screen, "Master of Science.")
+	Types("x deg.", "x "), HK1_Esc(), Expect(Screen, "x deg"), Expect(o_Layers.IsWaiting(), 0), Expect(Type("x"), "x degx")
 	Types("pas,", ""), F_HMenu_Keyboard("MCL", "1"), Expect(Type(" x"), "one, x"), Expect(o_Client.IsMenu, 0), Expect(v_InputH.InProgress, 0, "own InputHook is not used")
 }
-Step("menus", MenuInSequence)
+Step("menus", MenuInLayer)
 Undo()
 {
 	global Screen
-	Types("btw/", "by the way"), F_Undo(), Expect(Screen, "btw/"), Expect(o_Sequences.Text, "")
+	Types("btw/", "by the way"), F_Undo(), Expect(Screen, "btw/"), Expect(o_Layers.Text, "")
 	Types("api.", "Application Programming Interface."), F_Undo(), Expect(Screen, "api")
 }
 Step("undo", Undo)
 MenuKeys()	;they come from the manager, because it blocks them
 {
 	global Screen, T_Messages
-	Types("deg.", ""), Type("9x"), Expect(o_Sequences.IsWaiting(), 1), Type("2 c"), Expect(Screen, "Master of Science. C"), Expect(DllCall("IsWindow", "Ptr", HMenuAHKHwnd), 0)
+	Types("deg.", ""), Type("9x"), Expect(o_Layers.IsWaiting(), 1), Type("2 c"), Expect(Screen, "Master of Science. C"), Expect(DllCall("IsWindow", "Ptr", HMenuAHKHwnd), 0)
 	Types("deg.", ""), Type("`t"), Sleep(80), Type("`n"), Expect(Screen, "Master of Science.")
 	Types("x deg.", "x "), Type(Chr(27)), Expect(Screen, "x deg"), Expect(o_Client.IsMenu, 0), Expect(Type("y"), "x degy")
 	T_Messages := "", Types("deg.", ""), Type("?"), Sleep(60), Expect(InStr(T_Messages, "Shift + Tab") > 0, 1), Type("1"), Expect(Screen, "MSc.")
@@ -165,14 +165,14 @@ KeysBeforeHolding()	;pressed after EndChar, before the manager started to hold k
 	global Screen
 	loop 2
 	{
-		Screen := "", o_Sequences.Reset(), v_InputString := "", Type(A_Index = 1 ? "api" : "deg"), o_Client.Key(".", A_Index = 1 ? " c" : "2"), Expect(Screen, A_Index = 1 ? "Application Programming Interface. C" : "Master of Science.")
+		Screen := "", o_Layers.Reset(), v_InputString := "", Type(A_Index = 1 ? "api" : "deg"), o_Client.Key(".", A_Index = 1 ? " c" : "2"), Expect(Screen, A_Index = 1 ? "Application Programming Interface. C" : "Master of Science.")
 	}
 }
 Step("keys typed before holding", KeysBeforeHolding)
 Refused()	;the manager says that it is too late, or it is not running
 {
 	global T_Sent
-	o_Client.Result := 2, Types("btw/", "btw/"), Expect(o_Sequences.Text, ""), o_Client.Result := 1, Types("btw/", "by the way")
+	o_Client.Result := 2, Types("btw/", "btw/"), Expect(o_Layers.Text, ""), o_Client.Result := 1, Types("btw/", "by the way")
 	o_Client.Result := 0, T_Sent := "", Types("btw/ x", "by the way x"), Expect(SubStr(T_Sent, 1, 30), "<0>{BackSpace 4}<0>by the way", "written by the application itself"), o_Client.Result := 1
 }
 Step("manager refuses or is not running", Refused)
@@ -187,8 +187,8 @@ OtherOutput()	;undo, choice from tips, Caps Lock, program
 	global Screen, T_Messages, T_Sent, v_InputString, v_Qinput
 	Types("btw/", "by the way"), o_Client.Log := "", F_Undo(), Expect(o_Client.Log, "begin end ")
 	T_Messages := "", NewLibrary("Other", 1, "*Z‖run/‖R‖En‖C:\Windows\notepad.exe‖", "*Z‖cl/‖S2‖En‖{CapsLock}‖"), Types("run/", ""), Sleep(60), Expect(InStr(T_Messages, "RUN C:\Windows\notepad.exe") > 0, 1), Expect(o_Client.IsWriting, 0)
-	o_Client.Log := "", Screen := "", o_Sequences.Reset(), Type("cl/"), Expect(o_Client.Log, "begin CapsLock end ")
-	Screen := "", o_Sequences.Reset(), v_InputString := "", v_Qinput := "", Type("x bt"), T_Sent := "", F_BackFeed("btw/"), Expect(o_Sequences.Text, "", "the full triggerstring is typed from the beginning")
+	o_Client.Log := "", Screen := "", o_Layers.Reset(), Type("cl/"), Expect(o_Client.Log, "begin CapsLock end ")
+	Screen := "", o_Layers.Reset(), v_InputString := "", v_Qinput := "", Type("x bt"), T_Sent := "", F_BackFeed("btw/"), Expect(o_Layers.Text, "", "the full triggerstring is typed from the beginning")
 }
 Step("other output", OtherOutput)
 LastCharacter()	;ShiftFunctions has to know which character is the last one on the screen: ". s" gives ". S", and then Shift gives the capital diacritic. T_Posted: new character, the last typed character
@@ -207,6 +207,25 @@ LastCharacter()	;ShiftFunctions has to know which character is the last one on t
 		c_ShiftFunctions := Old
 }
 Step("last character for ShiftFunctions", LastCharacter)
+ConnectedShiftFunctions()	;it uses InputHookManager, too, so it does not have to be restarted. A dummy script stands for it, so no real program can be found
+{
+	global c_ShiftFunctions
+	local File := A_ScriptDir "\HotstringsTestDummy.ahk", Text := "was started before", Time := o_Client.HookTime, Pid := 0, Script := ""
+	Expect(c_ShiftFunctions, "HotstringsTestDummy"), FileAppend("#NoTrayIcon`nSetTimer(() => ExitApp(), -20000)", File), Run('"' A_AhkPath '" "' File '"', , , &Pid)
+	try
+	{
+		loop 50
+			if (Script := F_FindScript(c_ShiftFunctions))
+				break
+			else
+				Sleep(100)
+		Expect(Script.PID, Pid), o_Client.HookTime := 0x7FFFFFFFFFFFFFFF, V1_SetVar("T_Answer", "No"), Told(Text, F_CheckShiftFunctions)
+		DllCall("SetPropW", "Ptr", Script.Hwnd, "Str", "InputHookManager", "Ptr", 1), Told("", F_CheckShiftFunctions, "!" Text), Expect(F_CheckShiftFunctions(), 1)
+	}
+	finally
+		ProcessClose(Pid), o_Client.HookTime := Time, V1_SetVar("T_Answer", "Yes")
+}
+Step("ShiftFunctions connected with the manager", ConnectedShiftFunctions)
 Suspending()
 {
 	global T_Suspended
@@ -237,36 +256,85 @@ LibrariesOffOn()	;switched off and on; the same triggerstring in two libraries
 	V1_A_ThisMenuItem := "Second.csv", F_ToggleLibrary(), Types("btw/", "by the way"), F_ToggleLibrary(), Types("btw/", "other text"), F_ToggleLibrary(), Types("btw/", "by the way")
 }
 Step("libraries off and on", LibrariesOffOn)
-Ticks(Menu)	;ticked positions
+State(Menu, Item)	;1 = ticked, 2 = not available
 {
-	local M := T_V1.Menus[Menu], Text := Buffer(1024), Out := ""
+	local M := T_V1.Menus[Menu], Text := Buffer(1024), S := 0
 	loop DllCall("GetMenuItemCount", "Ptr", M.Handle)
-		if (DllCall("GetMenuState", "Ptr", M.Handle, "UInt", A_Index - 1, "UInt", 0x400, "UInt") & 8)
-			DllCall("GetMenuStringW", "Ptr", M.Handle, "UInt", A_Index - 1, "Ptr", Text, "Int", 500, "UInt", 0x400), Out .= StrGet(Text, "UTF-16") "|"
+	{
+		DllCall("GetMenuStringW", "Ptr", M.Handle, "UInt", A_Index - 1, "Ptr", Text, "Int", 500, "UInt", 0x400)
+		if (StrGet(Text, "UTF-16") = Item)
+			return (S := DllCall("GetMenuState", "Ptr", M.Handle, "UInt", A_Index - 1, "UInt", 0x400, "UInt"), (S & 8 ? 1 : 0) + (S & 3 ? 2 : 0))
+	}
+	return "no such position"
+}
+LayersMenu()
+{
+	Expect(State("Configuration", "Use InputHookManager and layers"), 1), Expect(State("Configuration", "Layers configuration"), 0), Expect(State("Configuration", "Sequences"), "no such position")
+	IniWrite("UseInputHookManager=1`nActive3=0", ini_HADConfig, "OldName"), F_RenameIniSection("OldName", "NewName"), Expect(Saved("NewName", "Active3"), 0), Expect(IniRead(ini_HADConfig, "OldName", , ""), "")
+	Told("Layers will not be used", F_ToggleManager), V1_IniWrite(1, ini_HADConfig, "Layers", "UseInputHookManager")
+}
+Step("menu Configuration", LayersMenu)
+Ticked(List)	;names and numbers of layers of the selected libraries
+{
+	local Row := 0, Out := ""
+	while (Row := List.GetNext(Row, "Checked"))
+		Out .= List.GetText(Row) " " List.GetText(Row, 2) "|"
 	return Out
 }
-FromMenu(Menu, Item, Fn) => (V1_SetVar("V1_A_ThisMenu", Menu), V1_SetVar("V1_A_ThisMenuItem", Item), Fn())
-SequenceMenu()
+RowOf(List, Library)
 {
-	Expect(Ticks("SequencesSubmenu"), "Use InputHookManager|"), Expect(Ticks("Sequence2"), "Active|Capital.csv|"), Expect(Ticks("Sequence3"), "Active|Keys.csv|"), Expect(InStr(Ticks("Sequence1"), "Active|Triggerstring tips|") = 1, 1)
-	FromMenu("Sequence2", "Active", F_ToggleSequence), Expect(Ticks("Sequence2"), "Capital.csv|"), Types("api. cat", "Application Programming Interface. cat")
-	FromMenu("Sequence2", "Active", F_ToggleSequence), Types("api. cat", "Application Programming Interface. Cat"), Expect(V1_IniRead(ini_HADConfig, "Sequences", "Active2"), 1)
-	FromMenu("Sequence1", "Keys.csv", F_LibraryToSequence), Expect(Ticks("Sequence3"), "Active|"), Expect(o_Store.Layer("Keys"), 1), Expect(o_Sequences.List[3].Count(), 0), Types("yes[ cat", "yes! Cat")
-	Told("already belongs", () => FromMenu("Sequence1", "Keys.csv", F_LibraryToSequence)), Told("now belongs to the sequence Hotstrings3", () => FromMenu("Sequence3", "Keys.csv", F_LibraryToSequence)), Expect(o_Sequences.List[3].Count(), 5), Types("yes[ cat", "yes! Cat")
+	loop List.GetCount()
+		if (List.GetText(A_Index) = Library)
+			return A_Index
 }
-Step("menu Sequences", SequenceMenu)
+ClickRow(i, Library, IsBox := false)	;as a mouse does it: on the name or on its box
+{
+	local List := o_LayersWindow.Lists[i], R := Buffer(16, 0), x, y
+	List.Modify(RowOf(List, Library), "Vis"), NumPut("Int", IsBox ? 0 : 2, R), SendMessage(0x100E, RowOf(List, Library) - 1, R, List)	;LVM_GETITEMRECT, LVIR_LABEL
+	x := IsBox ? 8 : NumGet(R, 0, "Int") + 5, y := (NumGet(R, 4, "Int") + NumGet(R, 12, "Int")) // 2
+	PostMessage(0x201, 1, x | y << 16, List), PostMessage(0x202, 0, x | y << 16, List), Sleep(150)
+}
+LayersWindow()
+{
+	local W, i, List
+	F_GuiLayers(), W := o_LayersWindow
+	Expect(SendMessage(0x1304, 0, 0, W.Tab), 3, "tabs"), Expect(W.Tab.Text, "Layer 1"), Expect(W.Lists.Count, 2), Expect(W.Tips.Count, 2), Expect(W.On[1].Value W.On[2].Value W.On[3].Value, "111"), Expect(W.Apply.Enabled, 0)
+	for i, List in W.Lists
+		Expect(List.GetCount(), ini_LoadLib.Count, "all libraries"), Expect(Ticked(List), i = 2 ? "Capital.csv 2|" : "Keys.csv 3|")
+	Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 0), Expect(StrCompare(W.Lists[2].GetText(1), W.Lists[2].GetText(2)) < 0, 1, "alphabetical order")
+	Press(W.On[2].Hwnd), Expect(W.Apply.Enabled, 1), Press(W.On[2].Hwnd), Expect(W.Apply.Enabled, 0, "nothing is different"), Press(W.On[2].Hwnd), Press(W.Cancel.Hwnd)
+	Expect(o_LayersWindow, ""), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1), Expect(o_Layers.List[2].On, 1, "after Cancel")
+}
+Step("window Layers configuration", LayersWindow)
+SwitchLayer()
+{
+	F_GuiLayers(), Press(o_LayersWindow.On[2].Hwnd), Press(o_LayersWindow.Apply.Hwnd), Expect(o_LayersWindow.Apply.Enabled, 0), Types("api. cat", "Application Programming Interface. cat"), Expect(Saved("Layers", "Active2"), 0)
+	Press(o_LayersWindow.On[2].Hwnd), Press(o_LayersWindow.Close.Hwnd), Expect(o_LayersWindow, ""), Types("api. cat", "Application Programming Interface. Cat"), Expect(Saved("Layers", "Active2"), 1)
+}
+Step("layer off and on", SwitchLayer)
+MoveLibraries()	;by clicks
+{
+	local W
+	F_GuiLayers(), W := o_LayersWindow, W.Tab.Choose(2), Sleep(30)
+	ClickRow(2, "Keys.csv"), Expect(Ticked(W.Lists[2]), "Capital.csv 2|Keys.csv 2|", "click on the name"), Expect(Ticked(W.Lists[3]), "", "a library belongs to one layer"), Expect(W.Apply.Enabled, 1), Expect(o_Store.Layer("Keys"), 3, "before Apply")
+	Press(W.Apply.Hwnd), Expect(o_Store.Layer("Keys"), 2), Expect(o_Layers.List[2].Count(), 85), Expect(o_Layers.List[3].Count(), 0), Expect(W.Apply.Enabled, 0)
+	ClickRow(2, "Keys.csv", true), Expect(Ticked(W.Lists[2]), "Capital.csv 2|", "click on the box"), Expect(W.LayerOf["Keys.csv"], 1), Press(W.Apply.Hwnd), Expect(o_Store.Layer("Keys"), 1), Types("yes[ cat", "yes! Cat")
+	W.Tab.Choose(3), Sleep(30), ClickRow(3, "Keys.csv"), ClickRow(3, "Texts.csv", true), ClickRow(3, "Texts.csv"), Expect(Ticked(W.Lists[3]), "Keys.csv 3|"), Press(W.Close.Hwnd), Expect(o_Store.Layer("Keys"), 3), Expect(o_Store.Layer("Texts"), 1), Expect(o_Layers.List[3].Count(), 5), Types("yes[ cat", "yes! Cat")
+}
+Step("libraries are moved to another layer", MoveLibraries)
 Tips()
 {
 	local n := a_Combined.Length
-	Expect(n < a_Id.Length, 1), FromMenu("Sequence2", "Triggerstring tips", F_ToggleSequenceTips), Expect(a_Combined.Length - n, 80), FromMenu("Sequence2", "Triggerstring tips", F_ToggleSequenceTips), Expect(a_Combined.Length, n)
+	Expect(n < a_Id.Length, 1), F_GuiLayers(), Press(o_LayersWindow.Tips[2].Hwnd), Press(o_LayersWindow.Close.Hwnd), Expect(a_Combined.Length - n, 80), Expect(Saved("Layers", "Tips2"), 1)
+	F_GuiLayers(), Expect(o_LayersWindow.Tips[2].Value, 1), Press(o_LayersWindow.Tips[2].Hwnd), Press(o_LayersWindow.Close.Hwnd), Expect(a_Combined.Length, n)
 	global Screen := "", v_InputString := "", v_Qinput := ""
-	o_Sequences.Reset(), Type("ap"), Expect(a_Tips.Length > 0, 1, "tips enabled " ini_TTTtEn ", input [" v_InputString "], q [" v_Qinput "], combined " a_Combined.Length), Expect(v_InputString, "ap")
+	o_Layers.Reset(), Type("ap"), Expect(a_Tips.Length > 0, 1, "tips enabled " ini_TTTtEn ", input [" v_InputString "], q [" v_Qinput "], combined " a_Combined.Length), Expect(v_InputString, "ap")
 }
-Step("tips of sequences", Tips)
-Reimport()	;a changed .csv file stays in its sequence
+Step("tips of layers", Tips)
+Reimport()	;a changed .csv file stays in its layer
 {
-	FileAppend("*?Z‖[[‖SI‖En‖x‖`r`n", ini_HADL "\Keys.csv", "UTF-8"), F_ImportChangedLibraries("menu"), Expect(o_Store.Layer("Keys"), 3), Expect(o_Sequences.List[3].Count(), 6), Types("yes[ cat", "yes! Cat")
+	FileAppend("*?Z‖[[‖SI‖En‖x‖`r`n", ini_HADL "\Keys.csv", "UTF-8"), F_ImportChangedLibraries("menu"), Expect(o_Store.Layer("Keys"), 3), Expect(o_Layers.List[3].Count(), 6), Types("yes[ cat", "yes! Cat")
 }
-Step("import keeps the sequence", Reimport)
+Step("import keeps the layer", Reimport)
 Counting() => (Told("Application statistics", F_AppStats), Expect(v_LogCounter > 50, 1), v_LogCounter " hotstrings")
 Step("statistics", Counting)

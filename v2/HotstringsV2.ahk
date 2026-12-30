@@ -78,7 +78,7 @@ global AppVersion		:= "4.0.1"	;AutoHotkey 2, definitions in a database
 #Include lib\Processes.ahk
 #Include lib\HotstringStore.ahk
 #Include lib\AhkScript.ahk
-#Include lib\Sequences.ahk
+#Include lib\Layers.ahk
 #Include InputHookManager\InputHookClient.ahk
 ;@Ahk2Exe-AddResource InputHookManager\InputHookManager.ahk, INPUTHOOKMANAGER.AHK
 #Include src\Globals.ahk
@@ -211,7 +211,7 @@ F_LoadATStyling()
 F_LoadHTStyling()
 F_LoadUHStyling()
 F_LoadConfiguration()
-F_LoadSequences()					;InputHookManager
+F_LoadLayers()					;InputHookManager
 F_LoadEndChars() ; Read from Config.ini values of EndChars. Modifies the set of characters used as ending characters by the hotstring recognizer.
 
 F_InitiateTrayMenus(v_SilentMode)
@@ -356,8 +356,11 @@ V1_Menu("Configuration", "Add", TransA["Input (MinSendLevel) value"], ":MinSendL
 V1_Menu("MinSendLevelSubm", "Check", ini_MinSendLevel)
 V1_Menu("Configuration", "Add")
 V1_Menu("Configuration", "Add", TransA["Key to trigger definition"] . "`t" . TransA["Right Windows Key"], "F_MenuTriggerRWin")
-F_RefreshSequences()
-V1_Menu("Configuration", "Add", F_Text("Sequences"), ":SequencesSubmenu")
+V1_Menu("Configuration", "Add")	;line separator
+V1_Menu("Configuration", "Add", F_Text("Use InputHookManager and layers"), "F_ToggleManager")
+V1_Menu("Configuration", "Add", F_Text("Layers configuration"), "F_GuiLayers")
+V1_Menu("Configuration", ini_UseManager ? "Check" : "UnCheck", F_Text("Use InputHookManager and layers"))
+V1_Menu("Configuration", ini_UseManager ? "Enable" : "Disable", F_Text("Layers configuration"))
 V1_Menu("HSMenu", "Add", TransA["Configuration"], ":Configuration")
 V1_Menu("HSMenu", "Add", TransA["Search (F3)"], "F_Searching")
 V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable libraries"], "F_RefreshListOfLibraries")
@@ -492,5 +495,6 @@ f_IsLoaded := true
 #Include src\SysTray.ahk
 #Include src\Engine.ahk
 #Include src\Manager.ahk
+#Include src\LayersGui.ahk
 #Include src\Data.ahk
 #Include src\Gui.ahk

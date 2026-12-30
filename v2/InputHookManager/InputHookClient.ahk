@@ -1,5 +1,5 @@
 ﻿/*
-	InputHookClient 1.0.0
+	InputHookClient 1.1.0
 	Purpose:	Connection of a program with InputHookManager. The program includes this file; InputHookManager.ahk has to be in the same folder.
 	How to use:	Client := T_InputHookClient("My program", 2, {Char: MyChar, KeyDown: MyKeyDown, KeyUp: MyKeyUp, Forget: MyForget, Lost: MyLost, HookChanged: MyHookChanged, Problem: MyProblem})
 			Client.Connect()
@@ -15,7 +15,7 @@
 
 class T_InputHookClient
 {
-	static Version := "1.0.0", Title := "InputHookManager", Magic := 0x49484D31	;the same as in InputHookManager.ahk
+	static Version := "1.1.0", Title := "InputHookManager", Magic := 0x49484D31	;the same as in InputHookManager.ahk
 	static Event := {Char: 1, KeyDown: 2, KeyUp: 3, Forget: 4, MenuChar: 5, Welcome: 6, HookChanged: 7, Closing: 8}
 	static File := RegExReplace(A_LineFile, "[^\\]+$") "InputHookManager.ahk", Resource := "*INPUTHOOKMANAGER.AHK"
 	static StartTime := 3000, WelcomeTime := 2000, CommandTime := 1000, KeepTime := 1000, OrderTime := 2500	;ms
@@ -23,7 +23,7 @@ class T_InputHookClient
 	__New(Name, Position, On, Level := 1)	;Position: order of questions, ShiftFunctions = 1, Hotstrings = 2. Level: texts sent by other scripts with a lower SendLevel are not read
 	{
 		this.Name := Name, this.Position := Position, this.On := On, this.Level := Level
-		this.Manager := 0, this.IsWelcome := false, this.HookTime := 0, this.IsWriting := false, this.IsMenu := false, this.IsPaused := false, this.Asked := 0
+		this.Manager := 0, this.IsWelcome := false, this.HookTime := 0, this.IsWriting := false, this.IsMenu := false, this.IsPaused := false, this.IsCatching := false, this.OutLevel := "", this.Asked := 0
 		this.Queue := [], this.IsRunning := false, this.LastStart := -T_InputHookClient.StartTime, this.Starts := 0, this.HelloTime := 0, this.IsTold := false, this.IsClosed := false
 		this.Window := Gui("+ToolWindow", Name " (InputHookClient)"), this.Hwnd := this.Window.Hwnd, this.TickFn := ObjBindMethod(this, "Tick"), this.KeepFn := ObjBindMethod(this, "Keep"), this.IsOpen := "", this.AnswerMessage := T_InputHookClient.Message("Answer")
 		OnMessage(T_InputHookClient.Message("Event"), ObjBindMethod(this, "OnEvent"), 30)
@@ -47,10 +47,18 @@ class T_InputHookClient
 	Connect(Time := 5000)	;returns true if the manager answered. Later it is checked every second, and the manager is started again if necessary
 	{
 		local End := A_TickCount + Time
-		SetTimer(this.TickFn, 1000)
+		DllCall("SetPropW", "Ptr", A_ScriptHwnd, "Str", T_InputHookClient.Title, "Ptr", 1), SetTimer(this.TickFn, 1000)
 		while (!this.IsWelcome and A_TickCount < End)
 			this.Tick(), Sleep(20)
 		return this.IsWelcome
+	}
+
+	static IsUsedBy(Hwnd) => DllCall("GetPropW", "Ptr", Hwnd, "Str", T_InputHookClient.Title, "Ptr") = 1	;Hwnd: main window of another AutoHotkey program
+
+	static MakeFirst()	;a program which is not connected has just installed its own keyboard hook: the manager has to get each key before it
+	{
+		local Hwnd := DllCall("FindWindowW", "Ptr", 0, "Str", T_InputHookClient.Title, "Ptr")
+		return Hwnd ? DllCall("PostMessageW", "Ptr", Hwnd, "UInt", T_InputHookClient.Message("First"), "Ptr", 0, "Ptr", 0) : 0
 	}
 
 	Tick()
@@ -73,11 +81,15 @@ class T_InputHookClient
 			return this.RunManager()
 		if (!DllCall("SendMessageTimeoutW", "Ptr", Hwnd, "UInt", T_InputHookClient.Message("Version"), "Ptr", 0, "Ptr", 0, "UInt", 2, "UInt", 500, "Ptr*", &Version := 0))
 			return
+		if (!Version)	;the manager is just starting
+			return
 		if (Version < T_InputHookClient.Number(T_InputHookClient.Version))	;the running one comes from an older program
 			return DllCall("PostMessageW", "Ptr", Hwnd, "UInt", T_InputHookClient.Message("Quit"), "Ptr", 0, "Ptr", 0)
 		this.Manager := Hwnd, this.HelloTime := A_TickCount
 		if (this.Command("Hello", this.Position, this.Level, this.Name) != 1)
 			this.Manager := 0
+		else if (this.OutLevel != "")
+			this.Command("Keys", 1, this.OutLevel)
 	}
 
 	RunManager()
@@ -101,7 +113,7 @@ class T_InputHookClient
 
 	Lose()	;the manager was closed
 	{
-		this.Manager := 0, this.IsWelcome := false, this.IsWriting := false, this.IsMenu := false, this.Asked := 0, this.Queue := []
+		this.Manager := 0, this.IsWelcome := false, this.IsWriting := false, this.IsMenu := false, this.IsCatching := false, this.Asked := 0, this.Queue := []
 		SetTimer(this.TickFn, 50), this.Call("Lost")
 	}
 
@@ -213,6 +225,26 @@ class T_InputHookClient
 	}
 
 	Write(Text, Mode := "Input", Level := 0) => this.Command("Write", Mode, Level, Text)	;Mode: Input, Event, Play, CapsLock; the same format as for the command Send. Returns 1 when it is written
+
+	Change(Back, Text, Keys := "")	;Begin, Write and End in one order, only as an answer to Char or to KeyUp of Shift: Back last characters, including the present one, are replaced with Text. Programs which are asked later get the new text. Keys: what has to be pressed if it is not the same, e.g. +{Enter}. Returns 1 = done, 2 = refused, 0 = the manager is not running
+	{
+		local Seq := this.Asked
+		this.Asked := 0
+		return Seq ? this.Command("Change", Seq, Back, (Keys = "" ? "" : Keys Chr(31)) Text) : 2
+	}
+
+	Catch(IsOn)	;the next character is held back until this program answers, so it can be changed before it is displayed
+	{
+		if (IsOn != this.IsCatching)
+			this.IsCatching := IsOn, this.Command("Catch", IsOn ? 1 : 0)
+	}
+
+	WatchKeys(OutLevel := 0)	;KeyDown and KeyUp are called for all keys, not only for those which move the cursor. OutLevel: SendLevel used by Change()
+	{
+		this.OutLevel := OutLevel
+		if (this.Manager)
+			this.Command("Keys", 1, OutLevel)
+	}
 
 	Menu(IsOpen)	;characters are not displayed, they come one by one as MyChar(Char, true) until Begin() or End(). IsOpen() returns true as long as the menu is displayed
 	{

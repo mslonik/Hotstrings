@@ -1,9 +1,9 @@
 ﻿/*
-	InputHookManager 1.0.0
+	InputHookManager 1.1.0
 	Purpose:	The only program which reads the keyboard for connected programs, e.g. Hotstrings. It asks them about each character, holds keys back during a replacement of a text, and writes the new text.
 	How to run:	It is started and closed automatically by connected programs, see InputHookClient.ahk. There is no icon and there are no settings.
 	Safety:	Keys go directly to the screen, corrections follow. If this program or a connected one stops working, ordinary typing works.
-			Keys are held back only when a text is being replaced or a menu is displayed, and only as long as the connected program works.
+			Keys are held back only when a text is being replaced, a menu is displayed or the next letter has to be a capital, and only as long as the connected program works.
 	Privacy:	Only keys which are not handled yet are kept, in memory. Nothing is saved and nothing is sent anywhere, except of the programs connected on this computer.
 	License:	MIT, see LICENSE.
 	Repository:	https://github.com/mslonik/InputHookManager
@@ -17,10 +17,11 @@ if (!IsSet(T_IsTest))	;set only by tests
 
 class T_InputHookManager
 {
-	static Version := "1.0.0", Title := "InputHookManager", Magic := 0x49484D31	;number of the protocol: "IHM1"
+	static Version := "1.1.0", Title := "InputHookManager", Magic := 0x49484D31	;number of the protocol: "IHM1"
 	static Event := {Char: 1, KeyDown: 2, KeyUp: 3, Forget: 4, MenuChar: 5, Welcome: 6, HookChanged: 7, Closing: 8}
-	static AnswerTime := 100, WriteTime := 3000, KeyTime := 40, SilentTime := 5000, EndTime := 5000, StartTime := 15000, ProbeTime := 60000	;ms
+	static AnswerTime := 100, KeysAnswerTime := 1000, WriteTime := 3000, KeyTime := 40, SilentTime := 5000, EndTime := 5000, StartTime := 15000, ProbeTime := 60000	;ms
 	static WatchedKeys := Map(0x08, 1, 0xA0, 1, 0xA1, 1, 0x25, 1, 0x26, 1, 0x27, 1, 0x28, 1, 0x24, 1, 0x23, 1, 0x21, 1, 0x22, 1, 0x2D, 1, 0x2E, 1, 0x1B, 1)	;Backspace, Shifts, arrows, Home, End, PgUp, PgDn, Insert, Delete, Esc
+	static WatchedUps := Map(0x08, 1, 0xA0, 1, 0xA1, 1)	;Backspace, Shifts
 
 	; - - - - - - - - - - - - - - start and end - - - - - - - - - - - - - -
 	static Main()
@@ -46,23 +47,25 @@ class T_InputHookManager
 	__New()
 	{
 		this.Programs := [], this.Queue := [], this.Asked := "", this.Owner := "", this.IsMenu := false, this.LastCommand := 0, this.Seq := 0
-		this.Hook := "", this.Holder := "", this.Level := 1, this.LastKey := 0, this.Active := 0, this.IsPumping := false, this.IsSending := false
+		this.Hook := "", this.Holder := "", this.Level := 1, this.LastKey := 0, this.LastShift := 0, this.Shifts := Map(), this.HeldKey := 0, this.OutLevel := 0, this.Active := 0, this.IsPumping := false, this.IsSending := false
 		this.EmptySince := this.Now(), this.EndTime := T_InputHookManager.StartTime, this.IsProbed := true, this.LastProbe := 0, this.Told := ""
 	}
 
 	Open()
 	{
-		this.Window := Gui("+ToolWindow", T_InputHookManager.Title), this.EventMessage := T_InputHookManager.Message("Event"), this.WatchFn := ObjBindMethod(this, "Watch"), this.ProbeFn := ObjBindMethod(this, "Probe")
+		this.Window := Gui("+ToolWindow"), this.EventMessage := T_InputHookManager.Message("Event"), this.WatchFn := ObjBindMethod(this, "Watch"), this.ProbeFn := ObjBindMethod(this, "Probe")
 		OnMessage(0x4A, ObjBindMethod(this, "OnCopyData"), 5)
 		OnMessage(T_InputHookManager.Message("Answer"), ObjBindMethod(this, "OnAnswer"), 5)
 		OnMessage(T_InputHookManager.Message("Version"), (*) => T_InputHookManager.Number(T_InputHookManager.Version))	;these two do not depend on the protocol
+		OnMessage(T_InputHookManager.Message("First"), (*) => (SetTimer(() => this.RestartHook(), -1), 1))	;a program with its own hook, which is not connected, was started later
 		OnMessage(T_InputHookManager.Message("Quit"), (*) => (SetTimer(() => ExitApp(), -1), 1))
 		this.StartHook()
 		DllCall("wtsapi32\WTSRegisterSessionNotification", "Ptr", this.Window.Hwnd, "UInt", 0)
-		OnMessage(0x2B1, (W, *) => W = 8 or W = 1 or W = 3 ? this.ProbeSoon() : "")	;Windows was unlocked, connected
+		OnMessage(0x2B1, (W, *) => W = 8 or W = 1 or W = 3 ? (this.ProbeSoon(), this.Forget()) : "")	;Windows was unlocked, connected
 		OnMessage(0x218, (W, *) => W = 7 or W = 0x12 ? this.ProbeSoon() : "")		;end of sleep
 		OnExit((*) => this.Close())
 		SetTimer(this.WatchFn, 500)
+		this.Window.Title := T_InputHookManager.Title	;now it can be found: everything is ready
 	}
 
 	StartHook()
@@ -88,7 +91,7 @@ class T_InputHookManager
 		H.OnChar := ObjBindMethod(this, IsHolder ? "OnHeldChar" : "OnChar"), H.OnKeyDown := ObjBindMethod(this, IsHolder ? "OnHeldKeyDown" : "OnKeyDown"), H.OnKeyUp := ObjBindMethod(this, IsHolder ? "OnHeldKeyUp" : "OnKeyUp")
 		H.OnEnd := ObjBindMethod(this, "OnHookEnd")
 		if (IsHolder)
-			H.KeyOpt("{Backspace}", "NS")
+			H.KeyOpt("{All}", "N"), H.KeyOpt("{Backspace}", "NS")
 		else
 			H.KeyOpt("{All}", "N")
 		return H
@@ -100,11 +103,13 @@ class T_InputHookManager
 			Hook.Start(), Hook.Count := 0
 	}
 
+	static Item(Kind, Data := 0, Held := false, After := 0) => {Kind: Kind, Data: Data, Held: Held, IsKnown: false, IsBlocked: false, After: After}	;Held: it was blocked by the hook. IsBlocked: it is still not on the screen. After: only for programs which are asked after this position
+
 	OnChar(Hook, Char)	;the character goes to the screen
 	{
 		Critical("On")
 		this.CheckWindow()
-		this.Queue.Push({Kind: T_InputHookManager.Event.Char, Data: T_InputHookManager.Pack(Char), Held: false, IsKnown: false}), this.Pump()
+		this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.Char, T_InputHookManager.Pack(Char))), this.Pump()
 	}
 
 	OnKeyDown(Hook, Vk, Sc)
@@ -112,20 +117,33 @@ class T_InputHookManager
 		Critical("On")
 		if (Vk = 0xE8)	;see Probe()
 			return this.IsProbed := true
+		this.CheckWindow()
 		this.LastKey := DllCall("GetAsyncKeyState", "Int", Vk, "Short") & 0x8000 ? 0 : Vk	;this call also clears the mark "was pressed" from the past, see WaitForKey()
-		if (T_InputHookManager.WatchedKeys.Has(Vk))
-		{
-			if (Vk = 0xA0 or Vk = 0xA1)
-				Sleep(1)	;the physical state is set a moment later
-			this.Queue.Push({Kind: T_InputHookManager.Event.KeyDown, Data: Vk | Sc << 8 | (GetKeyState(GetKeyName(Format("vk{:x}sc{:x}", Vk, Sc)), "P") ? 1 : 0) << 24, Held: false, IsKnown: false}), this.Pump()
-		}
+		if (Vk = 0xA0 or Vk = 0xA1)
+			this.Shifts[Vk] := this.Now(), this.LastShift := 0, Sleep(1)	;the physical state is set a moment later
+		if (this.IsWanted(T_InputHookManager.WatchedKeys, Vk))
+			this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.KeyDown, Vk | Sc << 8 | (GetKeyState(GetKeyName(Format("vk{:x}sc{:x}", Vk, Sc)), "P") ? 1 : 0) << 24)), this.Pump()
 	}
 
 	OnKeyUp(Hook, Vk, Sc)
 	{
 		Critical("On")
-		if (Vk = 0x08 or Vk = 0xA0 or Vk = 0xA1)
-			this.Queue.Push({Kind: T_InputHookManager.Event.KeyUp, Data: Vk | Sc << 8, Held: false, IsKnown: false}), this.Pump()
+		this.LastKey := 0	;keys come one after another, so the last pressed one has already passed all hooks
+		if (Vk = 0xA0 or Vk = 0xA1)
+			this.LastShift := Vk, this.Shifts.Has(Vk) ? this.Shifts.Delete(Vk) : 0
+		if (Vk != 0xE8 and this.IsWanted(T_InputHookManager.WatchedUps, Vk))
+			this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.KeyUp, Vk | Sc << 8)), this.Pump()
+	}
+
+	IsWanted(Keys, Vk)	;most programs need only a few keys which are not characters
+	{
+		local Program
+		if (Keys.Has(Vk))
+			return true
+		for Program in this.Programs
+			if (Program.IsAllKeys)
+				return true
+		return false
 	}
 
 	OnHeldChar(Hook, Char)	;the character was blocked
@@ -133,20 +151,45 @@ class T_InputHookManager
 		Critical("On")
 		if (Hook.IsClosed)
 			return
-		Hook.Count += StrLen(Char), this.AddHeld(Char)
+		Hook.Count += StrLen(Char), this.AddHeld(this.WithRealShift(Char))
 	}
 
-	OnHeldKeyDown(Hook, Vk, Sc) => (Critical("On"), this.Queue.Push({Kind: T_InputHookManager.Event.KeyDown, Data: Vk | Sc << 8, Held: true, IsKnown: false}), this.Pump())
-	OnHeldKeyUp(Hook, Vk, Sc) => (Critical("On"), this.Queue.Push({Kind: T_InputHookManager.Event.KeyUp, Data: Vk | Sc << 8, Held: false, IsKnown: false}), this.Pump())
+	WithRealShift(Char)	;AutoHotkey releases Shift for a moment when it writes a text. A letter pressed just then would be small, although the user holds Shift
+	{
+		local Plain := this.HeldKey ? this.CharOfKey(this.HeldKey, false) : "", Shifted := this.HeldKey ? this.CharOfKey(this.HeldKey, true) : ""
+		if (Plain = "" or Shifted = "")
+			return Char
+		return Char == Plain and this.IsShiftHeld() ? Shifted : Char == Shifted and !this.IsShiftHeld() ? Plain : Char
+	}
+
+	IsShiftHeld()	;by the user
+	{
+		local Vk
+		if (!this.IsSending)	;otherwise the present state may be the one made by AutoHotkey
+			for Vk in [0xA0, 0xA1]	;its release was not reported, e.g. because Windows was locked, or because it was sent by another script
+				if (this.Shifts.Has(Vk) and this.Now() - this.Shifts[Vk] > 2 * T_InputHookManager.KeyTime and !this.IsDown(Vk))	;a moment after pressing Windows does not know about it yet, see WaitForKey()
+					this.Shifts.Delete(Vk)
+		return this.Shifts.Count > 0
+	}
+
+	OnHeldKeyDown(Hook, Vk, Sc)	;all other keys which are not characters are reported also by the first hook
+	{
+		Critical("On")
+		this.HeldKey := Vk | Sc << 8
+		if (Vk = 0x08)
+			this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.KeyDown, Vk | Sc << 8, true)), this.Pump()
+	}
+
+	OnHeldKeyUp(Hook, Vk, Sc) => (Critical("On"), Vk != 0x08 ? 0 : (this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.KeyUp, Vk | Sc << 8)), this.Pump()))
 
 	AddHeld(Char)
 	{
-		this.Queue.Push({Kind: T_InputHookManager.Event.Char, Data: T_InputHookManager.Pack(Char), Held: true, IsKnown: false}), this.Pump()
+		this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.Char, T_InputHookManager.Pack(Char), true)), this.Pump()
 	}
 
 	OnMouse(*) => (Critical("On"), this.Forget())
 
-	Forget() => (this.Queue.Push({Kind: T_InputHookManager.Event.Forget, Data: 0, Held: false, IsKnown: false}), this.Pump())
+	Forget() => (this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.Forget)), this.Pump())
 
 	CheckWindow()
 	{
@@ -187,22 +230,22 @@ class T_InputHookManager
 			if (this.IsMenu and Item.Held)	;not written to the screen. One key at a time: after the choice the next ones are an ordinary text
 			{
 				if (Item.Kind = T_InputHookManager.Event.Char)
+				{
+					for Program in this.Programs
+						if (Program.IsAllKeys and Program != this.Owner and !Program.IsSilent)
+							this.Post(Program, T_InputHookManager.Event.KeyDown)	;some key: Shift is not pressed alone
 					this.Ask(Item, [this.Owner])
+				}
 				continue
 			}
-			if (Item.Held)
+			Item.IsBlocked := Item.Held
+			if (Item.IsKnown or Item.Kind != T_InputHookManager.Event.Char)
 				this.WriteItem(Item)
-			if (Item.IsKnown)	;programs got it before it was erased and written again
-				continue
-			if (Item.Kind = T_InputHookManager.Event.Char)
+			if (!Item.IsKnown)	;otherwise programs got it before it was erased and written again
 				this.Ask(Item, this.Programs.Clone())
-			else
-				for Program in this.Programs
-					if (!Program.IsSilent and this.Post(Program, Item.Kind, 0, Item.Data) and Program.Pending.Length)
-						Program.Pending.Push({Seq: 0, Time: this.Now(), Item: Item})
 		}
 		this.IsPumping := false
-		if (this.Holder and !this.Queue.Length and !this.Asked and !this.Owner)
+		if (this.Holder and !this.Queue.Length and !this.Asked and !this.Owner and !this.IsCatching())
 			this.Release()
 	}
 
@@ -213,10 +256,18 @@ class T_InputHookManager
 		while (Rest.Length)
 		{
 			Program := Rest.RemoveAt(1)
-			if (Program.IsSilent)
+			if (Program.IsSilent or Program.Position <= Item.After or !this.IsFor(Program, Item))
 				continue
+			if (!Program.IsCatching)	;a program which holds the next character is asked before the character is written
+				this.WriteItem(Item)
+			if (!this.IsQuestion(Program, Item))
+			{
+				if (this.Post(Program, Item.Kind, 0, Item.Data) and Program.Pending.Length)
+					Program.Pending.Push({Seq: 0, Time: this.Now(), Item: Item})
+				continue
+			}
 			this.Seq := this.Seq >= 0xFFFFFF ? 1 : this.Seq + 1
-			if (!this.Post(Program, this.IsMenu ? T_InputHookManager.Event.MenuChar : T_InputHookManager.Event.Char, this.Seq, Item.Data))
+			if (!this.Post(Program, this.IsMenu and Item.Kind = T_InputHookManager.Event.Char ? T_InputHookManager.Event.MenuChar : Item.Kind, this.Seq, Item.Data))
 				continue
 			Program.Pending.Push({Seq: this.Seq, Time: this.Now(), Item: Item})
 			if (this.IsMenu or Program.Pending.Length = 1)	;otherwise the program is busy: it gets everything what is typed, but nobody waits for it
@@ -225,8 +276,20 @@ class T_InputHookManager
 				return this.SetWatch(25)
 			}
 		}
-		this.SetWatch(25)
+		this.WriteItem(Item), this.SetWatch(25)
 	}
+
+	IsFor(Program, Item)
+	{
+		switch Item.Kind
+		{
+			case T_InputHookManager.Event.KeyDown: return Program.IsAllKeys or T_InputHookManager.WatchedKeys.Has(Item.Data & 0xFF)
+			case T_InputHookManager.Event.KeyUp: return Program.IsAllKeys or T_InputHookManager.WatchedUps.Has(Item.Data & 0xFF)
+		}
+		return true
+	}
+
+	IsQuestion(Program, Item) => Item.Kind = T_InputHookManager.Event.Char or Program.IsAllKeys and Item.Kind = T_InputHookManager.Event.KeyUp and (Item.Data & 0xFF = 0xA0 or Item.Data & 0xFF = 0xA1)	;Shift was released: the last letter may have to be changed
 
 	Answer(Hwnd, Seq)	;"nothing to do"
 	{
@@ -271,7 +334,7 @@ class T_InputHookManager
 	{
 		local Hook := this.Holder, Rest := ""
 		this.PumpMessages()
-		if (this.Queue.Length or this.Asked or this.Owner or !this.Holder)	;something came in the meantime
+		if (this.Queue.Length or this.Asked or this.Owner or this.IsCatching() or !this.Holder)	;something came in the meantime
 			return this.Pump()
 		this.Holder := "", Hook.Stop(), Rest := SubStr(Hook.Input, Hook.Count + 1), Hook.IsClosed := true	;Rest: blocked, but not reported yet
 		loop parse, Rest
@@ -280,17 +343,20 @@ class T_InputHookManager
 
 	WriteItem(Item)	;the key was blocked, now it goes to the screen
 	{
+		if (!Item.IsBlocked)
+			return
+		Item.IsBlocked := false
 		if (Item.Kind = T_InputHookManager.Event.Char)
-			this.Hold(), this.Type("Input", 0, Item.Data = 27 ? "{Esc}" : "{Raw}" T_InputHookManager.Unpack(Item.Data))
+			this.Hold(), this.Type("Input", this.OutLevel, this.KeysFor(T_InputHookManager.Unpack(Item.Data)))
 		else if (Item.Kind = T_InputHookManager.Event.KeyDown)
-			this.Hold(), this.Type("Input", 0, "{Blind}{BackSpace}")
+			this.Hold(), this.Type("Input", this.OutLevel, "{Blind}{BackSpace}")
 	}
 
 	TakeVisible(Late)	;Keys pressed after the triggerstring are on the screen already. They are erased together with it and written again after the new text. Late: those which the program already has. Returns the additional number of Backspaces
 	{
 		local Item, Entry, n := 0, i := Late.Length
 		while (i > 0)
-			Item := Late[i--].Item, this.Queue.InsertAt(1, {Kind: Item.Kind, Data: Item.Data, Held: false, IsKnown: true})
+			Item := Late[i--].Item, Item := T_InputHookManager.Item(Item.Kind, Item.Data), Item.IsKnown := true, this.Queue.InsertAt(1, Item)
 		for Item in this.Queue
 			if (!Item.Held and Item.Kind = T_InputHookManager.Event.Char)
 				n += T_InputHookManager.Width(Item.Data), Item.Held := true
@@ -318,7 +384,9 @@ class T_InputHookManager
 		local End := A_TickCount + T_InputHookManager.KeyTime
 		while (this.LastKey and A_TickCount < End and !(DllCall("GetAsyncKeyState", "Int", this.LastKey, "Short") & 0x8001))
 			DllCall("Sleep", "UInt", 1)
-		this.LastKey := 0
+		while (this.LastShift and A_TickCount < End and DllCall("GetAsyncKeyState", "Int", this.LastShift, "Short") & 0x8000)	;released, but it is still on its way through the other hooks
+			DllCall("Sleep", "UInt", 1)
+		this.LastKey := 0, this.LastShift := 0
 	}
 
 	; - - - - - - - - - - - - - - orders of connected programs - - - - - - - - - - - - - -
@@ -345,7 +413,13 @@ class T_InputHookManager
 			return this.Bye(Program)
 		this.Revive(Program)
 		if (P[1] = "Level")
-			return this.SetLevel(Integer(P[2]))
+			return this.SetLevel(Program, Integer(P[2]))
+		switch P[1]	;these orders do not wait for another program
+		{
+			case "Keys": return this.SetKeys(Program, Integer(P[2]), Integer(P[3]))
+			case "Catch": return this.Catch(Program, Integer(P[2]))
+			case "Change": return this.IsSending ? 0 : this.Change(Program, Integer(P[2]), Integer(P[3]), P[4])
+		}
 		if (this.IsSending or this.Owner and this.Owner != Program)
 			return 0
 		if (P[1] = "Ready")	;the program checks if a long text is already written
@@ -365,12 +439,12 @@ class T_InputHookManager
 
 	Hello(Hwnd, Name, Position, Level)
 	{
-		local Old := this.Find(Hwnd), Index := 1, Program := {Hwnd: Hwnd, Name: Name, Position: Position, Pending: [], IsSilent: false}	;Pending: events without an answer
+		local Old := this.Find(Hwnd), Index := 1, Program := {Hwnd: Hwnd, Name: Name, Position: Position, Level: Level, OutLevel: 0, Pending: [], IsSilent: false, IsAllKeys: false, IsCatching: false}	;Pending: events without an answer
 		if (Old)
 			this.Bye(Old)
 		while (Index <= this.Programs.Length and this.Programs[Index].Position <= Position)
 			Index++
-		this.Programs.InsertAt(Index, Program), this.SetLevel(Level), this.Post(Program, T_InputHookManager.Event.Welcome, 0, T_InputHookManager.Number(T_InputHookManager.Version))
+		this.Programs.InsertAt(Index, Program), this.SetLevel(Program, Level), this.Post(Program, T_InputHookManager.Event.Welcome, 0, T_InputHookManager.Number(T_InputHookManager.Version))
 		return 1
 	}
 
@@ -383,12 +457,13 @@ class T_InputHookManager
 				this.Programs.RemoveAt(i)
 				break
 			}
+		this.SetLevel(Program, Program.Level)	;of the remaining programs
 		if (Program.IsSilent)
 			this.HideTold()
 		if (!this.Programs.Length)
 			this.EmptySince := this.Now(), this.EndTime := T_InputHookManager.EndTime
 		if (this.Owner = Program)
-			this.Owner := "", this.IsMenu := false
+			this.CloseMenu(), this.Owner := ""
 		if (this.Asked and this.Asked.Program = Program)
 			this.Ask(this.Asked.Item, this.Asked.Rest)
 		this.Pump()
@@ -402,7 +477,7 @@ class T_InputHookManager
 			return 2
 		if (this.Asked and this.Asked.Program = Program)
 			this.Asked := ""
-		this.Owner := Program, this.IsMenu := false, this.LastCommand := this.Now(), this.SetWatch(25), this.Hold()
+		this.CloseMenu(), this.Owner := Program, this.LastCommand := this.Now(), this.SetWatch(25), this.Hold()
 		if (IsNew)
 		{
 			this.PumpMessages()
@@ -415,8 +490,70 @@ class T_InputHookManager
 		}
 		this.WaitForKey()
 		if (Back > 0)
-			this.Type("Input", 0, "{BackSpace " Back "}")
+			this.Type("Input", 0, this.KeysFor("", Back))
 		return 1
+	}
+
+	Change(Program, Seq, Back, Text)	;Begin, Write and End in one order: Back last characters, including the present one, are replaced with a short text. The next programs see it as if the user had typed it: Backspace and new characters. Text may begin with other keys and Chr(31), e.g. +{Enter} for a new line
+	{
+		local A := this.Asked, IsInTime := A and A.Program = Program and A.Seq = Seq, Late := this.Answered(Program, Seq), P := StrSplit(Text, Chr(31)), Item := IsInTime ? A.Item : "", New := P[P.Length], n
+		if (!IsInTime and (!IsObject(Late) or this.WasTyped(Late) or this.Asked or this.Queue.Length or this.Owner))
+			return 2
+		if (this.Owner and this.Owner != Program)	;a menu is displayed
+			return (this.Ask(Item, A.Rest), this.Pump(), 2)
+		this.Owner := Program, this.LastCommand := this.Now(), this.Hold(), this.PumpMessages(), this.Owner := ""
+		if (this.WasMoved([]))
+		{
+			if (IsInTime)
+				this.Ask(Item, A.Rest)
+			return (this.Pump(), 2)
+		}
+		n := Back + this.TakeVisible([]) - (Item and Item.IsBlocked ? T_InputHookManager.Width(Item.Data) : 0)
+		if (n > 0)
+			this.WaitForKey()
+		this.Type("Input", this.OutLevel, P.Length > 1 ? this.KeysFor("", n) P[1] : this.KeysFor(New, n, true))
+		if (Item and Item.Kind != T_InputHookManager.Event.Char)
+			Item.After := Program.Position, this.Queue.InsertAt(1, Item)
+		this.InsertText(New, Program.Position)
+		loop Back - (Item and Item.Kind = T_InputHookManager.Event.Char ? T_InputHookManager.Width(Item.Data) : 0)
+			this.Queue.InsertAt(1, T_InputHookManager.Item(T_InputHookManager.Event.KeyDown, 0x08 | 0x0E << 8, , Program.Position), T_InputHookManager.Item(T_InputHookManager.Event.KeyUp, 0x08 | 0x0E << 8, , Program.Position))
+		this.Asked := "", this.Pump()
+		return 1
+	}
+
+	InsertText(Text, After)	;at the beginning of the queue; it is on the screen already
+	{
+		local i := 1, Char
+		while (Text != "")
+			Char := SubStr(Text, 1, Ord(Text) > 0xFFFF ? 2 : 1), Text := SubStr(Text, StrLen(Char) + 1), this.Queue.InsertAt(i++, T_InputHookManager.Item(T_InputHookManager.Event.Char, T_InputHookManager.Pack(Char), , After))
+	}
+
+	WasTyped(Late)	;something what has changed the text
+	{
+		local Entry
+		for Entry in Late
+			if (Entry.Item.Kind = T_InputHookManager.Event.Char or Entry.Item.Kind = T_InputHookManager.Event.KeyDown and Entry.Item.Data & 0xFF = 0x08 or T_InputHookManager.IsMove(Entry.Item))
+				return true
+		return false
+	}
+
+	Catch(Program, IsOn)	;the next character is not written until the program answers, e.g. it has to be a capital. No limit of time is necessary: a pressed key waits only for the answer
+	{
+		Program.IsCatching := IsOn ? true : false
+		if (IsOn)
+			this.Hold()
+		else
+			this.Pump()
+		return 1
+	}
+
+	IsCatching()
+	{
+		local Program
+		for Program in this.Programs
+			if (Program.IsCatching and !Program.IsSilent)
+				return true
+		return false
 	}
 
 	Menu(Program)	;the menu is displayed: characters choose its position until Begin or End
@@ -427,21 +564,43 @@ class T_InputHookManager
 		this.Owner := Program, this.IsMenu := true, this.SetWatch(25), this.Hold(), this.Pump()
 	}
 
+	CloseMenu()	;keys for the menu could be taken over by hotkeys of its program, e.g. Shift + Tab. Another program would see only Shift pressed alone, so it has to know that something else was pressed, too
+	{
+		local Program
+		if (!this.IsMenu)
+			return
+		this.IsMenu := false
+		for Program in this.Programs
+			if (Program.IsAllKeys and Program != this.Owner and !Program.IsSilent)
+				this.Post(Program, T_InputHookManager.Event.KeyDown), this.Post(Program, T_InputHookManager.Event.KeyUp)
+	}
+
 	End(Program)
 	{
 		if (this.Owner != Program)
 			return
 		if (this.IsMenu)
 			this.Asked := ""
-		this.Owner := "", this.IsMenu := false, this.Pump()
+		this.CloseMenu(), this.Owner := "", this.Pump()
 	}
 
-	SetLevel(Level)
+	SetLevel(Program, Level)	;the lowest level of all connected programs is used
 	{
-		this.Level := Max(1, Level)	;0: this program would read its own texts
+		local P, Lowest := 100, Out := 0
+		Program.Level := Level
+		for P in this.Programs
+			Lowest := Min(Lowest, P.Level), Out := Max(Out, P.OutLevel)
+		this.Level := this.Programs.Length ? Max(1, Lowest) : 1	;0: this program would read its own texts
+		this.OutLevel := Min(Out, this.Level - 1)
 		if (this.Hook)
 			this.Hook.MinSendLevel := this.Level
 		return 1
+	}
+
+	SetKeys(Program, IsAllKeys, OutLevel)	;the program needs all keys, not only characters. OutLevel: SendLevel for corrections, so programs which are not connected can read them
+	{
+		Program.IsAllKeys := IsAllKeys ? true : false, Program.OutLevel := OutLevel
+		return this.SetLevel(Program, Program.Level)
 	}
 
 	Find(Hwnd)
@@ -465,10 +624,10 @@ class T_InputHookManager
 				this.Bye(this.Programs[i])
 			i--
 		}
-		if (A and A = this.Asked and !this.IsMenu and Now - A.Time > T_InputHookManager.AnswerTime)	;the next keys do not wait. Keys for a menu may wait, because they are held back
+		if (A and A = this.Asked and !this.IsMenu and Now - A.Time > (A.Program.IsAllKeys ? T_InputHookManager.KeysAnswerTime : T_InputHookManager.AnswerTime))	;the next keys do not wait. Keys for a menu may wait, because they are held back; ShiftFunctions is asked first, so the text cannot be changed by another program in the meantime
 			this.Ask(A.Item, A.Rest), this.Pump()
 		if (this.Owner and !this.IsSending and Now - this.LastCommand > T_InputHookManager.WriteTime)	;typing is more important than a text which is not finished or a menu which is not confirmed
-			this.Owner := "", this.IsMenu := false, this.Asked := "", this.Pump()
+			this.CloseMenu(), this.Owner := "", this.Asked := "", this.Pump()
 		for Program in this.Programs
 			if (Program != this.Owner and Program.Pending.Length and Now - Program.Pending[1].Time > T_InputHookManager.SilentTime)
 			{
@@ -522,6 +681,42 @@ class T_InputHookManager
 	SetWatch(Time) => SetTimer(this.WatchFn, Time)
 	PumpMessages() => (Critical("Off"), Sleep(-1), Critical("On"))	;characters which wait in the queue of messages
 	Post(Program, Kind, Seq := 0, Data := 0) => DllCall("PostMessageW", "Ptr", Program.Hwnd, "UInt", this.EventMessage, "Ptr", Kind | Seq << 8, "Ptr", Data)
+
+	IsDown(Vk) => DllCall("GetAsyncKeyState", "Int", Vk, "Short") & 0x8000
+
+	CharOfKey(Key, IsShift)	;character of a key in the keyboard layout of the active window, "" if there is none
+	{
+		local State := Buffer(256, 0), Text := Buffer(20, 0)
+		NumPut("UChar", IsShift ? 0x80 : 0, State, 0x10), NumPut("UChar", GetKeyState("CapsLock", "T") ? 1 : 0, State, 0x14)
+		return DllCall("ToUnicodeEx", "UInt", Key & 0xFF, "UInt", Key >> 8, "Ptr", State, "Ptr", Text, "Int", 8, "UInt", 4, "Ptr", this.Layout()) = 1 ? StrGet(Text, 1, "UTF-16") : ""	;4: state of the keyboard is not changed
+	}
+
+	Layout()
+	{
+		local Layout := DllCall("GetKeyboardLayout", "UInt", DllCall("GetWindowThreadProcessId", "Ptr", DllCall("GetForegroundWindow", "Ptr"), "Ptr", 0, "UInt"), "Ptr")
+		return Layout ? Layout : DllCall("GetKeyboardLayout", "UInt", 0, "Ptr")	;0: e.g. a console window
+	}
+
+	KeysFor(Text, Back := 0, IsUnicode := false)	;Text for the command Send. If the user holds Shift, it is not released, otherwise the next letter could be small: characters are sent as codes, which do not depend on Shift and Caps Lock
+	{
+		local Out := Back > 0 ? "{BackSpace " Back "}" : "", IsOther := false, Vk, Char, IsShift := this.IsShiftHeld() or this.IsDown(0x10)
+		for Vk in [0x11, 0x12, 0x5B, 0x5C]	;Ctrl, Alt, Win have to be released, because Ctrl + Backspace erases a word
+			IsOther := IsOther or this.IsDown(Vk)
+		if (!IsUnicode and !Back and !IsShift and StrLen(Text) = 1 and Ord(Text) > 31 and !GetKeyState("CapsLock", "T") and DllCall("VkKeyScanExW", "UShort", Ord(Text), "Ptr", this.Layout(), "Short") >> 8 = 0)
+			return "{Raw}" Text	;an ordinary key without Shift
+		while (Text != "")
+		{
+			Char := SubStr(Text, 1, Ord(Text) > 0xFFFF ? 2 : 1), Text := SubStr(Text, StrLen(Char) + 1)
+			switch Char
+			{
+				case "`n", "`r": Out .= "{Enter}"
+				case "`t": Out .= "{Tab}"
+				case Chr(27): Out .= "{Esc}"
+				default: Out .= Format("{{}U+{:04X}{}}", Ord(Char))
+			}
+		}
+		return (IsOther ? "" : "{Blind}") Out
+	}
 
 	Type(Mode, Level, Text)
 	{

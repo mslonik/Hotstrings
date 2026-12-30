@@ -5,7 +5,7 @@
 #Requires AutoHotkey v2.0
 #Include TestCommon.ahk
 #Include ..\lib\HotstringStore.ahk
-#Include ..\lib\Sequences.ahk
+#Include ..\lib\Layers.ahk
 
 if (!A_Args.Length)
 	T_Out("Folder with libraries is required"), ExitApp(2)
@@ -23,7 +23,7 @@ T_Ms(Fn, Repeat := 1)
 
 T_Main(Folder)
 {
-	local Path := T_TempDb(), S := T_HotstringStore(Path), Out := A_Temp "\hotstrings_test_export.csv", Same := 0, Bad := 0, Files := 0, R, M, D, Lib, All := T_Sequences(3), No := 0, Fired := 0, Typed := 0, Missed := "", Other := 0
+	local Path := T_TempDb(), S := T_HotstringStore(Path), Out := A_Temp "\hotstrings_test_export.csv", Same := 0, Bad := 0, Files := 0, R, M, D, Lib, All := T_Layers(3), No := 0, Fired := 0, Typed := 0, Missed := "", Other := 0
 	T_Out("import of all files: " T_Ms(ImportAll))
 	ImportAll()
 	{
@@ -53,7 +53,7 @@ T_Main(Folder)
 		for Lib in S.Libraries()
 			for D in S.Definitions(Lib)
 				if (D.Enabled)
-					All.List[1].Set(D.Options, T_Sequence.Unescape(D.Trigger), D.Function, D.Hotstring)
+					All.List[1].Set(D.Options, T_Layer.Unescape(D.Trigger), D.Function, D.Hotstring)
 	}
 	All.Writer := Write, No := 0
 	Write(M, Back, EndChar, Tail) => (Fired := M.Def, {Back: 0, Text: "", Known: true})
@@ -67,7 +67,7 @@ T_Main(Folder)
 			{
 				if (!D.Enabled)
 					continue
-				Text := T_Sequence.Unescape(D.Trigger), All.Reset(), Fired := "", Typed++
+				Text := T_Layer.Unescape(D.Trigger), All.Reset(), Fired := "", Typed++
 				loop parse, Text " "	;EndChar is necessary also if the same triggerstring is defined without the option * in the next library
 					if (All.Type(A_LoopField))
 						break

@@ -330,7 +330,7 @@ Test_Backup()
 	}
 }
 
-Test_LibrariesInSequences()
+Test_LibrariesInLayers()
 {
 	local Path := T_TempDb(), S := T_HotstringStore(Path), Row, Text := ""
 	S.CreateLibrary("One"), S.CreateLibrary("Two", , , , 2), T_Equal(S.Layer("One"), 1), T_Equal(S.Layer("Two"), 2)

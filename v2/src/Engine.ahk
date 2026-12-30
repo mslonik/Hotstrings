@@ -966,7 +966,7 @@ F_Undo()	;turning off of * option requires special conditions.
 		}
 		v_UndoTriggerstring := ""
 		if (ini_UseManager)
-			o_Sequences.Reset(), o_Client.End()
+			o_Layers.Reset(), o_Client.End()
 		F_UndoSignalling()
 	}
 }
@@ -1283,7 +1283,7 @@ F_ModifyHDef(Triggerstring, Options, HotstringText, OutFun, DefOnOff, Library)
 	HotIf()	;definitions are valid in all windows. Thread of a hotkey limited to a window (F9, F10) passes its limit to Hotstring(): existing definitions would not be found.
 	if (ini_UseManager)	;own recognition, AutoHotkey does not know this definition
 	{
-		o_Sequences.List[F_SequenceOf(Library)].Set(RegExReplace(Options, "[^\x21-\x7E]"), F_ConvertEscapeSequences(Triggerstring), OutFun, HotstringText, DefOnOff ? true : false)
+		o_Layers.List[F_LayerOf(Library)].Set(RegExReplace(Options, "[^\x21-\x7E]"), F_ConvertEscapeSequences(Triggerstring), OutFun, HotstringText, DefOnOff ? true : false)
 		return
 	}
 	DefOnOff := DefOnOff and !f_HotstringsSuspended	;F10
@@ -2560,6 +2560,12 @@ F_CheckShiftFunctions()	;see the note in lib\Processes.ahk
 	local	Script := F_FindScript(c_ShiftFunctions)
 		,	Title := SubStr(A_ScriptName, 1, -4) . ":" . A_Space
 
+	if (Script) and (T_InputHookClient.IsUsedBy(Script.Hwnd))	;its keyboard is read by InputHookManager, too, so the order of start does not matter
+	{
+		if (!ini_UseManager)
+			T_InputHookClient.MakeFirst()
+		return true
+	}
 	if (!Script) or (ini_UseManager ? Script.Started >= o_Client.HookTime : !F_StartedBeforeMe(Script))	;the keyboard hook belongs to InputHookManager
 		return true
 	if (!V1_IniRead(ini_HADConfig, "Configuration", "RestartShiftFunctions", 0))

@@ -35,7 +35,7 @@ T_Send(Text)
 {
 	global T_Sent, T_Clipboard
 	T_Sent .= "<" A_SendLevel ">" Text (Text = "^v" ? "[" T_Clipboard "]" : "")
-	if (T_OnSend)	;simulated screen, see steps_sequences.ahk
+	if (T_OnSend)	;simulated screen, see steps_layers.ahk
 		T_OnSend(Text)
 }
 T_Post(Type1, Hwnd, Type2, Message, Type3, New, Type4, Old)
@@ -133,10 +133,12 @@ windows = os.path.join(OUT, "lib", "GuiV1.ahk")
 write(windows, replace(read(windows), "Obj.Gui.Show(V1_ShowOptions(P2))", "T_Show(Obj, V1_ShowOptions(P2))"))
 for name in glob.glob(os.path.join(OUT, "src", "*.ahk")):
     write(name, isolate_source(read(name)))
-connection = os.path.join(OUT, "src", "Manager.ahk")  # InputHookManager is not started, see T_Client in steps_sequences.ahk
+connection = os.path.join(OUT, "src", "Manager.ahk")  # InputHookManager is not started, see T_Client in steps_layers.ahk
 write(connection, replace(replace(read(connection), "A_IsSuspended", "T_Suspended"), 'DllCall("PostMessage", ', "T_Post("))  # messages for ShiftFunctions are only recorded
-if STEPS.endswith("steps_sequences.ahk"):  # the switch in the menu Configuration, Sequences
+if STEPS.endswith("steps_layers.ahk"):  # the switch in the menu Configuration, Layers
     write(connection, replace(replace(read(connection), '"UseInputHookManager", "0"', '"UseInputHookManager", "1"'), "T_InputHookClient(", "T_Client("))
+window = os.path.join(OUT, "src", "LayersGui.ahk")
+write(window, replace(read(window), 'W.Gui.Show("AutoSize"', 'T_Show(W, "AutoSize"'))
 variables = os.path.join(OUT, "src", "Globals.ahk")  # the real ShiftFunctions must not be restarted by a test
 write(variables, replace(read(variables), 'c_ShiftFunctions := "ShiftFunctions"', 'c_ShiftFunctions := "HotstringsTestDummy"'))
 folder = os.path.join(OUT, "AppData", "HotstringsV2", "Libraries")

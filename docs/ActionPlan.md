@@ -11,7 +11,7 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 3 | Measurement of adding a definition | done, see section 3 |
 | 4 | v1: slow sort, wrong options after edit | fixed in *Hotstrings.ahk* |
 | 5 | Database + import / export of .csv | done, used by *HotstringsV2*, see section 5 |
-| 6 | One recognizer with sequences | done, *v2/lib/Sequences.ahk* |
+| 6 | One recognizer with layers | done, *v2/lib/Layers.ahk* |
 | 7 | Conversion of *Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; nearly everything confirmed in manual tests, see section 7 |
 | 8 | ReadMe | done: text expander, hotstrings, options, requirements, installation tested from the beginning |
 | 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
@@ -20,8 +20,9 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 12 | Releases 4.0.0 and 4.0.1 | done on 2026-12-29 |
 | 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
 | 14 | Counter of menu positions | done, will be released in 4.1.0 |
-| 15 | InputHookManager and sequences *Hotstrings1*, *2*, *3* | step 1 accepted; **step 2 (separate program) waits for the manual test**: *docs/InputHookManager.md*, section 13 |
+| 15 | InputHookManager and layers | steps 1 and 2 accepted; **step 3 (*ShiftFunctions* connected) waits for the manual test**: *docs/InputHookManager.md*, section 14 |
 | 16 | *Shift* tapped after an automatic capital letter gives a capital diacritic (`Ś`) | done, *ShiftFunctions* 2.1.1 |
+| 17 | Window *Layers configuration* instead of the menu *Sequences* | done, waits for the manual test |
 
 ## 2. Repositories
 
@@ -106,7 +107,7 @@ Agreed on 2026-12-29, design: *docs/InputHookManager.md*. It replaces the former
 
 - one separate program, *InputHookManager*, reads the keyboard,
 - *ShiftFunctions* and *Hotstrings* are connected to it, each of them can be used alone,
-- *Hotstrings1*, *Hotstrings2* and *Hotstrings3* are sequences inside of one *Hotstrings*, in this order.
+- *Hotstrings*, *Hotstrings2* and *Hotstrings3* become *Layer 1*, *Layer 2* and *Layer 3* inside of one *Hotstrings*, in this order.
 
 ## 7. Conversion to v2
 
@@ -207,7 +208,7 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 ## 8. Next steps
 
 1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. **InputHookManager and sequences**, version 4.1.0. Steps are described in *docs/InputHookManager.md*. Step 1 (sequences) is accepted, step 2 (separate program) waits for the manual test, next: step 3 (*ShiftFunctions* connected).
+2. **InputHookManager and layers**, version 4.1.0. Steps are described in *docs/InputHookManager.md*. Steps 1 (layers) and 2 (separate program) are accepted, step 3 (*ShiftFunctions* connected) waits for the manual test, next: step 4 (*ReadMe*, start-up script, release).
 
 Ideas, not decided yet:
 

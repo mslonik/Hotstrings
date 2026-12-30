@@ -1,12 +1,12 @@
 #Requires AutoHotkey v2.0
 #Include TestCommon.ahk
-#Include ..\lib\Sequences.ahk
+#Include ..\lib\Layers.ahk
 T_RunAll()
 
-;Sequences as used by the author: Hotstrings1 (texts) -> Hotstrings2 (first capital) -> Hotstrings3 (keys)
+;Layers as used by the author: Layer 1 (texts) -> Layer 2 (first capital) -> Layer 3 (keys)
 T_Make(Text := "", Keys := "")
 {
-	local All := T_Sequences(3), D, c
+	local All := T_Layers(3), D, c
 	for D in (Text is Array ? Text : [])
 		All.List[1].Set(D[1], D[2], D[3], D[4])
 	for D in ["np.", "tj."]
@@ -27,7 +27,7 @@ T_Write(All, M, Back, EndChar, Tail)	;simulates an editor: what the application 
 	All.Screen := SubStr(All.Screen, 1, StrLen(All.Screen) - Back), All.Fired.Push(M.Def.Trigger)
 	if (M.Def.Fun = "MSI" or M.Def.Fun = "MCL")
 		return (All.Screen .= "[menu]", {Pending: true})
-	Out := T_Sequence.Render(T_Sequence.FollowCase(M.Def.Hotstring, M.Typed, M.Def.Opt.Case), M.Def.Fun)
+	Out := T_Layer.Render(T_Layer.FollowCase(M.Def.Hotstring, M.Typed, M.Def.Opt.Case), M.Def.Fun)
 	All.Screen := SubStr(All.Screen, 1, StrLen(All.Screen) - Out.Back) Out.Text EndChar Tail
 	return Out
 }
@@ -54,25 +54,25 @@ Test_OtherEndChars()
 	T_Equal(T_Screen(T_Make(T_Api()), "api, cat"), "Application Programming Interface, cat")
 }
 
-Test_LaterSequenceIsVisibleForThePreviousOnes()	;order 1, 2, 3 and the common text: Hotstrings3 changes "[" into "!", "]" into "?"
+Test_LaterLayerIsVisibleForThePreviousOnes()	;order 1, 2, 3 and the common text: Layer 3 changes "[" into "!", "]" into "?"
 {
 	T_Equal(T_Screen(T_Make(T_Api(), T_Keys()), "yes[ cat] dog"), "yes! Cat? Dog")
 	T_Equal(T_Screen(T_Make(T_Api(), T_Keys()), "api[ cat"), "Application Programming Interface! Cat")
 	T_Equal(T_Screen(T_Make(T_Api(), T_Keys()), "np[ cat"), "np! Cat")
 }
 
-Test_KeysOfTheThirdSequence()
+Test_KeysOfTheThirdLayer()
 {
 	T_Equal(T_Screen(T_Make(T_Api(), T_Keys()), "a---b"), "a_b"), T_Equal(T_Screen(T_Make(T_Api(), T_Keys()), "api---b"), "Application Programming Interface_b")
 	T_Equal(T_Screen(T_Make(T_Api(), T_Keys()), "a; b"), "a:b"), T_Equal(T_Screen(T_Make(T_Api(), T_Keys()), "a;; b"), "a; b")
 }
 
-Test_EndCharBeginsNextTriggerInTheSameSequence()
+Test_EndCharBeginsNextTriggerInTheSameLayer()
 {
 	T_Equal(T_Screen(T_Make([["Z", "api", "SI", "API"], ["*Z?", ". x", "SI", ". y"]]), "api. x"), "API. y")
 }
 
-Test_ReplacementDoesNotTriggerItsOwnSequence()
+Test_ReplacementDoesNotTriggerItsOwnLayer()
 {
 	T_Equal(T_Screen(T_Make([["Z", "a", "SI", "b"], ["Z", "b", "SI", "a"]]), "a. "), "b. ")
 }
@@ -143,7 +143,7 @@ Test_DefinitionOffAndOn()
 	All.List[1].Set("*Z", "unknown/", "SI", "x", false), T_Equal(All.List[1].Count(), 2)
 }
 
-Test_SequenceOff()
+Test_LayerOff()
 {
 	local All := T_Make(T_Api(), T_Keys())
 	All.List[2].On := false, T_Equal(T_Screen(All, "api[ cat"), "Application Programming Interface! cat")
@@ -156,7 +156,7 @@ Test_BackspaceAndReset()
 	T_Screen(All, " ap"), All.Reset(), All.Screen := "", T_Equal(T_Screen(All, "i."), "i.")
 }
 
-Test_Menu()	;the text comes later, then the next sequences continue
+Test_Menu()	;the text comes later, then the next layers continue
 {
 	local All := T_Make([["Z", "msc", "MSI", "MSc¦Master of Science"]])
 	T_Equal(T_Screen(All, "x msc."), "x [menu]"), T_Equal(All.Text, "x "), T_Equal(All.IsWaiting(), 1)
@@ -174,7 +174,7 @@ Test_TextIsForgottenAfterMoveOfCursor()
 Test_Emoji()	;RegExMatch of AutoHotkey never ends, if it begins inside of an emoji
 {
 	local All := T_Make([["Z*", "facepalm/", "SI", "🤦"], ["", "x", "SI", "y"]])
-	T_Equal(T_Screen(All, "facepalm/. cat"), "🤦. Cat"), T_Equal(T_Sequence.CharCount("a🤦b"), 3)
+	T_Equal(T_Screen(All, "facepalm/. cat"), "🤦. Cat"), T_Equal(T_Layer.CharCount("a🤦b"), 3)
 	All := T_Make([["Z*", "facepalm/", "SI", "🤦"]]), T_Screen(All, "facepalm/"), All.Backspace(), T_Equal(All.Text, "")
 }
 
@@ -189,7 +189,7 @@ Test_LongTextStaysShort()
 	local All := T_Make(T_Api())
 	loop 100
 		T_Screen(All, "lorem ")
-	T_Equal(StrLen(All.Text) <= T_Sequences.MaxText, 1), T_Equal(SubStr(T_Screen(All, "btw/"), -10), "by the way")
+	T_Equal(StrLen(All.Text) <= T_Layers.MaxText, 1), T_Equal(SubStr(T_Screen(All, "btw/"), -10), "by the way")
 }
 
 Test_EndCharsCanBeChanged()

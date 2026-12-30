@@ -1,13 +1,13 @@
 /*
-	Purpose:	Recognition of triggerstrings in several sequences: Hotstrings1 -> Hotstrings2 -> Hotstrings3. Design: docs\InputHookManager.md.
+	Purpose:	Recognition of triggerstrings in several layers: Layer 1 -> Layer 2 -> Layer 3. Design: docs\InputHookManager.md.
 	Notes:	Pure logic: no hook and no Send, so it can be tested without keyboard.
-			All sequences see one common text: exactly what is on the screen. So "api. cat" gives "Application Programming Interface. Cat",
-			and "yes[ cat" gives "yes! Cat", although "[" is changed into "!" by the last sequence.
+			All layers see one common text: exactly what is on the screen. So "api. cat" gives "Application Programming Interface. Cat",
+			and "yes[ cat" gives "yes! Cat", although "[" is changed into "!" by the last layer.
 			AutoHotkey itself removes triggerstring AND EndChar from its recognizer if a hotstring runs a function, so the dot was lost for ". c".
 */
 #Requires AutoHotkey v2.0
 
-class T_Sequences
+class T_Layers
 {
 	static MaxText := 200
 
@@ -16,7 +16,7 @@ class T_Sequences
 		this.List := [], this.Text := "", this.Writer := "", this.Waiting := ""
 		this.EndChars := "-_()[]{}:;'`"\,.?!`n `t"	;the same set as in Config.ini
 		loop Count
-			this.List.Push(T_Sequence("Hotstrings" A_Index))
+			this.List.Push(T_Layer("Hotstrings" A_Index))
 	}
 
 	;Writer(Match, Back, EndChar, Tail) erases Back characters, writes the hotstring, EndChar and Tail, and returns what was written:
@@ -24,7 +24,7 @@ class T_Sequences
 	Type(Char)	;the character is already on the screen; returns true if anything was changed
 	{
 		local Result := false, Extra := 0, S
-		this.Text .= Char, Result := this.Process(1, ""), Extra := StrLen(this.Text) - T_Sequences.MaxText
+		this.Text .= Char, Result := this.Process(1, ""), Extra := StrLen(this.Text) - T_Layers.MaxText
 		if (Extra > 0)
 		{
 			this.Text := SubStr(this.Text, Extra + 1)
@@ -42,7 +42,7 @@ class T_Sequences
 			S := this.List[i++], M := S.On ? S.Match(SubStr(this.Text, 1, StrLen(this.Text) - StrLen(Tail)), this.EndChars) : ""
 			if (!M)
 				continue
-			if (M.IsException)	;empty B0 definition, e.g. "np.": nothing is written, the text cannot begin a triggerstring of this sequence any more
+			if (M.IsException)	;empty B0 definition, e.g. "np.": nothing is written, the text cannot begin a triggerstring of this layer any more
 				S.Floor := StrLen(this.Text) - StrLen(Tail) - (M.Cut and !M.Def.Opt.Reset ? 1 : 0)
 			else
 				return this.Fire(i - 1, M, Tail)
@@ -54,7 +54,7 @@ class T_Sequences
 	{
 		local O := M.Def.Opt, Erase := O.Backspace ? StrLen(M.Typed) + M.Cut : 0, EndChar := M.Cut and O.Backspace and !O.OmitEnd ? M.EndChar : ""
 			, Base := SubStr(this.Text, 1, StrLen(this.Text) - StrLen(Tail) - Erase), Feed := M.Def.Fun = "S1" or M.Def.Fun = "S2"
-			, W := (this.Writer)(M, T_Sequence.CharCount((O.Backspace ? M.Typed : "") Tail) + (O.Backspace ? M.Cut : 0), EndChar, Tail)
+			, W := (this.Writer)(M, T_Layer.CharCount((O.Backspace ? M.Typed : "") Tail) + (O.Backspace ? M.Cut : 0), EndChar, Tail)
 		if (W.HasProp("Pending"))
 			this.Waiting := {Index: Index, EndChar: EndChar, Tail: Tail, Fun: M.Def.Fun}, this.SetText(Base)
 		else
@@ -62,15 +62,15 @@ class T_Sequences
 		return true
 	}
 
-	Settle(Index, Base, W, EndChar, Tail, Feed)	;the next sequences see the new text
+	Settle(Index, Base, W, EndChar, Tail, Feed)	;the next layers see the new text
 	{
 		if (!W.Known)
 			return this.Reset()
 		if (W.Back)
-			Base := T_Sequence.CutChars(Base, W.Back)
+			Base := T_Layer.CutChars(Base, W.Back)
 		this.SetText(Base), this.Text .= W.Text EndChar Tail
-		this.List[Index].Floor := StrLen(Base W.Text)	;the replaced text cannot trigger its own sequence again, but EndChar may begin the next triggerstring
-		if (Feed and W.Text != "")	;S1, S2: the last character may trigger the next sequence
+		this.List[Index].Floor := StrLen(Base W.Text)	;the replaced text cannot trigger its own layer again, but EndChar may begin the next triggerstring
+		if (Feed and W.Text != "")	;S1, S2: the last character may trigger the next layer
 			this.Process(Index + 1, EndChar Tail)
 		if (EndChar != "")
 			this.Process(Index + 1, Tail)
@@ -104,7 +104,7 @@ class T_Sequences
 	}
 
 	; - - - - - - - - - - - - - - keyboard and mouse - - - - - - - - - - - - - -
-	Backspace() => this.SetText(T_Sequence.CutChars(this.Text, 1))
+	Backspace() => this.SetText(T_Layer.CutChars(this.Text, 1))
 
 	Reset()	;mouse click, arrows, change of window: position of the cursor is not known any more
 	{
@@ -112,7 +112,7 @@ class T_Sequences
 	}
 }
 
-class T_Sequence
+class T_Layer
 {
 	__New(Name)
 	{
@@ -121,7 +121,7 @@ class T_Sequence
 
 	Set(Options, Trigger, Fun, Hotstring, IsOn := true)	;as the function Hotstring(): the same triggerstring, the same options C and ? = the same definition
 	{
-		local O := T_Sequence.ParseOptions(Options), Key := StrLower(Trigger), D
+		local O := T_Layer.ParseOptions(Options), Key := StrLower(Trigger), D
 		if (this.Index.Has(Key))
 			for D in this.Index[Key]
 				if (D.Opt.Inside = O.Inside and (D.Opt.Case = "C") = (O.Case = "C") and (O.Case != "C" or D.Trigger == Trigger))
@@ -167,7 +167,7 @@ class T_Sequence
 						continue
 					if (D.Opt.Case = "C" and !(D.Trigger == Typed))
 						continue
-					if (!D.Opt.Inside and Start > this.Floor and T_Sequence.IsWordChar(SubStr(Text, Start, 1)))	;at Floor recognition begins again, as in AutoHotkey after a replacement
+					if (!D.Opt.Inside and Start > this.Floor and T_Layer.IsWordChar(SubStr(Text, Start, 1)))	;at Floor recognition begins again, as in AutoHotkey after a replacement
 						continue
 					if (Best = "" or D.Order < Best.Def.Order)	;the first defined wins, as in AutoHotkey
 						Best := {Def: D, Typed: Typed, Cut: Cut, EndChar: Cut ? Last : "", IsException: !D.Opt.Backspace and D.Hotstring = "" and D.Fun != "MSI" and D.Fun != "MCL"}
@@ -229,7 +229,7 @@ class T_Sequence
 	static Render(Text, Fun)	;what is visible on the screen after the command Send; Known = false if position of the cursor is not known
 	{
 		local Out := {Back: 0, Text: "", Known: true}, Pos := 1, M, Name, N, Add, c, Own
-		Text := T_Sequence.Unescape(Text)
+		Text := T_Layer.Unescape(Text)
 		if (Fun = "CL" or Fun = "MCL" or Fun = "SR")	;clipboard and raw mode: braces have no special meaning
 			return (Out.Text := Text, Out)
 		while (Pos <= StrLen(Text))
@@ -249,12 +249,12 @@ class T_Sequence
 					if (Out.Text = "")
 						Out.Back++
 					else
-						Out.Text := T_Sequence.CutChars(Out.Text, 1)
+						Out.Text := T_Layer.CutChars(Out.Text, 1)
 				continue
 			}
 			if (RegExMatch(Name, "i)^U\+([0-9a-f]+)$", &M))
 				Add := Chr(Integer("0x" M[1]))
-			else if (T_Sequence.CharCount(Name) = 1)
+			else if (T_Layer.CharCount(Name) = 1)
 				Add := Name
 			else
 				switch Name
