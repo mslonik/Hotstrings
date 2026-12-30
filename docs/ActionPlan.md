@@ -31,7 +31,7 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 - Folders of *Hotstrings*: *v2* is the present version, *v1* the older one with everything what belongs to it, *docs* documentation, *Archive* files which are not used any more. Settings, libraries, language files and logs inside of *v1* and *v2* are local and are not published.
 - *Hotstrings*: `master` is the main branch, `v2-upgrade` is the branch for work. Both are always equal on GitHub. `v1-old` is the state before version 2 (commit `eecc9e8`).
 - *Hotstrings-Libraries*: equal to `origin/main`; *zapp.yaml* is not tracked.
-- *Hotstrings-Powershell*: has no remote; *HotstringsStartup.ps1* (version 2) and *HotstringsStartup_v1.ps1* are not committed. *BuildExecutable.ps1*, *Hotstrings.ps1* and *BuildCommercialInstaller.ps1* build version 1 and still expect it in the main folder.
+- *Hotstrings-Powershell*: has no remote. *HotstringsStartup.ps1* starts version 2 and *ShiftFunctions*, *CopyToPendrive.ps1* copies both to a pendrive. *Hotstrings.ps1* and *BuildCommercialInstaller.ps1* are for version 1 and still expect it in the main folder.
 - *Hotstrings2*, *Hotstrings-Libraries2*, *Hotstrings-Libraries3*, *Hotstrings-Documentation*, *Hotstrings-Releases* are not Git repositories, so there is no history or copy on GitHub.
 
 ## 3. How long does it take to add a definition
