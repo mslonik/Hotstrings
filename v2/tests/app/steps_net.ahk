@@ -1,5 +1,15 @@
 ﻿;Downloads from the Internet. Start: RunApp.ps1 -Steps steps_net.ahk
 Step("version on the server", () => (F_GuiVersionUpdate(), F_VerUpdCheckServ(), V1_GuiControlGet("", IdVerUpd4)))
+Addresses()	;files on the server which are used by the application: they must not be moved without a change here
+{
+	local Pos := 1, M, n := 0, whr := ComObject("WinHttp.WinHttpRequest.5.1"), Text := ""
+	loop files, A_ScriptDir "\src\*.ahk"
+		Text .= FileRead(A_LoopFileFullPath, "UTF-8")
+	while (Pos := RegExMatch(Text, "https://raw\.githubusercontent\.com/mslonik/Hotstrings/[^`"\s]+", &M, Pos))
+		Pos += M.Len, n++, whr.Open("GET", M[0], false), whr.Send(), Expect(whr.Status, 200, M[0])
+	return n " addresses"
+}
+Step("addresses on GitHub", Addresses)
 DownloadAll()
 {
 	local n := 0, Before := o_Store.Libraries().Length, Files := F_PublicLibrariesFrom(F_WebText("https://api.github.com/repos/mslonik/Hotstrings-Libraries/contents")), Item

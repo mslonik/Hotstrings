@@ -9,10 +9,10 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 | 1 | Repositories checked against remotes | done, see section 2 |
 | 2 | Analysis of v1 code, list of bugs | done, see section 4 |
 | 3 | Measurement of adding a definition | done, see section 3 |
-| 4 | v1: slow sort, wrong options after edit | fixed in *Hotstrings.ahk* |
+| 4 | v1: slow sort, wrong options after edit | fixed in *v1/Hotstrings.ahk* |
 | 5 | Database + import / export of .csv | done, used by *HotstringsV2*, see section 5 |
 | 6 | One recognizer with layers | done, *v2/lib/Layers.ahk* |
-| 7 | Conversion of *Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; nearly everything confirmed in manual tests, see section 7 |
+| 7 | Conversion of *v1/Hotstrings.ahk* to v2 | done, *v2/HotstringsV2.ahk*; nearly everything confirmed in manual tests, see section 7 |
 | 8 | ReadMe | done: text expander, hotstrings, options, requirements, installation tested from the beginning |
 | 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
 | 10 | Comparison of version 2 with version 1 | done, see section 7; confirmed by the author |
@@ -24,12 +24,14 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 | 16 | *Shift* tapped after an automatic capital letter gives a capital diacritic (`Ś`) | done, *ShiftFunctions* 2.1.1 |
 | 17 | Window *Layers configuration* instead of the menu *Sequences* | done, 4.1.0 |
 | 18 | Release 4.1.0: *ReadMe*, start-up script, *InputHookManager* 1.1.1, *ShiftFunctions* 2.2.0 | done on 2026-12-30 |
+| 19 | Folders *v1* and *v2*, old files in *Archive* | done on 2026-12-30 |
 
 ## 2. Repositories
 
+- Folders of *Hotstrings*: *v2* is the present version, *v1* the older one with everything what belongs to it, *docs* documentation, *Archive* files which are not used any more. Settings, libraries, language files and logs inside of *v1* and *v2* are local and are not published.
 - *Hotstrings*: `master` is the main branch, `v2-upgrade` is the branch for work. Both are always equal on GitHub. `v1-old` is the state before version 2 (commit `eecc9e8`).
 - *Hotstrings-Libraries*: equal to `origin/main`; *zapp.yaml* is not tracked.
-- *Hotstrings-Powershell*: has no remote; *HotstringsStartup.ps1* has a not committed change (sleep 10 s → 15 s).
+- *Hotstrings-Powershell*: has no remote; *HotstringsStartup.ps1* (version 2) and *HotstringsStartup_v1.ps1* are not committed. *BuildExecutable.ps1*, *Hotstrings.ps1* and *BuildCommercialInstaller.ps1* build version 1 and still expect it in the main folder.
 - *Hotstrings2*, *Hotstrings-Libraries2*, *Hotstrings-Libraries3*, *Hotstrings-Documentation*, *Hotstrings-Releases* are not Git repositories, so there is no history or copy on GitHub.
 
 ## 3. How long does it take to add a definition

@@ -846,6 +846,20 @@ The same from command line, in the folder *v2*:
 # For developers
 
 <details>
+<summary>Folders of this repository</summary>
+
+| Folder | Content |
+| :--- | :--- |
+| *v2* | The present version, for AutoHotkey 2. You need only this folder. |
+| *v1* | [The older version](#version-1), for AutoHotkey 1.1. |
+| *docs* | Pictures for this page, action plan, design of *InputHookManager*. |
+| *Archive* | Files which are not used any more. |
+
+</details>
+
+---
+
+<details>
 <summary>Source code</summary>
 
 | File | Content |
@@ -862,7 +876,7 @@ The same from command line, in the folder *v2*:
 | *v2/src/Manager.ahk*, *LayersGui.ahk* | Connection with *InputHookManager*; window *Layers configuration*. |
 | *v2/InputHookManager/* | Copy of [InputHookManager](https://github.com/mslonik/InputHookManager): *InputHookManager.ahk* is the helper program which reads the keyboard, *InputHookClient.ahk* connects *Hotstrings* with it. |
 
-What is done and what is planned: [action plan](docs/ActionPlan.md). Exit codes of the application: [ExitCodes.md](ExitCodes.md).
+What is done and what is planned: [action plan](docs/ActionPlan.md).
 
 </details>
 
@@ -899,13 +913,14 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 # Version 1
 
-*Hotstrings.ahk* in this repository is the older version for AutoHotkey 1.1. It stays here for present users, but it is not developed any more. The following errors are corrected only in version 2:
+The folder [v1](v1) contains the older version for AutoHotkey 1.1: *Hotstrings.ahk*. It stays here for present users, but it is not developed any more. The following errors are corrected only in version 2:
 
 - *F10* suspends hotstrings, but does not activate them again,
 - EndChar is doubled after exceptions, e.g. `file.ahk,,`,
 - statistics do not count hotstrings if the log is switched off,
 - public libraries cannot be downloaded,
-- **do not use the button *Download repository version***: it damages the application, because the address of the file is out of date.
+- **do not use the button *Download repository version***: it damages the application, because the address of the file is out of date,
+- *Check repository version* shows an empty version, because the file was moved to the folder *v1*. If a message about it appears at each start, switch off the option *Check if update is available on startup?*.
 
 Library files .csv are the same in both versions. To move to version 2, install it as described above and copy your files to its folder *Libraries*. They are loaded at the next start. Close version 1 first.
 
