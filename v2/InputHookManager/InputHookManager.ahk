@@ -1,5 +1,5 @@
 ﻿/*
-	InputHookManager 1.1.0
+	InputHookManager 1.1.1
 	Purpose:	The only program which reads the keyboard for connected programs, e.g. Hotstrings. It asks them about each character, holds keys back during a replacement of a text, and writes the new text.
 	How to run:	It is started and closed automatically by connected programs, see InputHookClient.ahk. There is no icon and there are no settings.
 	Safety:	Keys go directly to the screen, corrections follow. If this program or a connected one stops working, ordinary typing works.
@@ -17,7 +17,7 @@ if (!IsSet(T_IsTest))	;set only by tests
 
 class T_InputHookManager
 {
-	static Version := "1.1.0", Title := "InputHookManager", Magic := 0x49484D31	;number of the protocol: "IHM1"
+	static Version := "1.1.1", Title := "InputHookManager", Magic := 0x49484D31	;number of the protocol: "IHM1"
 	static Event := {Char: 1, KeyDown: 2, KeyUp: 3, Forget: 4, MenuChar: 5, Welcome: 6, HookChanged: 7, Closing: 8}
 	static AnswerTime := 100, KeysAnswerTime := 1000, WriteTime := 3000, KeyTime := 40, SilentTime := 5000, EndTime := 5000, StartTime := 15000, ProbeTime := 60000	;ms
 	static WatchedKeys := Map(0x08, 1, 0xA0, 1, 0xA1, 1, 0x25, 1, 0x26, 1, 0x27, 1, 0x28, 1, 0x24, 1, 0x23, 1, 0x21, 1, 0x22, 1, 0x2D, 1, 0x2E, 1, 0x1B, 1)	;Backspace, Shifts, arrows, Home, End, PgUp, PgDn, Insert, Delete, Esc

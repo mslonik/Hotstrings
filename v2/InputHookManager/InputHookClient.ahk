@@ -1,5 +1,5 @@
 ﻿/*
-	InputHookClient 1.1.0
+	InputHookClient 1.1.1
 	Purpose:	Connection of a program with InputHookManager. The program includes this file; InputHookManager.ahk has to be in the same folder.
 	How to use:	Client := T_InputHookClient("My program", 2, {Char: MyChar, KeyDown: MyKeyDown, KeyUp: MyKeyUp, Forget: MyForget, Lost: MyLost, HookChanged: MyHookChanged, Problem: MyProblem})
 			Client.Connect()
@@ -15,7 +15,7 @@
 
 class T_InputHookClient
 {
-	static Version := "1.1.0", Title := "InputHookManager", Magic := 0x49484D31	;the same as in InputHookManager.ahk
+	static Version := "1.1.1", Title := "InputHookManager", Magic := 0x49484D31	;the same as in InputHookManager.ahk
 	static Event := {Char: 1, KeyDown: 2, KeyUp: 3, Forget: 4, MenuChar: 5, Welcome: 6, HookChanged: 7, Closing: 8}
 	static File := RegExReplace(A_LineFile, "[^\\]+$") "InputHookManager.ahk", Resource := "*INPUTHOOKMANAGER.AHK"
 	static StartTime := 3000, WelcomeTime := 2000, CommandTime := 1000, KeepTime := 1000, OrderTime := 2500	;ms
@@ -74,13 +74,13 @@ class T_InputHookClient
 		{
 			SetTimer(this.TickFn, 1000)
 			if (!this.IsWelcome and A_TickCount - this.HelloTime > T_InputHookClient.WelcomeTime)
-				this.Tell("InputHookManager cannot send keys to " this.Name ". Both programs have to run with the same rights: start both as administrator or none of them.")
+				this.TellAboutRights()
 			return
 		}
 		if (!Hwnd := DllCall("FindWindowW", "Ptr", 0, "Str", T_InputHookClient.Title, "Ptr"))
 			return this.RunManager()
 		if (!DllCall("SendMessageTimeoutW", "Ptr", Hwnd, "UInt", T_InputHookClient.Message("Version"), "Ptr", 0, "Ptr", 0, "UInt", 2, "UInt", 500, "Ptr*", &Version := 0))
-			return
+			return A_LastError = 5 ? this.TellAboutRights() : 0	;5 = access denied
 		if (!Version)	;the manager is just starting
 			return
 		if (Version < T_InputHookClient.Number(T_InputHookClient.Version))	;the running one comes from an older program
@@ -104,6 +104,8 @@ class T_InputHookClient
 	}
 
 	Start() => Run(A_IsCompiled ? '"' A_ScriptFullPath '" /script ' T_InputHookClient.Resource : '"' A_AhkPath '" "' T_InputHookClient.File '"')
+
+	TellAboutRights() => this.Tell("InputHookManager and " this.Name " cannot talk to each other. Both programs have to run with the same rights: start both as administrator or none of them.")
 
 	Tell(Text)	;only once
 	{

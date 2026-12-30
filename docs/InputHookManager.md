@@ -2,7 +2,7 @@
 
 *Layers* were called *sequences* until 2026-12-30: *Hotstrings1* = *Layer 1*, *Hotstrings2* = *Layer 2*, *Hotstrings3* = *Layer 3*.
 
-State: **approved by the author on 2026-12-29**. Steps 1 and 2 are accepted. Step 3 and the window *Layers configuration* are ready for the manual test (section 14). Planned version: 4.1.0.
+State: **approved by the author on 2026-12-29, steps 1 to 3 accepted on 2026-12-30**, released in 4.1.0. This document explains why it is built in this way. How to use it: [ReadMe](../README.md#layers-and-inputhookmanager).
 
 ## 1. What it solves
 
@@ -158,7 +158,7 @@ License: MIT allows the use in *Hotstrings* (MIT) and in *ShiftFunctions* (GPL).
 | Icons next to the clock | one *Hotstrings* instead of three |
 | Settings *SendLevel* and *MinSendLevel* | remain for other scripts, not necessary for own layers |
 
-**Switch.** Until 4.1.0 is accepted, the menu *Configuration* contains *Use InputHookManager and layers*. It is off at first, and then everything works as in 4.0.1. It can be switched back at any time.
+**Switch.** The menu *Configuration* contains *Use InputHookManager and layers*. It is off at first, and then everything works as in 4.0.1. It can be switched back at any time.
 
 ## 9. Order of work
 
@@ -178,23 +178,9 @@ Each step ends with a manual test by the author. The next one starts after accep
 - **An error in AutoHotkey**, found during the simulation: `RegExMatch` never ends if it starts in the middle of an emoji, e.g. 🤦. The planned recognizer has to avoid it. The present version is not affected, because it does not use this recognizer.
 - **Commands which move the cursor**, e.g. `{Left 5}`: the position of the cursor is not known any more, so the common text is forgotten after them.
 
-## 10. Draft for the ReadMe
+## 10. Text for the ReadMe
 
-> ### How Hotstrings reads the keyboard
->
-> *Hotstrings* does not read the keyboard itself. A small helper program does it: **InputHookManager**.
->
-> `keyboard → InputHookManager → ShiftFunctions (if you use it) → Hotstrings → screen`
->
-> **Why a separate program?** If several programs change what you type, somebody has to decide who is the first one. Without it the result depends on the order in which they were started.
->
-> **Do I have to install it?** No. It is a part of *Hotstrings* and of *ShiftFunctions*. It starts with the first of them and closes after the last one.
->
-> **Why does it have no icon?** There is nothing to set in it. All settings are in *Hotstrings* and *ShiftFunctions*. You can see it in the *Task Manager*. It displays a message only if something goes wrong.
->
-> **Is it safe?** Each key goes directly to your program, and only then *Hotstrings* corrects the text if necessary. So if *InputHookManager* stopped working, you could still type. It keeps the last 200 characters in memory to recognize abbreviations. It does not save them and does not send them anywhere.
->
-> **Can I use only one of them?** Yes, *ShiftFunctions* without *Hotstrings* and the other way round.
+Moved to the [ReadMe](../README.md#layers-and-inputhookmanager) in 4.1.0: what layers are for, how the keyboard is read, why there is no icon, safety.
 
 ## 11. Confirmed by the author on 2026-12-29
 
@@ -296,7 +282,7 @@ Not tested yet: sleep of the computer, function *Picture (P)*, everyday work.
 
 ### ShiftFunctions
 
-Version 2.2.0, branch [inputhook-manager](https://github.com/mslonik/ShiftFunctions/tree/inputhook-manager). The branch *master* stays at 2.1.1 until this version is accepted.
+Version 2.2.0. After acceptance it was moved to the branch *master*.
 
 - Tray menu of *ShiftFunctions* → *Use InputHookManager*. It is **off at first**, and then *ShiftFunctions* works exactly as 2.1.1. The setting is saved in its .ini file.
 - Rules (what is a tap, what cancels it, both *Shifts*, 3 taps) are the same code in both cases. Only reading and writing is different.
@@ -368,3 +354,11 @@ Proposal of the author from 2026-12-30.
 8. Lock Windows (*Win + L*), unlock it and repeat point 5. The same after sleep of the computer.
 
 To go back: the same positions of both menus once more.
+
+## 15. Step 4: release 4.1.0
+
+- *ReadMe*: new part [Layers and InputHookManager](../README.md#layers-and-inputhookmanager), with an example which can be repeated with the public libraries.
+- *InputHookManager* 1.1.1: a message is displayed also if the manager runs as administrator and *Hotstrings* does not. Before, only the opposite case was noticed. Both are tested by starting one of the programs with lower rights.
+- *ShiftFunctions* 2.2.0 is on the branch *master*.
+- The start-up script of the author starts version 2 and *ShiftFunctions*.
+- *Use InputHookManager and layers* stays off by default, as confirmed in section 11. *KeyboardAndMouseStats* as a watching program is a possible next step.

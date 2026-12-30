@@ -1,6 +1,6 @@
 ; Connection of Hotstrings with InputHookManager; Layer 1 -> Layer 2 -> Layer 3. Their window: LayersGui.ahk. Design: docs\InputHookManager.md
 ; InputHookManager is a separate program: it reads the keyboard, holds keys back and writes. This application only decides what has to be written.
-; If ini_UseManager = false, triggerstrings are recognized by AutoHotkey as before, and nothing from this file is used except of the menu.
+; If ini_UseManager = false (default), triggerstrings are recognized by AutoHotkey, and nothing from this file is used except of the menu.
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_LoadLayers()
 {
@@ -315,7 +315,7 @@ F_RebuildLayers()	;after a library was assigned to another layer
 F_ToggleManager()
 {
 	global	;assume-global mode of operation
-	V1_MsgBox("36", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], (ini_UseManager ? F_Text("Triggerstrings will be recognized by AutoHotkey, as before. Layers will not be used.") : F_Text("InputHookManager will recognize triggerstrings in layers. This function is being tested, and it can be switched off here at any time. Before you use it, exit version 1 of Hotstrings, Hotstrings2 and Hotstrings3.")) . "`n`n" . F_Text("The application has to be reloaded to apply the change.") . "`n" . TransA["(Current configuration will be saved befor reload takes place)."] . "`n`n" . TransA["Do you want to reload application now?"])
+	V1_MsgBox("36", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], (ini_UseManager ? F_Text("Triggerstrings will be recognized by AutoHotkey, as before. Layers will not be used.") : F_Text("InputHookManager will read the keyboard, and triggerstrings will be recognized in layers. It can be switched off here at any time. Before you use it, exit version 1 of Hotstrings, Hotstrings2 and Hotstrings3.")) . "`n`n" . F_Text("The application has to be reloaded to apply the change.") . "`n" . TransA["(Current configuration will be saved befor reload takes place)."] . "`n`n" . TransA["Do you want to reload application now?"])
 	if (V1_MsgResult = "Yes")
 	{
 		V1_IniWrite(ini_UseManager ? 0 : 1, ini_HADConfig, "Layers", "UseInputHookManager")

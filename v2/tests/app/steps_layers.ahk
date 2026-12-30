@@ -127,13 +127,22 @@ MoveOfCursor()
 	Types("ap", "ap"), HK63_Control(), Expect(Type("i. "), "api. ", "after Control"), Types("ap", "ap"), HK64_Esc(), Expect(Type("i. "), "api. ", "after Esc")
 }
 Step("text is forgotten", MoveOfCursor)
+WaitForRow(Row)	;the key is sent to the list of the menu, so it takes a moment
+{
+	loop 100
+		if (SendMessage(0x0188, 0, 0, Id_LB_HMenu) = Row - 1)	;LB_GETCURSEL
+			return
+		else
+			Sleep(20)
+	throw Error("row " Row " of the menu was not selected", -1)
+}
 MenuInLayer()	;the next layers continue after the choice
 {
 	global Screen
 	Types("x deg. ", "x "), Expect(o_Layers.IsWaiting(), 1), Expect(DllCall("IsWindow", "Ptr", HMenuAHKHwnd), 1)
 	F_HMenu_Keyboard("MSI", "2"), Expect(Screen, "x Master of Science."), Expect(Type(" cat"), "x Master of Science. Cat")
 	Types("deg.", ""), F_HMenu_Keyboard("MSI", "3"), Expect(Type(" cat"), "np. cat", "exception in a text from the menu")
-	Types("deg.", ""), F_HMenu_Keyboard("MSI", "Down"), Sleep(80), Expect(o_Layers.IsWaiting(), 1), F_HMenu_Keyboard("MSI", "Enter"), Expect(Screen, "Master of Science.")
+	Types("deg.", ""), F_HMenu_Keyboard("MSI", "Down"), WaitForRow(2), Expect(o_Layers.IsWaiting(), 1), F_HMenu_Keyboard("MSI", "Enter"), Expect(Screen, "Master of Science.")
 	Types("x deg.", "x "), HK1_Esc(), Expect(Screen, "x deg"), Expect(o_Layers.IsWaiting(), 0), Expect(Type("x"), "x degx")
 	Types("pas,", ""), F_HMenu_Keyboard("MCL", "1"), Expect(Type(" x"), "one, x"), Expect(o_Client.IsMenu, 0), Expect(v_InputH.InProgress, 0, "own InputHook is not used")
 }
@@ -149,7 +158,7 @@ MenuKeys()	;they come from the manager, because it blocks them
 {
 	global Screen, T_Messages
 	Types("deg.", ""), Type("9x"), Expect(o_Layers.IsWaiting(), 1), Type("2 c"), Expect(Screen, "Master of Science. C"), Expect(DllCall("IsWindow", "Ptr", HMenuAHKHwnd), 0)
-	Types("deg.", ""), Type("`t"), Sleep(80), Type("`n"), Expect(Screen, "Master of Science.")
+	Types("deg.", ""), Type("`t"), WaitForRow(2), Type("`n"), Expect(Screen, "Master of Science.")
 	Types("x deg.", "x "), Type(Chr(27)), Expect(Screen, "x deg"), Expect(o_Client.IsMenu, 0), Expect(Type("y"), "x degy")
 	T_Messages := "", Types("deg.", ""), Type("?"), Sleep(60), Expect(InStr(T_Messages, "Shift + Tab") > 0, 1), Type("1"), Expect(Screen, "MSc.")
 }

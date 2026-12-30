@@ -134,7 +134,7 @@ write(windows, replace(read(windows), "Obj.Gui.Show(V1_ShowOptions(P2))", "T_Sho
 for name in glob.glob(os.path.join(OUT, "src", "*.ahk")):
     write(name, isolate_source(read(name)))
 connection = os.path.join(OUT, "src", "Manager.ahk")  # InputHookManager is not started, see T_Client in steps_layers.ahk
-write(connection, replace(replace(read(connection), "A_IsSuspended", "T_Suspended"), 'DllCall("PostMessage", ', "T_Post("))  # messages for ShiftFunctions are only recorded
+write(connection, replace(replace(replace(read(connection), "A_IsSuspended", "T_Suspended"), 'DllCall("PostMessage", ', "T_Post("), 'GetKeyState("Shift")', "false"))  # messages for ShiftFunctions are only recorded, Shift of the user does not matter
 if STEPS.endswith("steps_layers.ahk"):  # the switch in the menu Configuration, Layers
     write(connection, replace(replace(read(connection), '"UseInputHookManager", "0"', '"UseInputHookManager", "1"'), "T_InputHookClient(", "T_Client("))
 window = os.path.join(OUT, "src", "LayersGui.ahk")

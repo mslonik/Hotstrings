@@ -1,6 +1,6 @@
 # Action plan: Hotstrings for AutoHotkey 2.x
 
-State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
+State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 
 ## 1. Status
 
@@ -17,12 +17,13 @@ State on 2026-12-29, version 4.0.1, branches `master` and `v2-upgrade`.
 | 9 | Version 2 is the main version on GitHub | done; version 1 stays as it is and is not developed any more |
 | 10 | Comparison of version 2 with version 1 | done, see section 7; confirmed by the author |
 | 11 | Main branch `master` instead of `free` | done |
-| 12 | Releases 4.0.0 and 4.0.1 | done on 2026-12-29 |
+| 12 | Releases 4.0.0, 4.0.1 | done on 2026-12-29 |
 | 13 | Language review of all texts | done, list of changes: *docs/LanguageReview.md* |
-| 14 | Counter of menu positions | done, will be released in 4.1.0 |
-| 15 | InputHookManager and layers | steps 1 and 2 accepted; **step 3 (*ShiftFunctions* connected) waits for the manual test**: *docs/InputHookManager.md*, section 14 |
+| 14 | Counter of menu positions | done, 4.1.0 |
+| 15 | InputHookManager and layers | done, 4.1.0: *docs/InputHookManager.md* |
 | 16 | *Shift* tapped after an automatic capital letter gives a capital diacritic (`Ś`) | done, *ShiftFunctions* 2.1.1 |
-| 17 | Window *Layers configuration* instead of the menu *Sequences* | done, waits for the manual test |
+| 17 | Window *Layers configuration* instead of the menu *Sequences* | done, 4.1.0 |
+| 18 | Release 4.1.0: *ReadMe*, start-up script, *InputHookManager* 1.1.1, *ShiftFunctions* 2.2.0 | done on 2026-12-30 |
 
 ## 2. Repositories
 
@@ -207,8 +208,8 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 
 ## 8. Next steps
 
-1. Manual test of *HotstringsV2* in everyday work. Exit *Hotstrings*, *Hotstrings2* and *Hotstrings3* first, otherwise texts are replaced twice.
-2. **InputHookManager and layers**, version 4.1.0. Steps are described in *docs/InputHookManager.md*. Steps 1 (layers) and 2 (separate program) are accepted, step 3 (*ShiftFunctions* connected) waits for the manual test, next: step 4 (*ReadMe*, start-up script, release).
+1. Everyday work with 4.1.0, also after sleep of the computer.
+2. *KeyboardAndMouseStats* connected with *InputHookManager* as a watching program (not decided yet).
 
 Ideas, not decided yet:
 

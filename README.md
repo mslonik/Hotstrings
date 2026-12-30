@@ -25,6 +25,7 @@ The first three examples come from free libraries with over 10 000 ready definit
 [Special content](#special-content-of-hotstrings) ·
 [Shortcuts](#keyboard-shortcuts-and-commands) ·
 [Libraries](#libraries-and-database) ·
+[Layers](#layers-and-inputhookmanager) ·
 [User interface](#user-interface) ·
 [Files, update, uninstallation](#files-update-uninstallation) ·
 [Problems](#if-something-does-not-work) ·
@@ -470,18 +471,39 @@ For example: `*Z‖btw/‖SI‖En‖by the way‖`. Positions of a menu are sepa
 
 </details>
 
----
+<br />
 
-<details>
-<summary>Layers and InputHookManager (being tested, switched off by default)</summary>
+# Layers and InputHookManager
 
-Libraries can be divided into three layers, which work one after another. For example *Layer 1* replaces abbreviations and *Layer 2* writes the first letter of a sentence as a capital: `api. cat` → *Application Programming Interface. Cat*.
+*Optional: switched off by default. Without it Hotstrings works as described above.*
 
-**Switch it on:** menu *Configuration* → *Use InputHookManager and layers*. The application is reloaded. You can switch it off at any time in the same place.
+## What are layers for?
 
-**Choose libraries for layers:** menu *Configuration* → *Layers configuration*. This position is available only if layers are used.
+Normally all libraries work side by side, and a replaced text is not examined again (except for the special functions *S1* and *S2*). With layers they work **one after another**, and each layer sees the text corrected by the previous one. There are three of them, for example:
+
+| Layer | What it is good for | Public libraries |
+| :--- | :--- | :--- |
+| *Layer 1* | abbreviations | all ordinary libraries |
+| *Layer 2* | capital letter at the beginning of a sentence | *S2_FirstCapital*, *FirstCapitalExceptions* |
+| *Layer 3* | your own rules for single characters | |
+
+| You type | Without layers | With layers |
+| :--- | :--- | :--- |
+| `api. cat` | API. cat | API. Cat |
+
+Without layers the dot was already used to finish the word `api`, so nobody noticed that a sentence had ended.
+
+*FirstCapitalExceptions* contains abbreviations after which a small letter should stay, now mainly Polish ones, e.g. `godz.`. Add your own in the same way: triggerstring `e.g.`, options *No Backspace (B0)*, *Immediate Execute (\*)* and *Reset Recognizer (Z)*, empty hotstring, a library in *Layer 2*.
+
+## How to use them
+
+1. Menu *Configuration* → *Use InputHookManager and layers*, answer *Yes*. The application is reloaded. You can switch it off in the same place at any time.
+2. Menu *Configuration* → *Layers configuration*, tab *Layer 2*: click the libraries which belong to this layer. The same for *Layer 3*. Press *Close*.
 
 ![Layers configuration](docs/pictures/layers.png)
+
+<details>
+<summary>Window <i>Layers configuration</i> in detail</summary>
 
 - *Layer is active*: switches the whole layer on or off.
 - *Triggerstring tips active*: tips are displayed also for this layer. Tips of *Layer 1* are set in the menu *Libraries*.
@@ -489,11 +511,71 @@ Libraries can be divided into three layers, which work one after another. For ex
 - Each library belongs to one layer. If you select it in *Layer 3*, it disappears from *Layer 2*. Libraries which are not selected in *Layer 2* or *Layer 3* belong to *Layer 1*.
 - *Apply* saves the changes, *Close* saves them and closes the window, *Cancel* closes the window without saving.
 
-The keyboard is then read by a small helper program, [InputHookManager](https://github.com/mslonik/InputHookManager). It is a part of *Hotstrings*: it starts and closes together with it. It has no icon, because there is nothing to set in it. You can see it in the *Task Manager* as one more *AutoHotkey*.
+</details>
 
-If you also use [ShiftFunctions](https://github.com/mslonik/ShiftFunctions), version 2.1.1 or later is required. From version 2.2.0 it can use the same helper program: its tray menu → *Use InputHookManager*.
+## How the keyboard is read
 
-How it works and how to test it: [design](docs/InputHookManager.md).
+If layers are used, *Hotstrings* does not read the keyboard itself. A small helper program does it: **InputHookManager**.
+
+```
+     keyboard
+        |
+ InputHookManager  ------------------------------->  screen
+        |          writes what the programs decided
+        |
+        |  asks one after another: is there anything to do?
+        |
+        +-- 1. ShiftFunctions (if you use it)
+        |
+        +-- 2. Hotstrings
+                  Layer 1  ->  Layer 2  ->  Layer 3
+```
+
+| Program | What it does |
+| :--- | :--- |
+| **InputHookManager** | Reads the keyboard, asks connected programs in fixed order, writes corrections to the screen. |
+| **Hotstrings** | Recognizes triggerstrings in all layers, displays tips, menus and windows, keeps your libraries. |
+| [**ShiftFunctions**](https://github.com/mslonik/ShiftFunctions) | A separate, optional program of the same author: *Shift* pressed after a letter gives a diacritic (`a` → `ą`), *Shift* pressed before it gives a capital letter. |
+
+**Why does it have no icon?** Because there is nothing to set in it: all settings are in *Hotstrings*. It starts and closes together with *Hotstrings* and displays a message only if something goes wrong. If you want to see it, open the *Task Manager*: it is one more *AutoHotkey* on the list.
+
+<details>
+<summary>Why is it a separate program?</summary>
+
+If two programs change what you type, somebody has to decide which one is the first. Otherwise the result depends on the order in which they were started, and both can write at the same time. *InputHookManager* is this one place: it reads the keyboard once, and only it writes to the screen.
+
+</details>
+
+---
+
+<details>
+<summary>Do I have to install it?</summary>
+
+No. It is a part of *Hotstrings* (folder *v2\InputHookManager*) and of *ShiftFunctions*. The first program which needs it starts it. It closes itself 5 seconds after the last one, and it needs about 12 MB of memory.
+
+</details>
+
+---
+
+<details>
+<summary>Is it safe? What if it stops working?</summary>
+
+- Each key goes directly to your program, and only then the text is corrected if necessary. So if *InputHookManager* stopped working, you could still type. *Hotstrings* starts it again within a few seconds.
+- Keys are held back only when a text is being replaced, when a hotstring menu is displayed, or for a moment after *Shift* in *ShiftFunctions*. If something goes wrong, they are released after 3 seconds at the latest.
+- *InputHookManager* keeps only keys which are not handled yet, usually for less than a millisecond. *Hotstrings* remembers the last 200 characters, only in memory. Nothing is saved, and nothing is sent anywhere.
+
+The source code is in its own [repository](https://github.com/mslonik/InputHookManager).
+
+</details>
+
+---
+
+<details>
+<summary>I also use ShiftFunctions</summary>
+
+Use version 2.2.0 or later and switch on the same helper program there: click its icon next to the clock with the right mouse button and choose *Use InputHookManager*. Then the order of starting both programs does not matter. *ShiftFunctions* can use it also without *Hotstrings*, and the other way round.
+
+Without this setting *ShiftFunctions* has to be started after *Hotstrings*. *Hotstrings* notices a wrong order and offers to restart it.
 
 </details>
 
@@ -655,6 +737,8 @@ To take your definitions to another computer, choose the menu *Libraries* → *S
 4. Unpack the folder *v2* from the .zip file and replace the old files.
 5. Run *HotstringsV2.ahk* again.
 
+What is new in each version: [list of versions](https://github.com/mslonik/Hotstrings/releases).
+
 Your settings, libraries and database are not a part of the .zip file, so they stay unchanged.
 
 </details>
@@ -693,6 +777,24 @@ Your settings, libraries and database are not a part of the .zip file, so they s
 <summary>Texts are replaced twice, or characters are doubled</summary>
 
 Two copies of *Hotstrings*, or *Hotstrings* and another text expander, are running at the same time. Close one of them.
+
+</details>
+
+---
+
+<details>
+<summary>Message: "Hotstrings does not answer"</summary>
+
+It comes from [InputHookManager](#layers-and-inputhookmanager), the helper program which reads the keyboard if layers are switched on. *Hotstrings* has been busy for more than 5 seconds. You can type as usual. The message disappears when *Hotstrings* works again. If it does not, restart *Hotstrings*.
+
+</details>
+
+---
+
+<details>
+<summary>Message: "Both programs have to run with the same rights"</summary>
+
+*Hotstrings* runs as administrator and *InputHookManager* does not, or the other way round, so Windows does not let them talk to each other. This can happen if *ShiftFunctions* started it earlier. Exit both *Hotstrings* and *ShiftFunctions*, wait 5 seconds and start both in the same way.
 
 </details>
 
