@@ -25,6 +25,8 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 | 17 | Window *Layers configuration* instead of the menu *Sequences* | done, 4.1.0 |
 | 18 | Release 4.1.0: *ReadMe*, start-up script, *InputHookManager* 1.1.1, *ShiftFunctions* 2.2.0 | done on 2026-12-30 |
 | 19 | Folders *v1* and *v2*, old files in *Archive* | done on 2026-12-30 |
+| 20 | *Events: styling*: own color can be typed (fault also in version 1) | done on 2026-12-31 |
+| 21 | Sounds in the background, 88 piano notes instead of the frequency slider | done on 2026-12-31, waits for the manual test |
 
 ## 2. Repositories
 
@@ -217,7 +219,6 @@ Ideas, not decided yet:
 
 - Menu *Application* → *Convert to executable (.exe)* is not active in version 2: it looks for the compiler in another folder and uses files of AutoHotkey 1. Conversion as described in the ReadMe works.
 - Faster *F10*: now 3 to 5 s with 10 000 definitions.
-- Sounds in the background. Now the application waits until a sound ends (250 ms by default), and a hotstring menu appears after the sound.
 - One question about the location of files at the first start instead of three.
 - Automatic update instead of unpacking the .zip file.
 - Pictures (P): copying to the clipboard has been switched off since v1, because the library *Gdip* was removed.

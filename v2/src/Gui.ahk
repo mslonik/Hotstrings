@@ -421,13 +421,13 @@ F_StaticMenu_Keyboard(IsPreviousWindowIDvital := false, PressedKey := A_ThisHotk
 		{
 			IntCnt := NoPosInList
 			if (ini_MHSEn)
-				V1_SoundBeep(ini_MHSF, ini_MHSD)
+				F_PlayTone(ini_MHSF, ini_MHSD)
 		}
 		if (IntCnt < 1)
 		{
 			IntCnt := 1
 			if (ini_MHSEn)
-				V1_SoundBeep(ini_MHSF, ini_MHSD)
+				F_PlayTone(ini_MHSF, ini_MHSD)
 		}
 		IsCursorPressed := false
 		return
@@ -493,7 +493,7 @@ F_StaticMenu_Keyboard(IsPreviousWindowIDvital := false, PressedKey := A_ThisHotk
 			F_EndOutput()
 			V1_GuiControl("", IdTT_C4_LB4, c_TextDelimiter)
 			if (ini_MHSEn)
-				V1_SoundBeep(ini_MHSF, ini_MHSD)
+				F_PlayTone(ini_MHSF, ini_MHSD)
 			if (InStr(A_ThisHotkey, "?"))
 				v_InputString := SubStr(A_ThisHotkey, (InStr(A_ThisHotkey, ":", , 2) + 1)<1 ? (InStr(A_ThisHotkey, ":", , 2) + 1)-1 : (InStr(A_ThisHotkey, ":", , 2) + 1))	;A_ThisHotkey: the most recently executed non-auto-replace hotstring (blank if none).
 			temp := F_DetermineGain2(v_InputString, ReplacementString)
@@ -1314,12 +1314,12 @@ F_TTMenu_Keyboard()	;this is separate, dedicated function to handle "interrupt" 
 		{
 			IntCnt := MenuMax
 			if (ini_MHSEn)
-				V1_SoundBeep(ini_MHSF, ini_MHSD)
+				F_PlayTone(ini_MHSF, ini_MHSD)
 		}
 		if (IntCnt = 1)
 		{
 			if (ini_MHSEn)
-				V1_SoundBeep(ini_MHSF, ini_MHSD)
+				F_PlayTone(ini_MHSF, ini_MHSD)
 		}
 		IsCursorPressed := false
 		return
@@ -1386,7 +1386,6 @@ F_GuiMain(Parameter)	;Parameter := {"Enabled", "Disabled"}
 F_GuiEvents_CreateObjects()
 {
 	global ;assume-global mode
-	local TickInterval := (32767 - 37) / 9
 	;1. Prepare Gui
 	V1_Gui("GuiEvents: New", "-Resize +HwndGuiEventsHwnd +Owner +OwnDialogs -MaximizeBox -MinimizeBox")	;+OwnDialogs: for tooltips.
 	V1_Gui("GuiEvents: Margin", c_xmarg, c_ymarg)
@@ -1438,8 +1437,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Radio", "HwndIdEvBH_R7 vEvBH_R7R8 gF_EvBH_R7R8", TransA["yes"])
 	V1_Gui("GuiEvents: Add", "Radio", "HwndIdEvBH_R8 gF_EvBH_R7R8", TransA["no"])
 	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvBH_T12", TransA["If sound is enabled, define it"]	. ":")
-	V1_Gui("GuiEvents: Add", "Slider", "HwndIdEvBH_S2 vEvBH_S2 gF_EvBH_S2 Line1 Page50 Range37-32767 TickInterval" . TickInterval . " ToolTipBottom Buddy1EvBH_S2")	;, % EvBH_S2
-	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvBH_T13", TransA["Sound frequency"] . ":" . A_Space . "32768")
+	V1_Gui("GuiEvents: Add", "DropDownList", "HwndIdEvBH_DDL1 vEvBH_DDL1 gF_EvBH_DDL1 AltSubmit r20", T_Sounds.List())	;88 notes of a piano
+	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvBH_T13", TransA["Sound frequency"] . A_Space . "[Hz]")
 	V1_Gui("GuiEvents: Add", "Slider", "HwndIdEvBH_S3 vEvBH_S3 gF_EvBH_S3 Line1 Page50 Range50-2000 TickInterval50 ToolTipBottom Buddy1EvBH_S3")	;, % EvBH_S3
 	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvBH_T14", TransA["Sound duration [ms]"] . ":" . A_Space . "2000")
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvBH_B1 gF_EvBH_B1", TransA["Tooltip test"])
@@ -1469,8 +1468,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Radio", "HwndIdEvMH_R3 vEvMH_R3R4 gF_EvMH_R3R4", TransA["yes"])
 	V1_Gui("GuiEvents: Add", "Radio", "HwndIdEvMH_R4 gF_EvMH_R3R4", TransA["no"])
 	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvMH_T6", TransA["If sound is enabled, define it"]	. ":")
-	V1_Gui("GuiEvents: Add", "Slider", "HwndIdEvMH_S1 vEvMH_S1 gF_EvMH_S1 Line1 Page50 Range37-32767 TickInterval" . TickInterval . " ToolTipBottom Buddy1EvMH_S1")	;, % EvMH_S1
-	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvMH_T7", TransA["Sound frequency"] . ":" . A_Space . "32768")
+	V1_Gui("GuiEvents: Add", "DropDownList", "HwndIdEvMH_DDL1 vEvMH_DDL1 gF_EvMH_DDL1 AltSubmit r20", T_Sounds.List())	;88 notes of a piano
+	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvMH_T7", TransA["Sound frequency"] . A_Space . "[Hz]")
 	V1_Gui("GuiEvents: Add", "Slider", "HwndIdEvMH_S2 vEvMH_S2 gF_EvMH_S2 Line1 Page50 Range50-2000 TickInterval50 ToolTipBottom Buddy1EvMH_S2")	;, % EvMH_S2
 	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvMH_T8", TransA["Sound duration [ms]"] . ":" . A_Space . "2000")
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvMH_B1 gF_EvMH_B1", TransA["Sound test"])
@@ -1523,8 +1522,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Radio", "HwndIdEvUH_R7 vEvUH_R7R8 gF_EvUH_R7R8", TransA["yes"])
 	V1_Gui("GuiEvents: Add", "Radio", "HwndIdEvUH_R8 gF_EvUH_R7R8", TransA["no"])
 	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvUH_T12", TransA["If sound is enabled, define it"]	. ":")
-	V1_Gui("GuiEvents: Add", "Slider", "HwndIdEvUH_S2 vEvUH_S2 gF_EvUH_S2 Line1 Page50 Range37-32767 TickInterval" . TickInterval . " ToolTipBottom Buddy1EvUH_S2")	;, % EvUH_S2
-	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvUH_T13", TransA["Sound frequency"] . ":" . A_Space . "32768")
+	V1_Gui("GuiEvents: Add", "DropDownList", "HwndIdEvUH_DDL1 vEvUH_DDL1 gF_EvUH_DDL1 AltSubmit r20", T_Sounds.List())	;88 notes of a piano
+	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvUH_T13", TransA["Sound frequency"] . A_Space . "[Hz]")
 	V1_Gui("GuiEvents: Add", "Slider", "HwndIdEvUH_S3 vEvUH_S3 gF_EvUH_S3 Line1 Page50 Range50-2000 TickInterval50 ToolTipBottom Buddy1EvUH_S3")	;, % EvUH_S3
 	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvUH_T14", TransA["Sound duration [ms]"] . ":" . A_Space . "2000")
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvUH_B1 gF_EvUH_B1", TransA["Tooltip test"])
@@ -1659,18 +1658,18 @@ F_EvTab3()
 		, PreviousEvBH_R5R6 := ""
 		, PreviousEvBH_R7R8 := ""
 		, PreviousEvBH_S1 	:= ""
-		, PreviousEvBH_S2 	:= ""
+		, PreviousEvBH_DDL1 	:= ""
 		, PreviousEvBH_S3 	:= ""
 		, PreviousEvMH_R1R2 := ""
 		, PreviousEvMH_R3R4 := ""
-		, PreviousEvMH_S1 	:= ""
+		, PreviousEvMH_DDL1 	:= ""
 		, PreviousEvMH_S2 	:= ""
 		, PreviousEvUH_R1R2 := ""
 		, PreviousEvUH_R3R4 := ""
 		, PreviousEvUH_R5R6 := ""
 		, PreviousEvUH_R7R8 := ""
 		, PreviousEvUH_S1 	:= ""
-		, PreviousEvUH_S2 	:= ""
+		, PreviousEvUH_DDL1 	:= ""
 		, PreviousEvUH_S3 	:= ""
 		, PreviousEvTt_R1R2 := ""
 		, PreviousEvTt_R3R4 := ""
@@ -1691,18 +1690,18 @@ F_EvTab3()
 , 	PreviousEvBH_R5R6 	:= EvBH_R5R6
 , 	PreviousEvBH_R7R8 	:= EvBH_R7R8
 , 	PreviousEvBH_S1 	:= EvBH_S1
-, 	PreviousEvBH_S2 	:= EvBH_S2
+, 	PreviousEvBH_DDL1 	:= EvBH_DDL1
 , 	PreviousEvBH_S3 	:= EvBH_S3
 , 	PreviousEvMH_R1R2 	:= EvMH_R1R2
 , 	PreviousEvMH_R3R4 	:= EvMH_R3R4
-, 	PreviousEvMH_S1 	:= EvMH_S1
-, 	PreviousEvMH_S2 	:= EvMH_S1
+, 	PreviousEvMH_DDL1 	:= EvMH_DDL1
+, 	PreviousEvMH_S2 	:= EvMH_S2
 , 	PreviousEvUH_R1R2 	:= EvUH_R1R2
 , 	PreviousEvUH_R3R4 	:= EvUH_R3R4
 , 	PreviousEvUH_R5R6 	:= EvUH_R5R6
 , 	PreviousEvUH_R7R8 	:= EvUH_R7R8
 , 	PreviousEvUH_S1 	:= EvUH_S1
-, 	PreviousEvUH_S2 	:= EvUH_S2
+, 	PreviousEvUH_DDL1 	:= EvUH_DDL1
 , 	PreviousEvUH_S3 	:= EvUH_S3
 , 	PreviousEvTt_R1R2 	:= EvTt_R1R2
 , 	PreviousEvTt_R3R4 	:= EvTt_R3R4
@@ -1723,7 +1722,7 @@ F_EvTab3()
 		Switch PreviousEvTab3, false
 		{
 			Case TransA["Basic hotstring is triggered"]:
-				if (EvBH_R1R2 != PreviousEvBH_R1R2) or (EvBH_R3R4 != PreviousEvBH_R3R4) or (EvBH_R5R6 != PreviousEvBH_R5R6) or (EvBH_R7R8 != PreviousEvBH_R7R8) or (EvBH_S1 != PreviousEvBH_S1) or (EvBH_S2 != PreviousEvBH_S2) or (EvBH_S3 != PreviousEvBH_S3)
+				if (EvBH_R1R2 != PreviousEvBH_R1R2) or (EvBH_R3R4 != PreviousEvBH_R3R4) or (EvBH_R5R6 != PreviousEvBH_R5R6) or (EvBH_R7R8 != PreviousEvBH_R7R8) or (EvBH_S1 != PreviousEvBH_S1) or (EvBH_DDL1 != PreviousEvBH_DDL1) or (EvBH_S3 != PreviousEvBH_S3)
 				{
 					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 					if (V1_MsgResult = "Yes")
@@ -1767,8 +1766,8 @@ F_EvTab3()
 						}
 						if (EvBH_S1 != PreviousEvBH_S1)
 							V1_GuiControl("", IdEvBH_S1, PreviousEvBH_S1)
-						if (EvBH_S2 != PreviousEvBH_S2)
-							V1_GuiControl("", IdEvBH_S2, PreviousEvBH_S2)
+						if (EvBH_DDL1 != PreviousEvBH_DDL1)
+							V1_GuiControl("Choose", IdEvBH_DDL1, PreviousEvBH_DDL1)
 						if (EvBH_S3 != PreviousEvBH_S3)
 							V1_GuiControl("", IdEvBH_S3, PreviousEvBH_S3)
 					}
@@ -1780,7 +1779,7 @@ F_EvTab3()
 				PreviousEvTab3 := EvTab3
 			
 			Case TransA["Menu hotstring is triggered"]:
-				if (EvMH_R1R2 != PreviousEvMH_R1R2) or (EvMH_R3R4 != PreviousEvMH_R3R4) or (EvMH_S1 != PreviousEvMH_S1) or (EvMH_S1 != PreviousEvMH_S2)
+				if (EvMH_R1R2 != PreviousEvMH_R1R2) or (EvMH_R3R4 != PreviousEvMH_R3R4) or (EvMH_DDL1 != PreviousEvMH_DDL1) or (EvMH_S2 != PreviousEvMH_S2)
 				{
 					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 					if (V1_MsgResult = "Yes")
@@ -1806,9 +1805,9 @@ F_EvTab3()
 								Case 2: V1_GuiControl("", IdEvMH_R4, "1")
 							}
 						}
-						if (EvMH_S1 != PreviousEvMH_S1)
-							V1_GuiControl("", IdEvMH_S1, PreviousEvMH_S1)
-						if (EvMH_S1 != PreviousEvMH_S2)
+						if (EvMH_DDL1 != PreviousEvMH_DDL1)
+							V1_GuiControl("Choose", IdEvMH_DDL1, PreviousEvMH_DDL1)
+						if (EvMH_S2 != PreviousEvMH_S2)
 							V1_GuiControl("", IdEvMH_S2, PreviousEvMH_S2)
 					}			
 				}
@@ -1819,7 +1818,7 @@ F_EvTab3()
 				PreviousEvTab3 := EvTab3
 			
 			Case TransA["Undid the last hotstring"]:
-				if (EvUH_R1R2 != PreviousEvUH_R1R2) or (EvUH_R3R4 != PreviousEvUH_R3R4) or (EvUH_R5R6 != PreviousEvUH_R5R6) or (EvUH_R7R8 != PreviousEvUH_R7R8) or (EvUH_S1 != PreviousEvUH_S1) or (EvUH_S2 != PreviousEvUH_S2) or (EvUH_S3 != PreviousEvUH_S3)
+				if (EvUH_R1R2 != PreviousEvUH_R1R2) or (EvUH_R3R4 != PreviousEvUH_R3R4) or (EvUH_R5R6 != PreviousEvUH_R5R6) or (EvUH_R7R8 != PreviousEvUH_R7R8) or (EvUH_S1 != PreviousEvUH_S1) or (EvUH_DDL1 != PreviousEvUH_DDL1) or (EvUH_S3 != PreviousEvUH_S3)
 				{
 					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 					if (V1_MsgResult = "Yes")
@@ -1863,8 +1862,8 @@ F_EvTab3()
 						}
 						if (EvUH_S1 != PreviousEvUH_S1)
 							V1_GuiControl("", IdEvUH_S1, PreviousEvUH_S1)
-						if (EvUH_S2 != PreviousEvUH_S2)
-							V1_GuiControl("", IdEvUH_S2, PreviousEvUH_S2)
+						if (EvUH_DDL1 != PreviousEvUH_DDL1)
+							V1_GuiControl("Choose", IdEvUH_DDL1, PreviousEvUH_DDL1)
 						if (EvUH_S3 != PreviousEvUH_S3)
 							V1_GuiControl("", IdEvUH_S3, PreviousEvUH_S3)
 					}			
@@ -2052,7 +2051,6 @@ F_EvUpdateTab()
 				F_EvBH_R3R4()
 				F_EvBH_R7R8()
 				F_EvBH_S1()
-				F_EvBH_S2()
 				F_EvBH_S3()
 			}
 		Case TransA["Menu hotstring is triggered"]:
@@ -2071,7 +2069,6 @@ F_EvUpdateTab()
 				V1_GuiControl("Enable", IdEvMH_R1)
 				V1_GuiControl("Enable", IdEvMH_R2)
 				F_EvMH_R3R4()
-				F_EvMH_S1()
 				F_EvMH_S2()
 			}
 		Case TransA["Undid the last hotstring"]:
@@ -2080,7 +2077,6 @@ F_EvUpdateTab()
 			F_EvUH_R3R4()
 			F_EvUH_R7R8()
 			F_EvUH_S1()
-			F_EvUH_S2()
 			F_EvUH_S3()
 		Case TransA["Triggerstring tips"]:
 			V1_GuiControl("+Default", IdEvTt_B2)	;default button Apply
@@ -2531,7 +2527,7 @@ F_EvUH_B1() ;Event Undo Hotstring (is triggered) Button Tooltip test
 F_EvUH_B2()	;Event Undo Hotstring (is triggered) Button Sound test
 {
 	global ;assume-global mode
-	V1_SoundBeep(EvUH_S2, EvUH_S3)
+	F_PlayTone(T_Sounds.Frequency(EvUH_DDL1), EvUH_S3)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvUH_B3()	;Event Undo Hotstring (is triggered) Button Apply
@@ -2559,7 +2555,8 @@ F_EvUH_B3()	;Event Undo Hotstring (is triggered) Button Apply
 		Case 1:	ini_UHSEn := 1
 		Case 2:	ini_UHSEn := 0
 	}
-	ini_UHSF := EvUH_S2, ini_UHSD := EvUH_S3
+	ini_UHSF := T_Sounds.Frequency(EvUH_DDL1), ini_UHSD := EvUH_S3
+	F_PrepareSounds()
 	V1_IniWrite(ini_UHTtEn, ini_HADConfig, "Event_UndoHotstring", "UHTtEn")
 	V1_IniWrite(ini_UHTD, ini_HADConfig, "Event_UndoHotstring", "UHTD")
 	V1_IniWrite(ini_UHTP, ini_HADConfig, "Event_UndoHotstring", "UHTP")
@@ -2594,7 +2591,8 @@ F_EvUH_B4()	;Event Undo Hotstring (is triggered) Button Close
 		Case 1:	ini_UHSEn := 1
 		Case 2:	ini_UHSEn := 0
 	}
-	ini_UHSF := EvUH_S2, ini_UHSD := EvUH_S3
+	ini_UHSF := T_Sounds.Frequency(EvUH_DDL1), ini_UHSD := EvUH_S3
+	F_PrepareSounds()
 	V1_IniWrite(ini_UHTtEn, ini_HADConfig, "Event_UndoHotstring", "UHTtEn")
 	V1_IniWrite(ini_UHTD, ini_HADConfig, "Event_UndoHotstring", "UHTD")
 	V1_IniWrite(ini_UHTP, ini_HADConfig, "Event_UndoHotstring", "UHTP")
@@ -2621,10 +2619,10 @@ F_EvUH_S3()
 	V1_GuiControl("", IdEvUH_T14, TransA["Sound duration [ms]"] . ":" . A_Space . EvUH_S3)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvUH_S2()
+F_EvUH_DDL1()	;a note was chosen: it is played at once. It becomes a setting after Apply or Close
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvUH_T13, TransA["Sound frequency"] . ":" . A_Space . EvUH_S2)
+	F_PlayTone(T_Sounds.Frequency(EvUH_DDL1), EvUH_S3)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvUH_S1()
@@ -2643,7 +2641,7 @@ F_EvUH_R3R4()
 		V1_GuiControl("Enable", IdEvUH_T6)
 		V1_GuiControl("Enable", IdEvUH_S1)
 		V1_GuiControl("Enable", IdEvUH_T7)
-		F_EvUH_S2()
+		F_EvUH_S1()
 		Case 2:
 		V1_GuiControl("Disable", IdEvUH_T6)
 		V1_GuiControl("Disable", IdEvUH_S1)
@@ -2659,14 +2657,14 @@ F_EvUH_R7R8()
 	{
 		Case 1:
 		V1_GuiControl("Enable", IdEvUH_T12)
-		V1_GuiControl("Enable", IdEvUH_S2)
+		V1_GuiControl("Enable", IdEvUH_DDL1)
 		V1_GuiControl("Enable", IdEvUH_T13)
 		V1_GuiControl("Enable", IdEvUH_S3)
 		V1_GuiControl("Enable", IdEvUH_T14)
 		V1_GuiControl("Enable", IdEvUH_B2)
 		Case 2:
 		V1_GuiControl("Disable", IdEvUH_T12)
-		V1_GuiControl("Disable", IdEvUH_S2)
+		V1_GuiControl("Disable", IdEvUH_DDL1)
 		V1_GuiControl("Disable", IdEvUH_T13)
 		V1_GuiControl("Disable", IdEvUH_S3)
 		V1_GuiControl("Disable", IdEvUH_T14)
@@ -2744,7 +2742,8 @@ F_EvMH_B2()	;Apply Button
 		Case 1:	ini_MHSEn := 1
 		Case 2:	ini_MHSEn := 0
 	}
-	ini_MHSF := EvMH_S1, ini_MHSD := EvMH_S2
+	ini_MHSF := T_Sounds.Frequency(EvMH_DDL1), ini_MHSD := EvMH_S2
+	F_PrepareSounds()
 	V1_IniWrite(ini_MHMP, ini_HADConfig, "Event_MenuHotstring", "MHMP")
 	V1_IniWrite(ini_MHSEn, ini_HADConfig, "Event_MenuHotstring", "MHSEn")
 	V1_IniWrite(ini_MHSF, ini_HADConfig, "Event_MenuHotstring", "MHSF")
@@ -2766,7 +2765,8 @@ F_EvMH_B3()	;Button Close
 		Case 1:	ini_MHSEn := 1
 		Case 2:	ini_MHSEn := 0
 	}
-	ini_MHSF := EvMH_S1, ini_MHSD := EvMH_S2
+	ini_MHSF := T_Sounds.Frequency(EvMH_DDL1), ini_MHSD := EvMH_S2
+	F_PrepareSounds()
 	V1_IniWrite(ini_MHMP, ini_HADConfig, "Event_MenuHotstring", "MHMP")
 	V1_IniWrite(ini_MHSEn, ini_HADConfig, "Event_MenuHotstring", "MHSEn")
 	V1_IniWrite(ini_MHSF, ini_HADConfig, "Event_MenuHotstring", "MHSF")
@@ -2779,7 +2779,7 @@ F_EvMH_B3()	;Button Close
 F_EvMH_B1()	;Sound test
 {
 	global ;assume-global mode
-	V1_SoundBeep(EvMH_S1, EvMH_S2)
+	F_PlayTone(T_Sounds.Frequency(EvMH_DDL1), EvMH_S2)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvMH_S2()	;Sound duration
@@ -2788,10 +2788,10 @@ F_EvMH_S2()	;Sound duration
 	V1_GuiControl("", IdEvMH_T8, TransA["Sound duration [ms]"] . ":" . A_Space . EvMH_S2)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvMH_S1()	;Sound frequency
+F_EvMH_DDL1()	;a note was chosen: it is played at once. It becomes a setting after Apply or Close
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvMH_T7, TransA["Sound frequency"] . ":" . A_Space . EvMH_S1)
+	F_PlayTone(T_Sounds.Frequency(EvMH_DDL1), EvMH_S2)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvMH_R3R4()
@@ -2802,14 +2802,14 @@ F_EvMH_R3R4()
 	{
 		Case 1:
 		V1_GuiControl("Enable", IdEvMH_T6)
-		V1_GuiControl("Enable", IdEvMH_S1)
+		V1_GuiControl("Enable", IdEvMH_DDL1)
 		V1_GuiControl("Enable", IdEvMH_T7)
 		V1_GuiControl("Enable", IdEvMH_S2)
 		V1_GuiControl("Enable", IdEvMH_T8)
 		V1_GuiControl("Enable", IdEvMH_B1)
 		Case 2:
 		V1_GuiControl("Disable", IdEvMH_T6)
-		V1_GuiControl("Disable", IdEvMH_S1)
+		V1_GuiControl("Disable", IdEvMH_DDL1)
 		V1_GuiControl("Disable", IdEvMH_T7)
 		V1_GuiControl("Disable", IdEvMH_S2)
 		V1_GuiControl("Disable", IdEvMH_T8)
@@ -2889,12 +2889,13 @@ F_GuiEvents_DetermineConstraints()
 	v_xNext := c_xmarg, v_yNext += c_HofText
 	V1_GuiControl("Move", IdEvBH_T12, "x+" . v_xNext . A_Space . "y+" . v_yNext)
 	v_yNext += c_HofText
-	V1_GuiControl("Move", IdEvBH_S2, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
+	V1_GuiControl("Move", IdEvBH_DDL1, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
 	v_xNext += 2 * c_xmarg + TheWidestText
 	V1_GuiControl("Move", IdEvBH_T13, "x+" . v_xNext . A_Space . "y+" . v_yNext)
 	v_xNext := c_xmarg
-	V1_P := V1_ControlPos("Pos", IdEvBH_S2), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
-	v_yNext += v_OutVarTempH
+	V1_P := V1_ControlPos("Pos", IdEvBH_DDL1), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
+	v_yNext += v_OutVarTempH + c_ymarg // 2
+	SendMessage(0x160, v_OutVarTempW * 3 * A_ScreenDPI // 192, 0, IdEvBH_DDL1)	;CB_SETDROPPEDWIDTH: some names are longer than the control
 	V1_GuiControl("Move", IdEvBH_S3, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
 	v_xNext += 2 * c_xmarg + TheWidestText
 	V1_GuiControl("Move", IdEvBH_T14, "x+" . v_xNext . A_Space . "y+" . v_yNext)
@@ -2938,12 +2939,13 @@ F_GuiEvents_DetermineConstraints()
 	v_xNext := c_xmarg, v_yNext += c_HofText
 	V1_GuiControl("Move", IdEvMH_T6, "x+" . v_xNext . A_Space . "y+" . v_yNext)
 	v_yNext += c_HofText
-	V1_GuiControl("Move", IdEvMH_S1, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
+	V1_GuiControl("Move", IdEvMH_DDL1, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
 	v_xNext += 2 * c_xmarg + TheWidestText
 	V1_GuiControl("Move", IdEvMH_T7, "x+" . v_xNext . A_Space . "y+" . v_yNext)
 	v_xNext := c_xmarg
-	V1_P := V1_ControlPos("Pos", IdEvMH_S1), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
-	v_yNext += v_OutVarTempH
+	V1_P := V1_ControlPos("Pos", IdEvMH_DDL1), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
+	v_yNext += v_OutVarTempH + c_ymarg // 2
+	SendMessage(0x160, v_OutVarTempW * 3 * A_ScreenDPI // 192, 0, IdEvMH_DDL1)	;CB_SETDROPPEDWIDTH: some names are longer than the control
 	V1_GuiControl("Move", IdEvMH_S2, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
 	v_xNext += 2 * c_xmarg + TheWidestText
 	V1_GuiControl("Move", IdEvMH_T8, "x+" . v_xNext . A_Space . "y+" . v_yNext)
@@ -3020,12 +3022,13 @@ F_GuiEvents_DetermineConstraints()
 	v_xNext := c_xmarg, v_yNext += c_HofText
 	V1_GuiControl("Move", IdEvUH_T12, "x+" . v_xNext . A_Space . "y+" . v_yNext)
 	v_yNext += c_HofText
-	V1_GuiControl("Move", IdEvUH_S2, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
+	V1_GuiControl("Move", IdEvUH_DDL1, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
 	v_xNext += 2 * c_xmarg + TheWidestText
 	V1_GuiControl("Move", IdEvUH_T13, "x+" . v_xNext . A_Space . "y+" . v_yNext)
 	v_xNext := c_xmarg
-	V1_P := V1_ControlPos("Pos", IdEvUH_S2), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
-	v_yNext += v_OutVarTempH
+	V1_P := V1_ControlPos("Pos", IdEvUH_DDL1), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
+	v_yNext += v_OutVarTempH + c_ymarg // 2
+	SendMessage(0x160, v_OutVarTempW * 3 * A_ScreenDPI // 192, 0, IdEvUH_DDL1)	;CB_SETDROPPEDWIDTH: some names are longer than the control
 	V1_GuiControl("Move", IdEvUH_S3, "x+" . v_xNext . A_Space . "y+" . v_yNext . A_Space . "w+" . v_wNext)
 	v_xNext += 2 * c_xmarg + TheWidestText
 	V1_GuiControl("Move", IdEvUH_T14, "x+" . v_xNext . A_Space . "y+" . v_yNext)
@@ -3273,7 +3276,7 @@ F_EvBH_R3R4()
 		V1_GuiControl("Enable", IdEvBH_T6)
 		V1_GuiControl("Enable", IdEvBH_S1)
 		V1_GuiControl("Enable", IdEvBH_T7)
-		F_EvBH_S2()
+		F_EvBH_S1()
 		Case 2:
 		V1_GuiControl("Disable", IdEvBH_T6)
 		V1_GuiControl("Disable", IdEvBH_S1)
@@ -3289,14 +3292,14 @@ F_EvBH_R7R8()
 	{
 		Case 1:
 		V1_GuiControl("Enable", IdEvBH_T12)
-		V1_GuiControl("Enable", IdEvBH_S2)
+		V1_GuiControl("Enable", IdEvBH_DDL1)
 		V1_GuiControl("Enable", IdEvBH_T13)
 		V1_GuiControl("Enable", IdEvBH_S3)
 		V1_GuiControl("Enable", IdEvBH_T14)
 		V1_GuiControl("Enable", IdEvBH_B2)
 		Case 2:
 		V1_GuiControl("Disable", IdEvBH_T12)
-		V1_GuiControl("Disable", IdEvBH_S2)
+		V1_GuiControl("Disable", IdEvBH_DDL1)
 		V1_GuiControl("Disable", IdEvBH_T13)
 		V1_GuiControl("Disable", IdEvBH_S3)
 		V1_GuiControl("Disable", IdEvBH_T14)
@@ -3339,7 +3342,7 @@ F_EvBH_R1R2()
 			V1_GuiControl("Enable", IdEvBH_R7)
 			V1_GuiControl("Enable", IdEvBH_R8)
 			V1_GuiControl("Enable", IdEvBH_T12)
-			V1_GuiControl("Enable", IdEvBH_S2)
+			V1_GuiControl("Enable", IdEvBH_DDL1)
 			V1_GuiControl("Enable", IdEvBH_T13)
 			V1_GuiControl("Enable", IdEvBH_S3)
 			V1_GuiControl("Enable", IdEvBH_T14)
@@ -3362,7 +3365,7 @@ F_EvBH_R1R2()
 			V1_GuiControl("Disable", IdEvBH_R7)
 			V1_GuiControl("Disable", IdEvBH_R8)
 			V1_GuiControl("Disable", IdEvBH_T12)
-			V1_GuiControl("Disable", IdEvBH_S2)
+			V1_GuiControl("Disable", IdEvBH_DDL1)
 			V1_GuiControl("Disable", IdEvBH_T13)
 			V1_GuiControl("Disable", IdEvBH_S3)
 			V1_GuiControl("Disable", IdEvBH_T14)
@@ -3407,7 +3410,7 @@ F_EvBH_B1() ;Events Basic Hotstring (is triggered) Button Tooltip test
 F_EvBH_B2()	;Events Basic Hotstring (is triggered) Button Sound test
 {
 	global ;assume-global mode
-	V1_SoundBeep(EvBH_S2, EvBH_S3)
+	F_PlayTone(T_Sounds.Frequency(EvBH_DDL1), EvBH_S3)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvBH_B5()	;Events Basic Hotstring (is triggered) Button Cancel
@@ -3443,7 +3446,8 @@ F_EvBH_B3()	;Events Basic Hotstring (is triggered) Button Apply
 		Case 1:	ini_OHSEn := 1
 		Case 2:	ini_OHSEn := 0
 	}
-	ini_OHSF := EvBH_S2, ini_OHSD := EvBH_S3
+	ini_OHSF := T_Sounds.Frequency(EvBH_DDL1), ini_OHSD := EvBH_S3
+	F_PrepareSounds()
 	V1_IniWrite(ini_OHTtEn, ini_HADConfig, "Event_BasicHotstring", "OHTtEn")
 	V1_IniWrite(ini_OHTD, ini_HADConfig, "Event_BasicHotstring", "OHTD")
 	V1_IniWrite(ini_OHTP, ini_HADConfig, "Event_BasicHotstring", "OHTP")
@@ -3478,7 +3482,8 @@ F_EvBH_B4()	;Events Basic Hotstring (is triggered) Button Close
 		Case 1:	ini_OHSEn := 1
 		Case 2:	ini_OHSEn := 0
 	}
-	ini_OHSF := EvBH_S2, ini_OHSD := EvBH_S3
+	ini_OHSF := T_Sounds.Frequency(EvBH_DDL1), ini_OHSD := EvBH_S3
+	F_PrepareSounds()
 	V1_IniWrite(ini_OHTtEn, ini_HADConfig, "Event_BasicHotstring", "OHTtEn")
 	V1_IniWrite(ini_OHTD, ini_HADConfig, "Event_BasicHotstring", "OHTD")
 	V1_IniWrite(ini_OHTP, ini_HADConfig, "Event_BasicHotstring", "OHTP")
@@ -3496,10 +3501,10 @@ F_EvBH_S3()
 	V1_GuiControl("", IdEvBH_T14, TransA["Sound duration [ms]"] . ":" . A_Space . EvBH_S3)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvBH_S2()
+F_EvBH_DDL1()	;a note was chosen: it is played at once. It becomes a setting after Apply or Close
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvBH_T13, TransA["Sound frequency"] . ":" . A_Space . EvBH_S2)
+	F_PlayTone(T_Sounds.Frequency(EvBH_DDL1), EvBH_S3)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvBH_S1()
@@ -3534,8 +3539,7 @@ F_GuiEvents_LoadValues()
 		Case true: 	V1_GuiControl("", IdEvBH_R7, "1")
 		Case false: 	V1_GuiControl("", IdEvBH_R8, "1")
 	}
-	V1_GuiControl("", IdEvBH_S2, ini_OHSF)
-	V1_GuiControl("", IdEvBH_T13, TransA["Sound frequency"] . ":" 		. A_Space . ini_OHSF)
+	V1_GuiControl("Choose", IdEvBH_DDL1, F_KeyNearest(ini_OHSF))
 	V1_GuiControl("", IdEvBH_S3, ini_OHSD)
 	V1_GuiControl("", IdEvBH_T14, TransA["Sound duration [ms]"] . ":" 	. A_Space . ini_OHSD)
 	
@@ -3549,8 +3553,7 @@ F_GuiEvents_LoadValues()
 		Case true: 	V1_GuiControl("", IdEvMH_R3, "1")
 		Case false: 	V1_GuiControl("", IdEvMH_R4, "1")
 	}
-	V1_GuiControl("", IdEvMH_S1, ini_MHSF)
-	V1_GuiControl("", IdEvMH_T7, TransA["Sound frequency"] . ":" 		. A_Space . ini_MHSF)
+	V1_GuiControl("Choose", IdEvMH_DDL1, F_KeyNearest(ini_MHSF))
 	V1_GuiControl("", IdEvMH_S2, ini_MHSD)
 	V1_GuiControl("", IdEvMH_T8, TransA["Sound duration [ms]"] . ":" 	. A_Space . ini_MHSD)
 	
@@ -3576,8 +3579,7 @@ F_GuiEvents_LoadValues()
 		Case true: 	V1_GuiControl("", IdEvUH_R7, "1")
 		Case false: 	V1_GuiControl("", IdEvUH_R8, "1")
 	}
-	V1_GuiControl("", IdEvUH_S2, ini_UHSF)
-	V1_GuiControl("", IdEvUH_T13, TransA["Sound frequency"] . ":" 		. A_Space . ini_UHSF)
+	V1_GuiControl("Choose", IdEvUH_DDL1, F_KeyNearest(ini_UHSF))
 	V1_GuiControl("", IdEvUH_S3, ini_UHSD)
 	V1_GuiControl("", IdEvUH_T14, TransA["Sound duration [ms]"] . ":" 	. A_Space . ini_UHSD)
 	Switch ini_TTTtEn, false
@@ -8384,7 +8386,7 @@ F_MouseMenuCombined() ;Handling of mouse events for static menus window; Valid i
 		}
 		F_EndOutput()
 		if (ini_MHSEn)
-			V1_SoundBeep(ini_MHSF, ini_MHSD)
+			F_PlayTone(ini_MHSF, ini_MHSD)
 		if (InStr(A_ThisHotkey, "?"))
 			v_InputString := SubStr(A_ThisHotkey, (InStr(A_ThisHotkey, ":", , 2) + 1)<1 ? (InStr(A_ThisHotkey, ":", , 2) + 1)-1 : (InStr(A_ThisHotkey, ":", , 2) + 1))	;A_ThisHotkey: the most recently executed non-auto-replace hotstring (blank if none).
 		temp := F_DetermineGain2(v_InputString, ReplacementString)

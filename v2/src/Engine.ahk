@@ -459,13 +459,13 @@ F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 		{
 			IntCnt := v_MenuMax
 			if (ini_MHSEn)
-				V1_SoundBeep(ini_MHSF, ini_MHSD)
+				F_PlayTone(ini_MHSF, ini_MHSD)
 		}
 		if (IntCnt < 1)
 		{
 			IntCnt := 1
 			if (ini_MHSEn)
-				V1_SoundBeep(ini_MHSF, ini_MHSD)
+				F_PlayTone(ini_MHSF, ini_MHSD)
 		}
 		IsCursorPressed := false
 		return
@@ -486,7 +486,7 @@ F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 	if (!IsNumber(PressedKey)) or (PressedKey > v_MenuMax)	;not a number: MButton
 	{
 		if (ini_MHSEn)
-			V1_SoundBeep(ini_MHSF, ini_MHSD)
+			F_PlayTone(ini_MHSF, ini_MHSD)
 		return false ;if function returns false, characters still be invisible
 	}
 	Temp1 := V1_ControlGet("List", "", "", "ahk_id" . A_Space . GuiWinRef)
@@ -515,7 +515,7 @@ F_HMenu_Keyboard(SendFun, PressedKey := A_ThisHotkey)
 	}
 	F_EndOutput()
 	if (ini_MHSEn)
-		V1_SoundBeep(ini_MHSF, ini_MHSD)
+		F_PlayTone(ini_MHSF, ini_MHSD)
 	if (InStr(v_Options, "z", false))	;fundamental change, now "z" parameter metters
 		Hotstring("Reset")
 	v_InputString := ""
@@ -1003,7 +1003,7 @@ F_UndoSignalling()
 	}
 	
 	if (ini_UHSEn)	;Basic Hotstring % TransA["Sound Enable"]
-		V1_SoundBeep(ini_UHSF, ini_UHSD)
+		F_PlayTone(ini_UHSF, ini_UHSD)
 }
 
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1046,7 +1046,7 @@ F_EventSigOrdHotstring()
 	}
 	
 	if (ini_OHSEn)	;Basic Hotstring Sound Enable
-		V1_SoundBeep(ini_OHSF, ini_OHSD)
+		F_PlayTone(ini_OHSF, ini_OHSD)
 	; OutputDebug, % A_ThisFunc . A_Space . "E" . "`n"
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1167,7 +1167,7 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 		
 	F_DestroyTriggerstringTips(ini_TTCn)
 	if (ini_MHSEn)		;Second beep will be produced on purpose by main loop 
-		V1_SoundBeep(ini_MHSF, ini_MHSD)
+		F_PlayTone(ini_MHSF, ini_MHSD)
 
 	V1_Gui("HMenuP: New", "+AlwaysOnTop -Caption +ToolWindow +HwndHMenuPHwnd")
 	V1_Gui("HMenuP: Margin", "0", "0")
@@ -1210,7 +1210,7 @@ F_PictureShow(PHotstring, Oflag, SendFun, *)
 			break
 		SingleKey := V1_Input("L1 E", "123{Esc}") ;future: restore additional keyboard keys choice: Input, SingleKey, L1 E, {Tab}{Up}{Down}123{Enter}{Esc}
 		if (SingleKey) and (ini_MHSEn)	;Sound is produced each time user presses other key than EndKey. Assumption: it will help to focus user's attention to on screen menu.
-			V1_SoundBeep(ini_MHSF, ini_MHSD)
+			F_PlayTone(ini_MHSF, ini_MHSD)
 
 		if (InStr(V1_ErrorLevel, "EndKey:", A_StringCaseSense))
 		{
@@ -1626,7 +1626,7 @@ F_HMenu_Mouse(SendFun, *) ; Handling of mouse events for F_HMenu_Output;The subr
 		F_EndOutput()
 
 		if (ini_MHSEn)
-			V1_SoundBeep(ini_MHSF, ini_MHSD)
+			F_PlayTone(ini_MHSF, ini_MHSD)
 		if (InStr(ThisHotkey, "?", A_StringCaseSense))
 			v_InputString := SubStr(ThisHotkey, (InStr(ThisHotkey, ":", A_StringCaseSense, 2) + 1)<1 ? (InStr(ThisHotkey, ":", A_StringCaseSense, 2) + 1)-1 : (InStr(ThisHotkey, ":", A_StringCaseSense, 2) + 1))	;A_ThisHotkey: the most recently executed non-auto-replace hotstring (blank if none).
 		temp := F_DetermineGain2(v_InputString, OutputVarTemp)
@@ -1683,7 +1683,7 @@ F_HMenu_Output(ReplacementString, Oflag, SendFun, *)
 
 	F_DestroyTriggerstringTips(ini_TTCn)
 	if (ini_MHSEn)		;Second beep will be produced on purpose by main loop 
-		V1_SoundBeep(ini_MHSF, ini_MHSD)
+		F_PlayTone(ini_MHSF, ini_MHSD)
 	Loop Parse, ReplacementString, c_MHDelimiter	;determine amount of rows for Listbox
 		v_MenuMax := A_Index
 	

@@ -290,10 +290,6 @@ V1_NotSilent(*)
 	return v_SilentMode != "l"
 }
 
-V1_SoundBeep(Frequency := 523, Duration := 150)
-{
-	SoundBeep(Max(37, Integer(Frequency)), Integer(Duration))
-}
 
 V1_ClipWait(Seconds := unset)
 {

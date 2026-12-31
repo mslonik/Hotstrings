@@ -310,7 +310,7 @@ After typing of the triggerstring a small menu appears next to the cursor:
 - *Esc* closes the menu and leaves the triggerstring,
 - *?* displays this list.
 
-A sound informs that a menu is waiting. It can be changed or switched off in the menu *Configuration* → *Events: signaling*.
+A sound informs that a menu is waiting. It is played in the background, so you can choose and type at once. It can be changed or switched off in the menu *Configuration* → *Events: signaling*, see [the picture](#pictures-of-other-windows).
 
 </details>
 
@@ -686,6 +686,10 @@ Click with the right mouse button on the table:
 <summary>Events: signaling</summary>
 
 ![Events window](docs/pictures/events.png)
+
+Three events can have a sound: a hotstring was written, a menu is waiting, the last hotstring was undone. A sound is one of 88 notes of a piano: number of the key from left to right, name of the note, frequency. It is played as soon as you choose it, so you can go through the list with the keys ↑ and ↓. The slider sets the duration.
+
+![Sound of a menu](docs/pictures/sounds.png)
 </details>
 
 ---
@@ -721,6 +725,7 @@ In the folder which you chose at the first start, by default `C:\Users\<your nam
 | *Libraries* | Library files .csv. |
 | *Languages* | Texts of the user interface. To translate it, copy *English.txt* under another name, translate the texts on the right side and choose the new file in the menu *Configuration* → *Graphical User Interface* → *Change language*. *English.txt* itself belongs to the application, which keeps it up-to-date. |
 | *Log* | Triggered hotstrings, only if you switched the log on. |
+| *Sounds* | Files .wav with the sounds which you chose. They are created automatically. You can replace a file with your own one under the same name. |
 
 To take your definitions to another computer, choose the menu *Libraries* → *Save changed libraries to .csv files* and copy the files from the folder *Libraries* to the same folder on the new computer. They are loaded at the next start.
 
@@ -873,6 +878,8 @@ The same from command line, in the folder *v2*:
 | *v2/lib/AhkScript.ahk* | Import from and export to scripts of AutoHotkey. |
 | *v2/lib/GuiV1.ahk*, *CmdV1.ahk* | Commands of AutoHotkey 1.1 which work in a different way in version 2. |
 | *v2/lib/Layers.ahk* | Own recognition of triggerstrings in layers. |
+| *v2/lib/Sounds.ahk* | Sounds of events, played in the background. |
+| *v2/lib/WAVlib.ahk*, *PianoNotes.ahk* | Copies from [WAVgenerator](https://github.com/mslonik/WAVgenerator): files .wav and the list of 88 notes. |
 | *v2/src/Manager.ahk*, *LayersGui.ahk* | Connection with *InputHookManager*; window *Layers configuration*. |
 | *v2/InputHookManager/* | Copy of [InputHookManager](https://github.com/mslonik/InputHookManager): *InputHookManager.ahk* is the helper program which reads the keyboard, *InputHookClient.ahk* connects *Hotstrings* with it. |
 

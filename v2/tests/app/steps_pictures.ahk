@@ -21,7 +21,7 @@ for c in T_V1.Guis["HS3"].Controls
 		T_Log(c.Type " " SubStr(StrReplace(c.Text, "`n", " "), 1, 25) " " cx "," cy " " cw "x" ch " visible " c.Visible)
 }
 F_Searching(), V1_GuiControl("", IdSearchE1, "ma"), F_SearchPhrase(), Sleep(200), Shot("search", HS3SearchHwnd), HS3SearchGuiEscape()
-F_GuiEvents(), Sleep(200), Shot("events", GuiEventsHwnd), GuiEventsGuiClose()
+F_GuiEvents(), Sleep(200), Shot("events", GuiEventsHwnd), ChooseTab("GuiEvents", "EvTab3", 2), Sleep(200), Shot("sounds", GuiEventsHwnd), GuiEventsGuiClose()
 F_EventsStyling("x", 1, "Configuration"), Sleep(200), Shot("styling", EvStylingHwnd), EventsStylingGuiClose()
 F_GuiAbout(), Sleep(200), Shot("about", MyAboutGuiHwnd), MyAboutGuiClose()
 loop 30	;more names than rows

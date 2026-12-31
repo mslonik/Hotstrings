@@ -69,6 +69,46 @@ Events(Tab, Prefix, On, Off, Tests, First, Section, Key, SavedOn := 1, SavedOff 
 	F_GuiEvents(), Expect(IsShown(GuiEventsHwnd), 1), Press(%Id On%), Press(%Id "B" First%), Press(%Id "B" (First + 2)%), Expect(IsShown(GuiEventsHwnd), 0, "Cancel"), Expect(Saved(Section, Key), SavedOn, "Cancel")
 	Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1, "main window")
 }
+SoundFiles()
+{
+	local Text := "", Folder
+	SplitPath(ini_HADConfig, , &Folder)
+	loop files, Folder "\Sounds\*.wav"
+		Text .= A_LoopFileName " "
+	return Text
+}
+Notes()	;sounds: 88 notes of a piano
+{
+	global	;assume-global mode
+	local P := "", Played := (Fn) => (V1_SetVar("T_Played", ""), Fn(), Sleep(40), T_Played)
+	Expect(ini_MHSF " " ini_OHSF " " ini_UHSF, "391.9954 493.8833 587.3295", "default notes"), Expect(SoundFiles(), "47_G4_391_9954_Hz_250_ms.wav ", "only the sound which is switched on")
+	F_GuiEvents()
+	for P in ["BH", "MH", "UH"]
+		Expect(SendMessage(0x146, 0, 0, IdEv%P%_DDL1), 88, "number of notes"), Expect(ControlGetText(IdEv%P%_DDL1), ["51 B4 493.8833", "47 G4 391.9954", "54 D5 587.3295"][A_Index])
+	ChooseTab("GuiEvents", "EvTab3", 2), Expect(Played(() => 0), "", "nothing is played when a tab is displayed")
+	Expect(Played(() => Choose(IdEvMH_DDL1, 61)), "250 ", "the note is played at once"), Expect(Played(() => Press(IdEvMH_B1)), "250 ", "button Sound test"), Expect(Saved("Event_MenuHotstring", "MHSF"), "391.9954", "before Apply"), Expect(InStr(SoundFiles(), "61_"), 0)
+	V1_GuiControl("", IdEvMH_S2, 600), V1_Gui("GuiEvents: Submit", "NoHide"), Press(IdEvMH_B2), Expect(Saved("Event_MenuHotstring", "MHSF") " " Saved("Event_MenuHotstring", "MHSD"), "880.0000 600", "Apply"), Expect(InStr(SoundFiles(), "61_A5_880_0000_Hz_600_ms.wav") > 0, 1, SoundFiles())
+	Expect(Played(() => F_PlayTone(ini_MHSF, ini_MHSD)), "600 ")
+	ChooseTab("GuiEvents", "EvTab3", 1), ChooseTab("GuiEvents", "EvTab3", 2), V1_GuiControl("", IdEvMH_S2, 900), T_Answer := "No", Told("have not applied", () => ChooseTab("GuiEvents", "EvTab3", 1)), Expect(V1_GuiControlGet("", IdEvMH_S2), 600, "changed length was not noticed in version 1"), T_Answer := "Yes"
+	ChooseTab("GuiEvents", "EvTab3", 2), Choose(IdEvMH_DDL1, 40), T_Answer := "No", Told("have not applied", () => ChooseTab("GuiEvents", "EvTab3", 1)), Expect(ControlGetText(IdEvMH_DDL1), "61 A5 880.0000", "answer No"), T_Answer := "Yes"
+	ChooseTab("GuiEvents", "EvTab3", 2), Choose(IdEvMH_DDL1, 47), V1_GuiControl("", IdEvMH_S2, 250), V1_Gui("GuiEvents: Submit", "NoHide"), Press(IdEvMH_B3), Expect(Saved("Event_MenuHotstring", "MHSF") " " Saved("Event_MenuHotstring", "MHSD"), "391.9954 250", "Close")
+}
+Step("sounds of events", Notes)
+OldFrequencies()	;settings of version 4.1.0
+{
+	V1_IniWrite(400, ini_HADConfig, "Event_MenuHotstring", "MHSF"), V1_IniWrite(32767, ini_HADConfig, "Event_BasicHotstring", "OHSF"), V1_IniWrite("x", ini_HADConfig, "Event_UndoHotstring", "UHSF"), F_LoadSignalingParams(), F_LoadSounds()
+	Expect(ini_MHSF " " ini_OHSF " " ini_UHSF, "391.9954 4186.009 440.0000"), Expect(Saved("Event_MenuHotstring", "MHSF") " " Saved("Event_BasicHotstring", "OHSF") " " Saved("Event_UndoHotstring", "UHSF"), "391.9954 4186.009 440.0000")
+}
+Step("frequencies from the previous version", OldFrequencies)
+SoundsOfEvents()	;menu, choice, undo and each hotstring
+{
+	global	;assume-global mode
+	T_Played := "", ini_OHSEn := 1, ini_OHSD := 100
+	v_InputString := "x/", F_HMenu_Output("one¦two¦three", false, "MSI", ":*Z:x/"), Expect(T_Played, "250 ", "a menu"), F_HMenu_Keyboard("MSI", "2"), Expect(T_Played, "250 250 ", "a choice"), T_Played := ""
+	F_EventSigOrdHotstring(), Expect(T_Played, "100 ", "a hotstring"), ini_OHSEn := 0, T_Played := "", F_EventSigOrdHotstring(), Expect(T_Played, "", "switched off")
+	v_InputString := ""
+}
+Step("sounds when somebody is typing", SoundsOfEvents)
 TipsTick()	;tick in the menu of the system tray
 {
 	local Text := Buffer(1024)

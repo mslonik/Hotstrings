@@ -496,11 +496,44 @@ F_UpdateStateOfLockKeys(ini_HK_ToggleTt, ini_TTTtEn)
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_LoadSounds()	;after F_LoadSignalingParams
+{
+	global	;assume-global mode of operation
+	local	Name := "", Section := "", Key := 0, Folder := ""
+
+	SplitPath(ini_HADConfig, , &Folder)
+	o_Sounds := T_Sounds(Folder . "\Sounds")
+	for Name, Section in Map("OH", "Event_BasicHotstring", "MH", "Event_MenuHotstring", "UH", "Event_UndoHotstring")
+	{
+		Key := F_KeyNearest(ini_%Name%SF)
+		if (Key and F_KeyByFreq(ini_%Name%SF) = Key)
+			continue
+		ini_%Name%SF := T_Sounds.Frequency(Key ? Key : 49)	;up to version 4.1.0 any frequency was possible: the nearest note
+		V1_IniWrite(ini_%Name%SF, ini_HADConfig, Section, Name . "SF")
+	}
+	F_PrepareSounds()
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_PrepareSounds()	;sounds which are switched on are ready in memory and saved as .wav files
+{
+	global	;assume-global mode of operation
+	local	Name := ""
+	for Name in ["OH", "MH", "UH"]
+		if (ini_%Name%SEn)
+			o_Sounds.Tone(ini_%Name%SF, ini_%Name%SD, true)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_PlayTone(Frequency, Duration)	;in the background
+{
+	global	o_Sounds
+	o_Sounds.Play(Frequency, Duration)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_LoadSignalingParams()
 {
 	global	;assume-global mode
-	ini_OHTtEn := 1, 	ini_OHTD := 0, 	ini_OHTP := 1, 	ini_OHSEn := 1, 	ini_OHSF := 500, 	ini_OHSD := 250, 	ini_MHMP := 1, 	ini_MHSEn := 1
-	,ini_MHSF := 500, 	ini_MHSD := 250, 	ini_UHTtEn := 1, 	ini_UHTD := 0, 	ini_UHTP := 1, 	ini_UHSEn := 1, 	ini_UHSF := 500, 	ini_UHSD := 250
+	ini_OHTtEn := 1, 	ini_OHTD := 0, 	ini_OHTP := 1, 	ini_OHSEn := 1, 	ini_OHSF := "493.8833", 	ini_OHSD := 250, 	ini_MHMP := 1, 	ini_MHSEn := 1
+	,ini_MHSF := "391.9954", 	ini_MHSD := 250, 	ini_UHTtEn := 1, 	ini_UHTD := 0, 	ini_UHTP := 1, 	ini_UHSEn := 1, 	ini_UHSF := "587.3295", 	ini_UHSD := 250
 	,ini_TTTP := 1, 	ini_TTTtEn := 1, 	ini_TTTD := 0, 	ini_TipsSortAlphabetically := 1, 	ini_TipsSortByLength := 1, 	ini_TASAC := 1,	ini_MNTT := 5
 	,ini_ATEn := 0
 	
@@ -531,7 +564,7 @@ F_LoadSignalingParams()
 	ini_OHSF := V1_IniRead(ini_HADConfig, "Event_BasicHotstring", "OHSF", A_Space)
 	if (ini_OHSF = "")
 	{
-		ini_OHSF := 500
+		ini_OHSF := "493.8833"	;B4
 		V1_IniWrite(ini_OHSF, ini_HADConfig, "Event_BasicHotstring", "OHSF")
 	}
 	ini_OHSD := V1_IniRead(ini_HADConfig, "Event_BasicHotstring", "OHSD", A_Space)
@@ -555,7 +588,7 @@ F_LoadSignalingParams()
 	ini_MHSF := V1_IniRead(ini_HADConfig, "Event_MenuHotstring", "MHSF", A_Space)
 	if (ini_MHSF = "")
 	{
-		ini_MHSF := 500
+		ini_MHSF := "391.9954"	;G4
 		V1_IniWrite(ini_MHSF, ini_HADConfig, "Event_MenuHotstring", "MHSF")
 	}
 	ini_MHSD := V1_IniRead(ini_HADConfig, "Event_MenuHotstring", "MHSD", A_Space)
@@ -591,7 +624,7 @@ F_LoadSignalingParams()
 	ini_UHSF := V1_IniRead(ini_HADConfig, "Event_UndoHotstring", "UHSF", A_Space)
 	if (ini_UHSF = "")
 	{
-		ini_UHSF := 500
+		ini_UHSF := "587.3295"	;D5
 		V1_IniWrite(ini_UHSF, ini_HADConfig, "Event_UndoHotstring", "UHSF")
 	}
 	ini_UHSD := V1_IniRead(ini_HADConfig, "Event_UndoHotstring", "UHSD", A_Space)
@@ -839,19 +872,19 @@ F_CheckCreateConfigIni()
 	OHTD=2000
 	OHTP=1
 	OHSEn=0
-	OHSF=500
+	OHSF=493.8833
 	OHSD=250
 	[Event_MenuHotstring]
 	MHMP=1
 	MHSEn=1
-	MHSF=400
+	MHSF=391.9954
 	MHSD=250
 	[Event_UndoHotstring]
 	UHTtEn=1
 	UHTD=2000
 	UHTP=1
 	UHSEn=0
-	UHSF=600
+	UHSF=587.3295
 	UHSD=250
 	[Event_TriggerstringTips]
 	TTTtEn=1
@@ -1580,7 +1613,7 @@ T_STypefaceColor										= Select one of the 16 predefined HTML colors from the
 T_STypefaceFont											= Select one of the predefined fonts from the drop-down list. `nThe selected font is used in the on-screen menu.
 T_STypefaceSize											= Select one of the predefined font sizes from the drop-down list. `nThe selected size is used in the on-screen menu.
 T_StylPreview											= Press the button "Test styling" to preview the selected settings below.
-T_SoundEnable											= A sound can be played each time the event takes place. `nYou can set its frequency and duration.`n`nYou can move the slider in the following ways: `n`n1) drag the bar with the mouse; `n2) click inside the track of the bar with the mouse; `n3) turn the mouse wheel while the control has focus; `n4) press one of these keys while the control has focus: ↑, →, ↓, ←, PgUp, PgDn, Home or End. `n`nPgUp / PgDn change the value by 50. `nFrequency: 37 ÷ 32 767 [Hz]. `nDuration: 50 ÷ 2 000 [ms]. `n`nTip: The recommended duration is between 200 and 400 ms.
+T_SoundEnable											= A sound can be played each time the event takes place. `nYou can choose its note and duration.`n`nFrequency: one of 88 piano notes: number of the key from left to right, name of the note, frequency. `nThe note is played as soon as you choose it. You can also go through the list with the keys ↑ and ↓.`n`nDuration: you can move the slider in the following ways: `n`n1) drag the bar with the mouse; `n2) click inside the track of the bar with the mouse; `n3) turn the mouse wheel while the control has focus; `n4) press one of these keys while the control has focus: ↑, →, ↓, ←, PgUp, PgDn, Home or End. `n`nPgUp / PgDn change the value by 50. `nDuration: 50 ÷ 2 000 [ms]. `n`nTip: The recommended duration is between 100 and 400 ms. The lowest notes are hardly audible on small loudspeakers.
 T_TooltipEnable											= You can switch the tooltip of this event on or off: `n"Hotstring was triggered! [Shortcut] to undo." or "Undid the last hotstring". `nIf it is on, it is displayed each time the event takes place. `nYou can also set its timeout, position and sound.
 T_TooltipPosition										= Choose where the tooltip is displayed.`n`nWarning: some applications do not report the position of the caret. `nIn such a case the tooltip is displayed at the cursor.
 T_TooltipTimeout										= A tooltip without a timeout stays on the screen until the next event. `nIt is advisable to set a timeout. `n`nYou can move the slider in the following ways: `n`n1) drag the bar with the mouse; `n2) click inside the track of the bar with the mouse; `n3) turn the mouse wheel while the control has focus; `n4) press one of these keys while the control has focus: ↑, →, ↓, ←, PgUp, PgDn, Home or End. `n`nPgUp / PgDn change the value by 500 ms. `nRange: 500 ÷ 10 000 [ms].

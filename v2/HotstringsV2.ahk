@@ -79,6 +79,9 @@ global AppVersion		:= "4.1.0"	;AutoHotkey 2, definitions in a database
 #Include lib\HotstringStore.ahk
 #Include lib\AhkScript.ahk
 #Include lib\Layers.ahk
+#Include lib\WAVlib.ahk
+#Include lib\PianoNotes.ahk
+#Include lib\Sounds.ahk
 #Include InputHookManager\InputHookClient.ahk
 ;@Ahk2Exe-AddResource InputHookManager\InputHookManager.ahk, INPUTHOOKMANAGER.AHK
 #Include src\Globals.ahk
@@ -198,6 +201,7 @@ F_ValidateIniLibSections() 			;fills in ini_LoadLib[] and ini_ShowTipsLib[]
 F_CheckCreateLogFolder()
 
 F_LoadSignalingParams()				;tu jestem
+F_LoadSounds()
 ; 3. Load content of configuration file into configuration variables. The configuration variable names start with "ini_" prefix.
 ;Read all variables from specified language .ini file. In order to distinguish GUI text from any other string or variable used in this script, the GUI strings are defined with prefix "t_".
 F_LoadGUIPos()
@@ -467,16 +471,13 @@ F_EvBH_R1R2()
 F_EvBH_R3R4()
 F_EvBH_R7R8()
 F_EvBH_S1()
-F_EvBH_S2()
 F_EvBH_S3()
 F_EvMH_R3R4()
-F_EvMH_S1()
 F_EvMH_S2()
 F_EvUH_R1R2()
 F_EvUH_R3R4()
 F_EvUH_R7R8()
 F_EvUH_S1()
-F_EvUH_S2()
 F_EvUH_S3()
 F_EvTt_R1R2()
 F_EvTt_R3R4()

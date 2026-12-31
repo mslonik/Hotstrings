@@ -17,7 +17,11 @@ USED_LIBRARIES = ["AcademicDegrees", "CircledNumbers", "AbbreviationsPolish"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 HELPERS = r'''
-global T_Sent := "", T_File := "", T_Posted := ""
+global T_Sent := "", T_File := "", T_Posted := "", T_Played := ""
+T_WavPlay(Wav, *)	;length [ms]
+{
+	global T_Played .= Round(NumGet(Wav, 46, "UInt") * 1000 / NumGet(Wav, 24, "UInt")) " "
+}
 T_Log(Text) => FileAppend(Text "`n", "*", "UTF-8")
 T_OnError(e, *)
 {
@@ -101,7 +105,6 @@ def isolate_commands(text):
     text = replace(text, "V1_Try(() => WinActivate(Title))", "0")
     text = replace(text, "	Hotkey(Key, Wrapped[Action], Options)", "	T_Hotkey(Key, Wrapped[Action], Options)")
     text = replace(text, "		Run(Target, Dir, Options, &Pid)", '		T_RunProgram(Target)')
-    text = replace(text, "	SoundBeep(", "	;SoundBeep(")
     return replace(text, 'V1_Try(() => FileSelect(Options, Root, Title, V1_Filter(Filter)), "")', "T_File")
 
 
@@ -139,6 +142,8 @@ if STEPS.endswith("steps_layers.ahk"):  # the switch in the menu Configuration, 
     write(connection, replace(replace(read(connection), '"UseInputHookManager", "0"', '"UseInputHookManager", "1"'), "T_InputHookClient(", "T_Client("))
 window = os.path.join(OUT, "src", "LayersGui.ahk")
 write(window, replace(read(window), 'W.Gui.Show("AutoSize"', 'T_Show(W, "AutoSize"'))
+sounds = os.path.join(OUT, "lib", "Sounds.ahk")  # nothing is played, only the length of each sound is recorded
+write(sounds, replace(read(sounds), "F_WavPlay(", "T_WavPlay("))
 variables = os.path.join(OUT, "src", "Globals.ahk")  # the real ShiftFunctions must not be restarted by a test
 write(variables, replace(read(variables), 'c_ShiftFunctions := "ShiftFunctions"', 'c_ShiftFunctions := "HotstringsTestDummy"'))
 folder = os.path.join(OUT, "AppData", "HotstringsV2", "Libraries")
