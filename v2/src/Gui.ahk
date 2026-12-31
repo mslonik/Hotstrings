@@ -1362,6 +1362,42 @@ F_GuiEvents()
 		V1_Gui("GuiEvents: Show", "Center AutoSize", A_ScriptName . ":" . A_Space . TransA["Events: signalling"])
 
 	F_GuiMain("Disabled")
+	OnMessage(0x200, F_SliderTip)	;WM_MOUSEMOVE
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_EvNow(Name)	;value which is displayed now in the window "Events: signaling", e.g. "EvMH_S2". The variable of the same name gets it not before Submit, i.e. "Apply": thanks to that F_EvTab3 knows what was changed
+{
+	global	;assume-global mode of operation
+	return V1_GuiControlGet("", Id%Name%)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_SliderTip(wParam, lParam, Msg, Hwnd)	;the mouse was moved over a window of the application: value of the slider is displayed next to the cursor
+{
+	global	GuiEventsHwnd, HotstringDelay
+	local	Ctrl := GuiCtrlFromHwnd(Hwnd)
+	if (Ctrl and Ctrl.Type = "Slider")
+		F_SliderTipUpdate(Hwnd), SetTimer(F_SliderTipUpdate, 100)
+	else if (!WinExist("ahk_id" GuiEventsHwnd) and !WinExist("ahk_id" HotstringDelay))	;windows with sliders were closed
+		OnMessage(0x200, F_SliderTip, 0)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_SliderTipUpdate(Hwnd := 0)	;also called by timer: the value may be changed with the wheel or with keys, and the mouse may leave the slider
+{
+	static	Slider := 0, Previous := "", c_WhichToolTip := 20	;own number: other tooltips are not touched
+	local	X := 0, Y := 0, Over := 0, Text := ""
+
+	MouseGetPos(&X, &Y, , &Over, 2)
+	if (Hwnd)
+		Slider := Hwnd
+	else if (Over != Slider)
+	{
+		SetTimer(, 0), ToolTip(, , , c_WhichToolTip), Previous := ""
+		return
+	}
+	if (!GetKeyState("LButton", "P"))	;when the slider is dragged, Windows displays the value itself
+		Text := SendMessage(0x400, 0, 0, Slider)	;TBM_GETPOS
+	if (Text " " X " " Y != Previous)
+		ToolTip(Text, , , c_WhichToolTip), Previous := Text " " X " " Y
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GuiMain(Parameter)	;Parameter := {"Enabled", "Disabled"}
@@ -2383,13 +2419,13 @@ F_EvTt_B4()	;Event Tooltip (is triggered) Button Cancel
 F_EvTt_S2()
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvTt_T18, EvTt_S2)
+	V1_GuiControl("", IdEvTt_T18, F_EvNow("EvTt_S2"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvTt_S1()
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvTt_T8, TransA["Timeout value [ms]"] . ":" . A_Space . EvTt_S1)
+	V1_GuiControl("", IdEvTt_T8, TransA["Timeout value [ms]"] . ":" . A_Space . F_EvNow("EvTt_S1"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvTt_R3R4()
@@ -2527,7 +2563,7 @@ F_EvUH_B1() ;Event Undo Hotstring (is triggered) Button Tooltip test
 F_EvUH_B2()	;Event Undo Hotstring (is triggered) Button Sound test
 {
 	global ;assume-global mode
-	F_PlayTone(T_Sounds.Frequency(EvUH_DDL1), EvUH_S3)
+	F_PlayTone(T_Sounds.Frequency(F_EvNow("EvUH_DDL1")), F_EvNow("EvUH_S3"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvUH_B3()	;Event Undo Hotstring (is triggered) Button Apply
@@ -2616,19 +2652,19 @@ F_EvUH_B5()	;Event Undo Hotstring (is triggered) Button Cancel
 F_EvUH_S3()
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvUH_T14, TransA["Sound duration [ms]"] . ":" . A_Space . EvUH_S3)
+	V1_GuiControl("", IdEvUH_T14, TransA["Sound duration [ms]"] . ":" . A_Space . F_EvNow("EvUH_S3"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvUH_DDL1()	;a note was chosen: it is played at once. It becomes a setting after Apply or Close
 {
 	global ;assume-global mode
-	F_PlayTone(T_Sounds.Frequency(EvUH_DDL1), EvUH_S3)
+	F_PlayTone(T_Sounds.Frequency(F_EvNow("EvUH_DDL1")), F_EvNow("EvUH_S3"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvUH_S1()
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvUH_T7, TransA["Timeout value [ms]"] . ":" . A_Space . EvUH_S1)
+	V1_GuiControl("", IdEvUH_T7, TransA["Timeout value [ms]"] . ":" . A_Space . F_EvNow("EvUH_S1"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvUH_R3R4()
@@ -2779,19 +2815,19 @@ F_EvMH_B3()	;Button Close
 F_EvMH_B1()	;Sound test
 {
 	global ;assume-global mode
-	F_PlayTone(T_Sounds.Frequency(EvMH_DDL1), EvMH_S2)
+	F_PlayTone(T_Sounds.Frequency(F_EvNow("EvMH_DDL1")), F_EvNow("EvMH_S2"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvMH_S2()	;Sound duration
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvMH_T8, TransA["Sound duration [ms]"] . ":" . A_Space . EvMH_S2)
+	V1_GuiControl("", IdEvMH_T8, TransA["Sound duration [ms]"] . ":" . A_Space . F_EvNow("EvMH_S2"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvMH_DDL1()	;a note was chosen: it is played at once. It becomes a setting after Apply or Close
 {
 	global ;assume-global mode
-	F_PlayTone(T_Sounds.Frequency(EvMH_DDL1), EvMH_S2)
+	F_PlayTone(T_Sounds.Frequency(F_EvNow("EvMH_DDL1")), F_EvNow("EvMH_S2"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvMH_R3R4()
@@ -3410,7 +3446,7 @@ F_EvBH_B1() ;Events Basic Hotstring (is triggered) Button Tooltip test
 F_EvBH_B2()	;Events Basic Hotstring (is triggered) Button Sound test
 {
 	global ;assume-global mode
-	F_PlayTone(T_Sounds.Frequency(EvBH_DDL1), EvBH_S3)
+	F_PlayTone(T_Sounds.Frequency(F_EvNow("EvBH_DDL1")), F_EvNow("EvBH_S3"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvBH_B5()	;Events Basic Hotstring (is triggered) Button Cancel
@@ -3498,19 +3534,19 @@ F_EvBH_B4()	;Events Basic Hotstring (is triggered) Button Close
 F_EvBH_S3()
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvBH_T14, TransA["Sound duration [ms]"] . ":" . A_Space . EvBH_S3)
+	V1_GuiControl("", IdEvBH_T14, TransA["Sound duration [ms]"] . ":" . A_Space . F_EvNow("EvBH_S3"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvBH_DDL1()	;a note was chosen: it is played at once. It becomes a setting after Apply or Close
 {
 	global ;assume-global mode
-	F_PlayTone(T_Sounds.Frequency(EvBH_DDL1), EvBH_S3)
+	F_PlayTone(T_Sounds.Frequency(F_EvNow("EvBH_DDL1")), F_EvNow("EvBH_S3"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvBH_S1()
 {
 	global ;assume-global mode
-	V1_GuiControl("", IdEvBH_T7, TransA["Timeout value [ms]"] . ":" . A_Space . EvBH_S1)
+	V1_GuiControl("", IdEvBH_T7, TransA["Timeout value [ms]"] . ":" . A_Space . F_EvNow("EvBH_S1"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GuiEvents_LoadValues()
@@ -6287,11 +6323,13 @@ F_GuiHSdelay()
 ,	NewWinPosY := Round(Window1Y + (Window1H / 2) - (Window2H / 2))
 	
 	V1_Gui("HSDel: Show", "x" . NewWinPosX . A_Space . "y" . NewWinPosY . A_Space . "AutoSize")
+	OnMessage(0x200, F_SliderTip)	;WM_MOUSEMOVE
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_HSdelay()
 {
 	global	;assume-global mode
+	ini_CPDelay := V1_GuiControlGet("", IdHD_S1)	;in AutoHotkey 1.1 variable of a slider was changed together with the slider
 	V1_GuiControl("", IdHD_T1, TransA["Clipboard paste delay in [ms]:"] . A_Space . ini_CPDelay . "`n`n" . TransA["This option is valid"])
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

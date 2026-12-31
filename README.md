@@ -687,7 +687,7 @@ Click with the right mouse button on the table:
 
 ![Events window](docs/pictures/events.png)
 
-Three events can have a sound: a hotstring was written, a menu is waiting, the last hotstring was undone. A sound is one of 88 notes of a piano: number of the key from left to right, name of the note, frequency. It is played as soon as you choose it, so you can go through the list with the keys ↑ and ↓. The slider sets the duration.
+Three events can have a sound: a hotstring was written, a menu is waiting, the last hotstring was undone. A sound is one of 88 notes of a piano: number of the key from left to right, name of the note, frequency. It is played as soon as you choose it, so you can go through the list with the keys ↑ and ↓. The slider sets the duration; its value is displayed next to it and when the mouse pointer is over the slider. Choose *Apply* or *Close* to keep the changes. If the list is still open, the first click outside only closes it, so click *Apply* once more.
 
 ![Sound of a menu](docs/pictures/sounds.png)
 </details>

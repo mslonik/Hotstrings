@@ -87,13 +87,72 @@ Notes()	;sounds: 88 notes of a piano
 		Expect(SendMessage(0x146, 0, 0, IdEv%P%_DDL1), 88, "number of notes"), Expect(ControlGetText(IdEv%P%_DDL1), ["51 B4 493.8833", "47 G4 391.9954", "54 D5 587.3295"][A_Index])
 	ChooseTab("GuiEvents", "EvTab3", 2), Expect(Played(() => 0), "", "nothing is played when a tab is displayed")
 	Expect(Played(() => Choose(IdEvMH_DDL1, 61)), "250 ", "the note is played at once"), Expect(Played(() => Press(IdEvMH_B1)), "250 ", "button Sound test"), Expect(Saved("Event_MenuHotstring", "MHSF"), "391.9954", "before Apply"), Expect(InStr(SoundFiles(), "61_"), 0)
-	V1_GuiControl("", IdEvMH_S2, 600), V1_Gui("GuiEvents: Submit", "NoHide"), Press(IdEvMH_B2), Expect(Saved("Event_MenuHotstring", "MHSF") " " Saved("Event_MenuHotstring", "MHSD"), "880.0000 600", "Apply"), Expect(InStr(SoundFiles(), "61_A5_880_0000_Hz_600_ms.wav") > 0, 1, SoundFiles())
+	UserKey(IdEvMH_S2, 0x22, 7), Press(IdEvMH_B2), Expect(Saved("Event_MenuHotstring", "MHSF") " " Saved("Event_MenuHotstring", "MHSD"), "880.0000 600", "Apply"), Expect(InStr(SoundFiles(), "61_A5_880_0000_Hz_600_ms.wav") > 0, 1, SoundFiles())
 	Expect(Played(() => F_PlayTone(ini_MHSF, ini_MHSD)), "600 ")
-	ChooseTab("GuiEvents", "EvTab3", 1), ChooseTab("GuiEvents", "EvTab3", 2), V1_GuiControl("", IdEvMH_S2, 900), T_Answer := "No", Told("have not applied", () => ChooseTab("GuiEvents", "EvTab3", 1)), Expect(V1_GuiControlGet("", IdEvMH_S2), 600, "changed length was not noticed in version 1"), T_Answer := "Yes"
+	ChooseTab("GuiEvents", "EvTab3", 1), ChooseTab("GuiEvents", "EvTab3", 2), UserKey(IdEvMH_S2, 0x22, 6), Expect(V1_GuiControlGet("", IdEvMH_S2), 900), T_Answer := "No", Told("have not applied", () => ChooseTab("GuiEvents", "EvTab3", 1)), Expect(V1_GuiControlGet("", IdEvMH_S2), 600, "changed length was not noticed in version 1"), T_Answer := "Yes"
 	ChooseTab("GuiEvents", "EvTab3", 2), Choose(IdEvMH_DDL1, 40), T_Answer := "No", Told("have not applied", () => ChooseTab("GuiEvents", "EvTab3", 1)), Expect(ControlGetText(IdEvMH_DDL1), "61 A5 880.0000", "answer No"), T_Answer := "Yes"
-	ChooseTab("GuiEvents", "EvTab3", 2), Choose(IdEvMH_DDL1, 47), V1_GuiControl("", IdEvMH_S2, 250), V1_Gui("GuiEvents: Submit", "NoHide"), Press(IdEvMH_B3), Expect(Saved("Event_MenuHotstring", "MHSF") " " Saved("Event_MenuHotstring", "MHSD"), "391.9954 250", "Close")
+	ChooseTab("GuiEvents", "EvTab3", 2), Choose(IdEvMH_DDL1, 47), UserKey(IdEvMH_S2, 0x21, 7), Press(IdEvMH_B3), Expect(Saved("Event_MenuHotstring", "MHSF") " " Saved("Event_MenuHotstring", "MHSD"), "391.9954 250", "Close")
 }
 Step("sounds of events", Notes)
+ChosenSound(Tab, P, Slider, Label, Test, Apply, Section, Key, Before)	;what is seen and heard before and after Apply
+{
+	global
+	local Id := "IdEv" P "_", D := V1_GuiControlGet("", %Id Slider%), Heard := (Fn) => (V1_SetVar("T_Notes", ""), Fn(), Sleep(40), T_Notes), Text := () => RegExReplace(ControlGetText(%Id Label%), ".*: ")
+	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", Tab), Press(%Id (P = "MH" ? "R3" : "R7")%), Expect(Text(), D, "text when the tab is displayed")
+	UserKey(%Id Slider%, 0x22), Expect(V1_GuiControlGet("", %Id Slider%), D + 50, "slider"), Expect(Text(), D + 50, "text next to the slider"), Expect(Heard(() => Press(%Id Test%)), Before "|" D + 50 " ", "Sound test after moving the slider")
+	Expect(Heard(() => Choose(%Id "DDL1"%, 61)), "880.0000|" D + 50 " ", "chosen note"), Expect(Heard(() => Choose(%Id "DDL1"%, 40)), "261.6256|" D + 50 " ", "next note"), Expect(Heard(() => Press(%Id Test%)), "261.6256|" D + 50 " ", "Sound test after choosing")
+	Press(%Id Apply%), Expect(Saved(Section, Key "F") " " Saved(Section, Key "D"), "261.6256 " D + 50, "Apply"), Expect(Heard(() => F_PlayTone(ini_%Key%F, ini_%Key%D)), "261.6256|" D + 50 " ", "used at once")
+	Choose(%Id "DDL1"%, F_KeyNearest(Before)), UserKey(%Id Slider%, 0x21), Expect(Text(), D, "text after moving back"), Press(%Id (P = "MH" ? "R4" : "R8")%), P = "MH" ? Press(%Id "R3"%) : 0, Press(%Id Apply%), Expect(Saved(Section, Key "F") " " Saved(Section, Key "D"), Before " " D), GuiEventsGuiClose()
+}
+Step("sound of a hotstring: list, slider, test, Apply", () => ChosenSound(1, "BH", "S3", "T14", "B2", "B3", "Event_BasicHotstring", "OHS", "493.8833"))
+Step("sound of a menu: list, slider, test, Apply", () => ChosenSound(2, "MH", "S2", "T8", "B1", "B2", "Event_MenuHotstring", "MHS", "391.9954"))
+Step("sound of undo: list, slider, test, Apply", () => ChosenSound(3, "UH", "S3", "T14", "B2", "B3", "Event_UndoHotstring", "UHS", "587.3295"))
+MovedSliders()	;the text next to each slider follows it
+{
+	global
+	local Item, V, Key
+	F_GuiEvents()
+	for Item in [[1, "BH_S1", "BH_T7", ["R1", "R3"]], [1, "BH_S3", "BH_T14", ["R7"]], [2, "MH_S2", "MH_T8", ["R3"]], [3, "UH_S1", "UH_T7", ["R1", "R3"]], [3, "UH_S3", "UH_T14", ["R7"]], [4, "Tt_S1", "Tt_T8", ["R1", "R3"]], [4, "Tt_S2", "Tt_T18", ["R1"]]]
+	{
+		ChooseTab("GuiEvents", "EvTab3", Item[1])	;only an active slider can be moved: its tab is displayed, the sound or timeout is switched on
+		for Key in Item[4]
+			Press(IdEv%SubStr(Item[2], 1, 2)%_%Key%)
+		V := V1_GuiControlGet("", IdEv%Item[2]%), Key := V > V1_SliderMiddle(IdEv%Item[2]%) ? 0x21 : 0x22, UserKey(IdEv%Item[2]%, Key), Expect(V1_GuiControlGet("", IdEv%Item[2]%) != V, 1, Item[2] " did not move"), Expect(RegExReplace(ControlGetText(IdEv%Item[3]%), ".*: "), V1_GuiControlGet("", IdEv%Item[2]%), Item[2])
+		UserKey(IdEv%Item[2]%, Key = 0x21 ? 0x22 : 0x21), Expect(V1_GuiControlGet("", IdEv%Item[2]%), V, Item[2])
+	}
+	F_GuiEvents_LoadValues(), V1_Gui("GuiEvents: Submit", "NoHide"), GuiEventsGuiClose()
+}
+V1_SliderMiddle(Hwnd) => (SendMessage(0x401, 0, 0, Hwnd) + SendMessage(0x402, 0, 0, Hwnd)) // 2	;TBM_GETRANGEMIN, TBM_GETRANGEMAX
+Step("text next to each slider", MovedSliders)
+SliderTip(Hwnd)	;the mouse is over the slider: tooltip with the value
+{
+	local T := 0, Text := ""
+	PostMessage(0x200, 0, 5 << 16 | 20, Hwnd), Sleep(30)
+	for T in WinGetList("ahk_class tooltips_class32 ahk_pid " DllCall("GetCurrentProcessId"))
+		if (IsShown(T))
+			Text .= ControlGetText(T)
+	return Text
+}
+TipsOfSliders()
+{
+	global
+	local Id
+	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", 2), Expect(SliderTip(IdEvMH_DDL1), "", "only sliders have it")
+	Expect(SliderTip(IdEvMH_S2), "250", "menu"), UserKey(IdEvMH_S2, 0x22), Expect(SliderTip(IdEvMH_S2), "300", "after moving"), UserKey(IdEvMH_S2, 0x21)
+	Sleep(400), Expect(WinGetList("ahk_class tooltips_class32 ahk_pid " DllCall("GetCurrentProcessId")).Length, 0, "it disappears when the mouse is somewhere else")
+	for Id in [IdEvBH_S1, IdEvBH_S3, IdEvUH_S1, IdEvUH_S3, IdEvTt_S1, IdEvTt_S2]
+		Expect(SliderTip(Id), V1_GuiControlGet("", Id), "slider " A_Index)
+	GuiEventsGuiClose()
+}
+Step("tooltip of a slider", TipsOfSliders)
+ChangedDelay()	;clipboard delay
+{
+	global
+	local D := ini_CPDelay
+	HK37_F7(), UserKey(IdHD_S1, 0x27, 3), Expect(V1_GuiControlGet("", IdHD_S1), D + 3), Expect(InStr(ControlGetText(IdHD_T1), " " D + 3 "`n") > 0, 1, "text: " ControlGetText(IdHD_T1)), Expect(SliderTip(IdHD_S1), D + 3)
+	HSDelGuiClose(), Expect(ini_CPDelay " " Saved("Configuration", "ClipBoardPasteDelay"), D + 3 " " D + 3), HK37_F7(), Expect(V1_GuiControlGet("", IdHD_S1), D + 3), UserKey(IdHD_S1, 0x25, 3), HSDelGuiClose(), Expect(ini_CPDelay, D)
+}
+Step("clipboard delay can be changed", ChangedDelay)
 OldFrequencies()	;settings of version 4.1.0
 {
 	V1_IniWrite(400, ini_HADConfig, "Event_MenuHotstring", "MHSF"), V1_IniWrite(32767, ini_HADConfig, "Event_BasicHotstring", "OHSF"), V1_IniWrite("x", ini_HADConfig, "Event_UndoHotstring", "UHSF"), F_LoadSignalingParams(), F_LoadSounds()

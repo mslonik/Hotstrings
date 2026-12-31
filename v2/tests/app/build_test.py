@@ -17,9 +17,14 @@ USED_LIBRARIES = ["AcademicDegrees", "CircledNumbers", "AbbreviationsPolish"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 HELPERS = r'''
-global T_Sent := "", T_File := "", T_Posted := "", T_Played := ""
-T_WavPlay(Wav, *)	;length [ms]
+global T_Sent := "", T_File := "", T_Posted := "", T_Played := "", T_Notes := ""
+T_WavPlay(Wav, *)	;length [ms]; frequency|length
 {
+	global T_Notes
+	local Name, Tone
+	for Name, Tone in o_Sounds.Tones
+		if (Tone = Wav)
+			T_Notes .= Name " "
 	global T_Played .= Round(NumGet(Wav, 46, "UInt") * 1000 / NumGet(Wav, 24, "UInt")) " "
 }
 T_Log(Text) => FileAppend(Text "`n", "*", "UTF-8")

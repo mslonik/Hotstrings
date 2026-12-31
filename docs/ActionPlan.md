@@ -26,7 +26,8 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 | 18 | Release 4.1.0: *ReadMe*, start-up script, *InputHookManager* 1.1.1, *ShiftFunctions* 2.2.0 | done on 2026-12-30 |
 | 19 | Folders *v1* and *v2*, old files in *Archive* | done on 2026-12-30 |
 | 20 | *Events: styling*: own color can be typed (fault also in version 1) | done on 2026-12-31 |
-| 21 | Sounds in the background, 88 piano notes instead of the frequency slider | done on 2026-12-31, waits for the manual test |
+| 21 | Sounds in the background, 88 piano notes instead of the frequency slider | done on 2026-12-31 |
+| 22 | Sounds after the manual test: chosen note is played at once, text and tooltip show the value of each slider, clipboard delay (*F7*) can be changed again | done on 2027-01-01, waits for the manual test |
 
 ## 2. Repositories
 

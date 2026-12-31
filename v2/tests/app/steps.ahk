@@ -32,6 +32,11 @@ Expect(Actual, Expected, What := "")
 }
 Press(Hwnd) => (SendMessage(0xF5, 0, 0, Hwnd), Sleep(20))	;BM_CLICK
 Choose(Hwnd, Position) => (ControlChooseIndex(Position, Hwnd), Sleep(20))
+UserKey(Hwnd, Code, Times := 1)	;e.g. 0x22: PgDn, as a user moves a slider
+{
+	loop Times
+		SendMessage(0x100, Code, 0, Hwnd), SendMessage(0x101, Code, 0, Hwnd), Sleep(20)
+}
 ChooseTab(Window, Variable, Position) => (SendMessage(0x1330, Position - 1, 0, T_V1.Guis[Window].Vars[Variable]), Sleep(20))	;TCM_SETCURFOCUS
 IsShown(Hwnd) => DllCall("IsWindowVisible", "Ptr", Hwnd)
 Set(Pairs*)
