@@ -3680,6 +3680,14 @@ F_GuiStyling_Section(TabId)
 	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B8" . A_Space . "g" . "F_EventsStyling_B8", TransA["Cancel"])
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ColorField(Hwnd)	;"custom" was chosen: own color can be typed. The hint must not be the content of the field any more: together with the limit of 6 characters nothing could be typed. Now it is a grey text, which disappears when something is typed
+{
+	global	;assume-global mode of operation
+	V1_GuiControl("", Hwnd, "")
+	SendMessage(0x1501, true, StrPtr(TransA["HTML color RGB value, e.g. 00FF00"]), Hwnd)	;EM_SETCUEBANNER; true: displayed also if the field is active, but still empty
+	V1_GuiControl("Enable", Hwnd)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EventsStyling_DDL_TypefaceCol(WhichItem)
 {
 	global ;assume-global mode of operation
@@ -3689,7 +3697,7 @@ F_EventsStyling_DDL_TypefaceCol(WhichItem)
 	OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
 	DynVarRef1 := "Id" . WhichItem . "styling_E2"
 	if (OutputVarTemp = "custom")
-		V1_GuiControl("Enable", %DynVarRef1%)
+		F_ColorField(%DynVarRef1%)
 	else
 	{
 		V1_GuiControl("", %DynVarRef1%, TransA["HTML color RGB value, e.g. 00FF00"])
@@ -3720,7 +3728,7 @@ F_EventsStyling_DDL_BackgCol(WhichItem)
 	OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
 	DynVarRef1 := "Id" . WhichItem . "styling_E1"
 	if (OutputVarTemp = "custom")
-		V1_GuiControl("Enable", %DynVarRef1%)
+		F_ColorField(%DynVarRef1%)
 	else
 	{
 		V1_GuiControl("", %DynVarRef1%, TransA["HTML color RGB value, e.g. 00FF00"])
