@@ -697,6 +697,8 @@ Three events can have a sound: a hotstring was written, a menu is waiting, the l
 <details>
 <summary>Events: styling</summary>
 
+Choose a color in the list: the field next to it shows its RGB value. To use any other color, click the field and type the value, e.g. *FFE4B5* or *#FFE4B5*; the list then shows *custom*. The button *Test styling* displays a preview, *Apply* saves the settings.
+
 ![Styling window](docs/pictures/styling.png)
 </details>
 
@@ -896,7 +898,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 

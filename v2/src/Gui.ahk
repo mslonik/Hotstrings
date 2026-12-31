@@ -3674,7 +3674,8 @@ F_GuiStyling_Section(TabId)
 	V1_GuiControl("+g", %DynVarRef%, T_SBackgroundColorInfo)
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	V1_Gui("EventsStyling: Add", "DropDownList", "HwndId" . TabId . "styling_DDL1" . A_Space . "v" . TabId . "S_DDL1" . A_Space . "g" . "F_EventsStyling_DDL1", TransA["black"] . "|" . TransA["silver"] . "|" . TransA["gray"] . "|" . TransA["white"] . "||" . TransA["maroon"] . "|" . TransA["red"] . "|" . TransA["purple"] . "|" . TransA["fuchsia"] . "|" . TransA["green"] . "|" . TransA["lime"] . "|" . TransA["olive"] . "|" . TransA["yellow"] . "|" . TransA["navy"] . "|" . TransA["blue"] . "|" . TransA["teal"] . "|" . TransA["aqua"] . "|" . TransA["custom"])
-	V1_Gui("EventsStyling: Add", "Edit", "HwndId" . TabId . "styling_E1" . A_Space . "Limit6", TransA["HTML color RGB value, e.g. 00FF00"])
+	V1_Gui("EventsStyling: Add", "Edit", "HwndId" . TabId . "styling_E1" . A_Space . "Limit7", TransA["HTML color RGB value, e.g. 00FF00"])	;7: with #
+	F_ColorFieldPrepare(TabId, 1)
 	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B1" . A_Space . "g" . "F_EventsStyling_B1", TransA["Restore default"])
 	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T3", TransA["Typeface color"] . ":")
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize + 2 . A_Space . "norm" . A_Space . "c" . c_FontColorHighlighted, c_FontType)
@@ -3684,7 +3685,8 @@ F_GuiStyling_Section(TabId)
 	V1_GuiControl("+g", %DynVarRef%, T_STypefaceColor)
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	V1_Gui("EventsStyling: Add", "DropDownList", "HwndId" . TabId . "styling_DDL2" . A_Space . "v" . TabId . "S_DDL2" . A_Space . "g" . "F_EventsStyling_DDL2", TransA["black"] . "||" . TransA["silver"] . "|" . TransA["gray"] . "|" . TransA["white"] . "|" . TransA["maroon"] . "|" . TransA["red"] . "|" . TransA["purple"] . "|" . TransA["fuchsia"] . "|" . TransA["green"] . "|" . TransA["lime"] . "|" . TransA["olive"] . "|" . TransA["yellow"] . "|" . TransA["navy"] . "|" . TransA["blue"] . "|" . TransA["teal"] . "|" . TransA["aqua"] . "|" . TransA["custom"])
-	V1_Gui("EventsStyling: Add", "Edit", "HwndId" . TabId . "styling_E2" . A_Space . "Limit6", TransA["HTML color RGB value, e.g. 00FF00"])
+	V1_Gui("EventsStyling: Add", "Edit", "HwndId" . TabId . "styling_E2" . A_Space . "Limit7", TransA["HTML color RGB value, e.g. 00FF00"])	;7: with #
+	F_ColorFieldPrepare(TabId, 2)
 	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B2" . A_Space . "g" . "F_EventsStyling_B2", TransA["Restore default"])
 	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T5", TransA["Typeface font"] . ":")
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize + 2 . A_Space . "norm" . A_Space . "c" . c_FontColorHighlighted, c_FontType)
@@ -3718,29 +3720,63 @@ F_GuiStyling_Section(TabId)
 	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B8" . A_Space . "g" . "F_EventsStyling_B8", TransA["Cancel"])
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ColorField(Hwnd)	;"custom" was chosen: own color can be typed. The hint must not be the content of the field any more: together with the limit of 6 characters nothing could be typed. Now it is a grey text, which disappears when something is typed
+F_ColorCode(Name)	;RGB value of a color from the list; "" for "custom"
+{
+	global	TransA
+	static	Codes := Map("black", "000000", "silver", "C0C0C0", "gray", "808080", "white", "FFFFFF", "maroon", "800000", "red", "FF0000", "purple", "800080", "fuchsia", "FF00FF"
+		, "green", "008000", "lime", "00FF00", "olive", "808000", "yellow", "FFFF00", "navy", "000080", "blue", "0000FF", "teal", "008080", "aqua", "00FFFF")
+	local	Color := "", Code := ""
+	for Color, Code in Codes
+		if (TransA[Color] = Name)
+			return Code
+	return ""
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ColorField(TabId, No)	;the field shows RGB value of the color which was chosen in the list. "custom": the last value stays, so it can be changed
 {
 	global	;assume-global mode of operation
-	V1_GuiControl("", Hwnd, "")
-	SendMessage(0x1501, true, StrPtr(TransA["HTML color RGB value, e.g. 00FF00"]), Hwnd)	;EM_SETCUEBANNER; true: displayed also if the field is active, but still empty
-	V1_GuiControl("Enable", Hwnd)
+	local	Code := F_ColorCode(V1_GuiControlGet("", Id%TabId%styling_DDL%No%))
+	if (Code != "")
+		V1_GuiControl("", Id%TabId%styling_E%No%, Code)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ColorFieldPrepare(TabId, No)
+{
+	global	;assume-global mode of operation
+	local	Hwnd := Id%TabId%styling_E%No%
+	SendMessage(0x1501, true, StrPtr(TransA["HTML color RGB value, e.g. 00FF00"]), Hwnd)	;EM_SETCUEBANNER: grey hint, displayed only if the field is empty
+	V1_GuiControl("+g", Hwnd, F_ColorTyped.Bind(TabId, No))
+	GuiCtrlFromHwnd(Hwnd).OnEvent("Focus", (Ctrl, *) => SetTimer(F_ColorSelect.Bind(Ctrl.Hwnd), -1))
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ColorTyped(TabId, No, *)	;content of the field was changed. If it is not the color from the list any more, the list shows "custom"
+{
+	global	;assume-global mode of operation
+	local	Hwnd := Id%TabId%styling_E%No%, Text := V1_GuiControlGet("", Hwnd)
+	if (InStr(Text, "#"))	;#00FF00, as on web pages
+	{
+		V1_GuiControl("", Hwnd, StrReplace(Text, "#")), SendMessage(0xB1, 7, 7, Hwnd)	;EM_SETSEL: to the end
+		return
+	}
+	if (Text != F_ColorCode(V1_GuiControlGet("", Id%TabId%styling_DDL%No%)))
+		V1_GuiControl("ChooseString", Id%TabId%styling_DDL%No%, TransA["custom"])
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ColorSelect(Hwnd)	;after the first click whole value is selected, so a new one can be typed at once. The next click works as usual
+{
+	local	Selected := 0
+	if (GetKeyState("LButton"))	;wait until the button is released
+		return SetTimer(F_ColorSelect.Bind(Hwnd), -30)
+	if (!DllCall("IsWindow", "Ptr", Hwnd) or DllCall("GetFocus", "Ptr") != Hwnd)
+		return
+	Selected := SendMessage(0xB0, 0, 0, Hwnd)	;EM_GETSEL
+	if ((Selected & 0xFFFF) = (Selected >> 16 & 0xFFFF))	;nothing was selected with the mouse
+		SendMessage(0xB1, 0, -1, Hwnd)	;EM_SETSEL
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EventsStyling_DDL_TypefaceCol(WhichItem)
 {
-	global ;assume-global mode of operation
-	local OutputVarTemp := "",	DynVarRef1 := ""		;dynamic variable: https://www.autohotkey.com/docs/Language.htm#dynamic-variables
-
-	DynVarRef1 := "Id" . WhichItem . "styling_DDL2"
-	OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
-	DynVarRef1 := "Id" . WhichItem . "styling_E2"
-	if (OutputVarTemp = "custom")
-		F_ColorField(%DynVarRef1%)
-	else
-	{
-		V1_GuiControl("", %DynVarRef1%, TransA["HTML color RGB value, e.g. 00FF00"])
-		V1_GuiControl("Disable", %DynVarRef1%)
-	}
+	F_ColorField(WhichItem, 2)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EventsStyling_DDL2()
@@ -3759,19 +3795,7 @@ F_EventsStyling_DDL2()
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EventsStyling_DDL_BackgCol(WhichItem)
 {
-	global ;assume-global mode of operation
-	local OutputVarTemp := "",	DynVarRef1 := ""		;dynamic variable: https://www.autohotkey.com/docs/Language.htm#dynamic-variables
-
-	DynVarRef1 := "Id" . WhichItem . "styling_DDL1"
-	OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
-	DynVarRef1 := "Id" . WhichItem . "styling_E1"
-	if (OutputVarTemp = "custom")
-		F_ColorField(%DynVarRef1%)
-	else
-	{
-		V1_GuiControl("", %DynVarRef1%, TransA["HTML color RGB value, e.g. 00FF00"])
-		V1_GuiControl("Disable", %DynVarRef1%)
-	}
+	F_ColorField(WhichItem, 1)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EventsStyling_DDL1()
@@ -3796,30 +3820,25 @@ F_EventsStyling_B1()	;button: Restore default, background color
 		Case TransA["Triggerstring tips styling"]:
 			ini_TTBgrCol := "white"
 			V1_GuiControl("ChooseString", IdTTstyling_DDL1, ini_TTBgrCol)
-			V1_GuiControl("", IdTTstyling_E1, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdTTstyling_E1)
+			F_ColorField("TT", 1)
 
 		Case TransA["Hotstring menu styling"]:
 			ini_HMBgrCol := "white"
 			V1_GuiControl("ChooseString", IdHMstyling_DDL1, ini_HMBgrCol)
-			V1_GuiControl("", IdHMstyling_E1, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdHMstyling_E1)
+			F_ColorField("HM", 1)
 		Case TransA["Active triggerstring tips styling"]:
 			ini_ATBgrCol := "green"
 			V1_GuiControl("ChooseString", IdATstyling_DDL1, ini_ATBgrCol)
-			V1_GuiControl("", IdATstyling_E1, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdATstyling_E1)
+			F_ColorField("AT", 1)
 		Case TransA["Tooltip: `"Hotstring was triggered`""]:
 			ini_HTBgrCol := "yellow"
 			V1_GuiControl("ChooseString", IdHTstyling_DDL1, ini_HTBgrCol)
-			V1_GuiControl("", IdHTstyling_E1, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdHTstyling_E1)
+			F_ColorField("HT", 1)
 
 		Case TransA["Tooltip: `"Undid the last hotstring`""]:
 			ini_UHBgrCol := "yellow"
 			V1_GuiControl("ChooseString", IdUHstyling_DDL1, ini_UHBgrCol)
-			V1_GuiControl("", IdUHstyling_E1, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdUHstyling_E1)
+			F_ColorField("UH", 1)
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -3832,30 +3851,25 @@ F_EventsStyling_B2()	;button: Restore default, typeface color
 		Case TransA["Triggerstring tips styling"]:
 			ini_TTTyFaceCol := "black"
 			V1_GuiControl("ChooseString", IdTTstyling_DDL2, ini_TTTyFaceCol)
-			V1_GuiControl("", IdTTstyling_E2, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdTTstyling_E2)
+			F_ColorField("TT", 2)
 
 		Case TransA["Hotstring menu styling"]:
 			ini_HMTyFaceCol := "black"
 			V1_GuiControl("ChooseString", IdHMstyling_DDL2, ini_HMTyFaceCol)
-			V1_GuiControl("", IdHMstyling_E2, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdHMstyling_E2)
+			F_ColorField("HM", 2)
 		Case TransA["Active triggerstring tips styling"]:
 			ini_ATTyFaceCol := "black"
 			V1_GuiControl("ChooseString", IdATstyling_DDL2, ini_ATTyFaceCol)
-			V1_GuiControl("", IdATstyling_E2, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdATstyling_E2)
+			F_ColorField("AT", 2)
 		Case TransA["Tooltip: `"Hotstring was triggered`""]:
 			ini_HTTyFaceCol := "black"
 			V1_GuiControl("ChooseString", IdHTstyling_DDL2, ini_HTTyFaceCol)
-			V1_GuiControl("", IdHTstyling_E2, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdHTstyling_E2)
+			F_ColorField("HT", 2)
 
 		Case TransA["Tooltip: `"Undid the last hotstring`""]:
 			ini_UHTyFaceCol := "black"
 			V1_GuiControl("ChooseString", IdUHstyling_DDL2, ini_UHTyFaceCol)
-			V1_GuiControl("", IdUHstyling_E2, TransA["HTML color RGB value, e.g. 00FF00"])
-			V1_GuiControl("Disable", IdUHstyling_E2)
+			F_ColorField("UH", 2)
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -3934,7 +3948,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (TTS_DDL1 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdTTstyling_E1)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("TTDemo: Destroy")
@@ -3946,7 +3960,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (TTS_DDL2 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdTTstyling_E2)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("TTDemo: Destroy")
@@ -3974,7 +3988,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (HMS_DDL1 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdHMstyling_E1)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("HMDemo: Destroy")
@@ -3986,7 +4000,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (HMS_DDL2 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdHMstyling_E2)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("HMDemo: Destroy")
@@ -4013,7 +4027,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (ATS_DDL1 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdATstyling_E1)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("ATDemo: Destroy")
@@ -4025,7 +4039,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (ATS_DDL2 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdATstyling_E2)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("ATDemo: Destroy")
@@ -4052,7 +4066,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (HTS_DDL1 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdHTstyling_E1)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("HTDemo: Destroy")
@@ -4064,7 +4078,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (HTS_DDL2 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdHTstyling_E2)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("HTDemo: Destroy")
@@ -4096,7 +4110,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (UHS_DDL1 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdUHstyling_E1)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("UHDemo: Destroy")
@@ -4108,7 +4122,7 @@ F_EventsStyling_B5()	;button: Test styling
 			if (UHS_DDL2 = "custom")
 			{
 				OutputVarTemp := V1_GuiControlGet("", IdUHstyling_E2)
-				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+				if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 				{
 					V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 					V1_Gui("UHDemo: Destroy")
@@ -4155,7 +4169,7 @@ F_EventsStyling_Apply(WhichTab)
 	{
 		DynVarRef1 := "Id" . WhichTab . "styling_E1"
 		OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
-		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 			{
 				V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 				V1_Gui(WhichTab . "Demo: Destroy")
@@ -4173,7 +4187,7 @@ F_EventsStyling_Apply(WhichTab)
 	{
 		DynVarRef1 := "Id" . WhichTab . "styling_E2"
 		OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
-		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 			{
 				V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 				V1_Gui(WhichTab . "Demo: Destroy")
@@ -4273,7 +4287,7 @@ F_EventsStyling_Close(WhichTab)
 	{
 		DynVarRef1 := "Id" . WhichTab . "styling_E1"
 		OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
-		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 		{
 			V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 			V1_Gui(WhichTab . "Demo: Destroy")
@@ -4291,7 +4305,7 @@ F_EventsStyling_Close(WhichTab)
 	{
 		DynVarRef1 := "Id" . WhichTab . "styling_E2"
 		OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
-		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}"))
+		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
 		{
 			V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 			V1_Gui(WhichTab . "Demo: Destroy")
@@ -4340,6 +4354,7 @@ F_EventsStyling_Close(WhichTab)
 	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "TypefaceFont")
 	DynVarRef1 	:= "ini_" . WhichTab . "TySize"
 	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "TypefaceSize")
+	V1_Gui("EventsStyling: Hide")
 	F_DestroySubGui(WhatGuiToDestroy := WhichTab . "Demo")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -4347,7 +4362,7 @@ F_EventsStyling_B7()	;button: Close
 {
 	global ;assume-global mode of operation
 
-	V1_Gui("EventsStyling: 	Submit")
+	V1_Gui("EventsStyling: 	Submit", "NoHide")	;it is hidden by F_EventsStyling_Close, if values are right
 	Switch EventsStylingTab3, false
 	{
 		Case TransA["Triggerstring tips styling"]:				F_EventsStyling_Close("TT")
@@ -4439,13 +4454,14 @@ F_EventsStylingTab3_Update(WhichItem, OneTime*)
 ,	DynVarRef8 := "Previous"	. WhichItem . "S_DDL4"
 
 	if (%DynVarRef1% != %DynVarRef2%) or (%DynVarRef3% != %DynVarRef4%) or (%DynVarRef5% != %DynVarRef6%) or (%DynVarRef7% != %DynVarRef8%)
+	or (%DynVarRef2% = "custom" and V1_GuiControlGet("", Id%WhichItem%styling_E1) != ini_%WhichItem%BgrColCus) or (%DynVarRef4% = "custom" and V1_GuiControlGet("", Id%WhichItem%styling_E2) != ini_%WhichItem%TyFaceColCus)
 	{
 		V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
 		if (V1_MsgResult = "Yes")	;here MsgBox threadis over
 			F_EventsStyling_Apply(WhichItem), F_EventsStylingTab3_Update(WhichItem, true)	;button: Apply
 		if (V1_MsgResult = "No")	;restore previous values to each GuiControl
 		{
-			if (%DynVarRef1% != %DynVarRef2%)	;if (TTS_DDL1 != PreviousTTS_DDL1)
+			if (%DynVarRef1% != %DynVarRef2% or %DynVarRef2% = "custom")	;if (TTS_DDL1 != PreviousTTS_DDL1)
 			{
 				DynVarRef1 := "Id" . WhichItem . "styling_DDL1"
 				V1_GuiControl("ChooseString", %DynVarRef1%, %DynVarRef2%)
@@ -4456,7 +4472,7 @@ F_EventsStylingTab3_Update(WhichItem, OneTime*)
 					V1_GuiControl("", %DynVarRef1%, %DynVarRef2%)
 				}
 			}
-			if (%DynVarRef3% != %DynVarRef4%)	;if (TTS_DDL2 != PreviousTTS_DDL2)
+			if (%DynVarRef3% != %DynVarRef4% or %DynVarRef4% = "custom")	;if (TTS_DDL2 != PreviousTTS_DDL2)
 			{
 				DynVarRef3 := "Id" . WhichItem . "styling_DDL2"
 				V1_GuiControl("ChooseString", %DynVarRef3%, %DynVarRef4%)
@@ -4678,10 +4694,6 @@ F_GuiEventsStyling_DetermineConstants(Which)
 ,	DynVarRef := "Id" . Which . "styling_B8"
 	V1_GuiControl("Move", %DynVarRef%, "x+" . v_xNext . A_Space . "y+" . v_yNext)
 	
-	DynVarRef := "Id" . Which . "styling_E1"
-	V1_GuiControl("Disable", %DynVarRef%)
-	DynVarRef := "Id" . Which . "styling_E2"
-	V1_GuiControl("Disable", %DynVarRef%)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GS_LV_Dynamic(TabId)
@@ -4695,10 +4707,9 @@ F_GS_LV_Dynamic(TabId)
 ,	DynVarRef4 := "ini_" . 	TabId . "BgrColCus"
 	V1_GuiControl("ChooseString", %DynVarRef1%, %DynVarRef2%)
 	if (%DynVarRef2% = "custom")
-	{
 		V1_GuiControl("", %DynVarRef3%, %DynVarRef4%)
-		V1_GuiControl("Enable", %DynVarRef3%)
-	}
+	else
+		F_ColorField(TabId, 1)
 
 	DynVarRef1 := "Id" . 	TabId . "styling_DDL2"
 ,	DynVarRef2 := "ini_" . 	TabId . "TyFaceCol"
@@ -4706,10 +4717,9 @@ F_GS_LV_Dynamic(TabId)
 ,	DynVarRef4 := "ini_" . 	TabId . "TyFaceColCus"
 	V1_GuiControl("ChooseString", %DynVarRef1%, %DynVarRef2%)
 	if (%DynVarRef2% = "custom")
-	{
 		V1_GuiControl("", %DynVarRef3%, %DynVarRef4%)
-		V1_GuiControl("Enable", %DynVarRef3%)
-	}
+	else
+		F_ColorField(TabId, 2)
 
 	DynVarRef1 := "Id" . 	TabId . "styling_DDL3"
 ,	DynVarRef2 := "ini_" . 	TabId . "TyFaceFont"

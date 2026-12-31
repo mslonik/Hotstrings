@@ -27,7 +27,8 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 | 19 | Folders *v1* and *v2*, old files in *Archive* | done on 2026-12-30 |
 | 20 | *Events: styling*: own color can be typed (fault also in version 1) | done on 2026-12-31 |
 | 21 | Sounds in the background, 88 piano notes instead of the frequency slider | done on 2026-12-31 |
-| 22 | Sounds after the manual test: chosen note is played at once, text and tooltip show the value of each slider, clipboard delay (*F7*) can be changed again | done on 2027-01-01, waits for the manual test |
+| 22 | Sounds after the manual test: chosen note is played at once, text and tooltip show the value of each slider, clipboard delay (*F7*) can be changed again | done on 2027-01-01, sounds accepted |
+| 23 | *Events: styling*: the field always shows the RGB value of the chosen color and any value can be typed there | done on 2027-01-01, waits for the manual test |
 
 ## 2. Repositories
 
@@ -227,6 +228,14 @@ Ideas, not decided yet:
 ## 9. Tests
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: libraries, database, import and export of .ahk, pipeline, order of programs.
-- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk` and `steps_styling.ahk` it presses all buttons and keys, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
+- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk`, `steps_styling.ahk` and `steps_colors.ahk` it presses all buttons and keys, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
 
 They do not use the keyboard and only read the libraries.
+
+Rules for a reported fault, after two faults (sounds, colors) which the tests did not find:
+
+1. The expected behaviour is written down first, in the words of the person who reported the fault. If something is not clear, ask.
+2. The test starts from the same state as in the report, e.g. the window just after opening, and only does what a user can do: click, choose, type.
+3. The test has to fail before the repair with the same symptom as in the report.
+4. The result is compared with an independent source, not with the same table or function as in the program.
+5. At the end a picture of the window is compared with the picture from the report.
