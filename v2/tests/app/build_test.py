@@ -135,6 +135,8 @@ for name in ["lib", "src", "InputHookManager"]:
 shutil.copyfile(STEPS, os.path.join(OUT, "steps_list.ahk"))
 main = os.path.join(OUT, "HotstringsV2.ahk")
 write(main, isolate_main(read(main), read(os.path.join(HERE, "steps.ahk"))))
+if STEPS.endswith("steps_start_app.ahk"):  # the second answer to the question at the first start
+    write(main, replace(read(main), 'T_Answer := "Yes", T_Window', 'T_Answer := "No", T_Window'))
 commands = os.path.join(OUT, "lib", "CmdV1.ahk")
 write(commands, isolate_commands(read(commands)))
 windows = os.path.join(OUT, "lib", "GuiV1.ahk")

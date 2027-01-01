@@ -61,9 +61,18 @@ Levels()	;"the same menu section ... but below", "grayed out" if InputHookManage
 Step("menu: SendLevel and MinSendLevel", Levels)
 AboutVersion()
 {
-	F_GuiAbout(), Expect(InStr(WinGetText(MyAboutGuiHwnd), "4.1.1") > 0, 1, WinGetText(MyAboutGuiHwnd)), MyAboutGuiClose()
+	F_GuiAbout(), Expect(InStr(WinGetText(MyAboutGuiHwnd), "4.2.0") > 0, 1, WinGetText(MyAboutGuiHwnd)), MyAboutGuiClose()
 }
-Step("About: version 4.1.1", AboutVersion)
+Step("About: version 4.2.0", AboutVersion)
+Convert()	;'Bring back Convert to executable (.exe) in the menu of Hotstrings'. The conversion itself: Test_ConvertToExe.ahk
+{
+	global
+	local M := T_V1.Menus["AppSubmenu"].Handle, P := Item(M, "Convert to executable (.exe)"), Old := T_ConvertToExe.GetOwnPropDesc("Convert"), Exe := ""
+	Expect(P != 0, 1, "position of the menu"), Expect(P.Grey, 0), T_ConvertToExe.DefineProp("Convert", {Call: (This, Script, File, *) => (Exe := File, "")}), T_Messages := ""
+	SendMessage(0x111, P.Id, 0, HS3GuiHwnd), T_Settle(), Expect(Exe, A_ScriptDir "\HotstringsV2.exe"), Expect(InStr(T_Messages, "Do you want to continue?") > 0 and InStr(T_Messages, "has been created") > 0, 1, T_Messages)
+	T_Answer := "No", Exe := "", SendMessage(0x111, P.Id, 0, HS3GuiHwnd), T_Settle(), T_Answer := "Yes", Expect(Exe, "", "answer No"), T_ConvertToExe.DefineProp("Convert", Old)
+}
+Step("menu: Convert to executable (.exe)", Convert)
 ; - - - - - - - - - - - - - - ⓘ - - - - - - - - - - - - - -
 Tip()	;visible tooltips of this program: number|text
 {

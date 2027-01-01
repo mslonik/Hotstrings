@@ -28,7 +28,7 @@ State: **approved by the author on 2026-12-29, steps 1 to 3 accepted on 2026-12-
 ```
             keyboard
                |
-      InputHookManager  ------>  KeyboardAndMouseStats (future: only watches)
+      InputHookManager  ------>  KeyboardAndMouseStats (only watches)
                |
                |  asks, one after another, if they are running:
                |
@@ -171,7 +171,7 @@ Each step ends with a manual test by the author. The next one starts after accep
 | 2 | *InputHookManager* as a separate program, *Hotstrings* is connected | Tests of safety: a program is busy, stops answering, is closed in the middle of typing; the manager is closed |
 | 3 | *ShiftFunctions* is connected (separate branch of its repository) | Its present tests; all functions with and without *Hotstrings* |
 | 4 | *ReadMe*, *HotstringsStartup.ps1*, release 4.1.0 with the counter of menu positions | Installation from the beginning |
-| later | *KeyboardAndMouseStats* as a watching program | |
+| 5 | *KeyboardAndMouseStats* as a watching program: *InputHookManager* 1.3.0, done on 2027-01-01 | Real keyboard hook, also when the manager is closed in the meantime |
 
 ### Known difficulties
 

@@ -1,6 +1,6 @@
 # Action plan: Hotstrings for AutoHotkey 2.x
 
-State on 2027-01-01, version 4.1.1, branches `master` and `v2-upgrade`.
+State on 2027-01-01, version 4.2.0 (the last release: 4.1.1), branches `master` and `v2-upgrade`.
 
 ## 1. Status
 
@@ -43,7 +43,11 @@ State on 2027-01-01, version 4.1.1, branches `master` and `v2-upgrade`.
 | 35 | *Shortcut (hotkey) definition*: field in its own row, *Left* and *Right Windows key modifier*; the same key for two functions is refused also if its modifiers were given in another order | done, 4.1.1 |
 | 36 | Silent mode works again: since February 2023 (version 1) the parameter `l` was not read | done, 4.1.1 |
 | 37 | Content of the repository *Hotstrings-Help* checked, updated and moved to the *ReadMe* | done on 2027-01-01 |
-| 38 | Release 4.1.1 | 2027-01-01 |
+| 38 | Release 4.1.1 | tag on 2027-01-01, the release is published by the author |
+| 39 | *KeyboardAndMouseStats* connected with *InputHookManager* 1.3.0 as a program which only watches: codes of released keys, no characters, no questions | done on 2027-01-01, waits for the manual test |
+| 40 | *Convert to executable (.exe)* in the menus of *Hotstrings*, *ShiftFunctions* 2.3.0 and *KeyboardAndMouseStats* (one kind: 64-bit, not compressed) | done, 4.2.0, waits for the manual test |
+| 41 | The first start: one question about the location of files instead of three | done, 4.2.0, waits for the manual test |
+| 42 | Excluded programs (issues 43 and 44) | design: *docs/ExcludedPrograms.md*, waits for decisions |
 
 ## 2. Repositories
 
@@ -229,21 +233,19 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 
 ## 8. Next steps
 
-1. Everyday work with 4.1.1, also after sleep of the computer.
-2. *KeyboardAndMouseStats* connected with *InputHookManager* as a watching program (not decided yet).
+1. Everyday work with 4.2.0, also after sleep of the computer.
+2. Excluded programs, after decisions in *docs/ExcludedPrograms.md*.
 
 Ideas, not decided yet:
 
-- Menu *Application* → *Convert to executable (.exe)* is not active in version 2: it looks for the compiler in another folder and uses files of AutoHotkey 1. Conversion as described in the ReadMe works.
 - Faster *F10*: now 3 to 5 s with 10 000 definitions.
-- One question about the location of files at the first start instead of three.
 - Automatic update instead of unpacking the .zip file.
 - Pictures (P): copying to the clipboard has been switched off since v1, because the library *Gdip* was removed.
 
 ## 9. Tests
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: libraries, database, import and export of .ahk, pipeline, order of programs.
-- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk`, `steps_styling.ahk`, `steps_colors.ahk`, `steps_close.ahk`, `steps_close_styling.ahk`, `steps_apphot.ahk` and `steps_menus.ahk` it presses all buttons and keys, with `-Steps steps_main.ahk` it checks that no controls of the main window overlap, with `-Steps steps_silent.ahk` it starts the application in silent mode, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
+- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk`, `steps_styling.ahk`, `steps_colors.ahk`, `steps_close.ahk`, `steps_close_styling.ahk`, `steps_apphot.ahk` and `steps_menus.ahk` it presses all buttons and keys, with `-Steps steps_main.ahk` it checks that no controls of the main window overlap, with `-Steps steps_silent.ahk` it starts the application in silent mode, with `-Steps steps_start.ahk` and `steps_start_app.ahk` it checks the first start, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
 
 They do not use the keyboard and only read the libraries.
 

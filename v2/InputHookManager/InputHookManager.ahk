@@ -1,10 +1,11 @@
 ﻿/*
-	InputHookManager 1.2.0
+	InputHookManager 1.3.0
 	Purpose:	The only program which reads the keyboard for connected programs, e.g. Hotstrings. It asks them about each character, holds keys back during a replacement of a text, and writes the new text.
 	How to run:	It is started and closed automatically by connected programs, see InputHookClient.ahk. There is no icon and there are no settings.
 	Safety:	Keys go directly to the screen, corrections follow. If this program or a connected one stops working, ordinary typing works.
 			Keys are held back only when a text is being replaced, a menu is displayed or the next letter has to be a capital, and only as long as the connected program works.
 			Tab and Enter do more than a character: Tab moves to the next field, Enter sends a message. They are held back for a moment if they may end a triggerstring.
+			Programs which only watch (Position 0) are never asked, so nobody waits for them. They get codes of released keys, no characters.
 	Privacy:	Only keys which are not handled yet are kept, in memory. Nothing is saved and nothing is sent anywhere, except of the programs connected on this computer.
 	License:	MIT, see LICENSE.
 	Repository:	https://github.com/mslonik/InputHookManager
@@ -18,7 +19,7 @@ if (!IsSet(T_IsTest))	;set only by tests
 
 class T_InputHookManager
 {
-	static Version := "1.2.0", Title := "InputHookManager", Magic := 0x49484D31	;number of the protocol: "IHM1"
+	static Version := "1.3.0", Title := "InputHookManager", Magic := 0x49484D31	;number of the protocol: "IHM1"
 	static Event := {Char: 1, KeyDown: 2, KeyUp: 3, Forget: 4, MenuChar: 5, Welcome: 6, HookChanged: 7, Closing: 8}
 	static AnswerTime := 100, KeysAnswerTime := 1000, WriteTime := 3000, KeyTime := 40, SilentTime := 5000, EndTime := 5000, StartTime := 15000, ProbeTime := 60000	;ms
 	static WatchedKeys := Map(0x08, 1, 0xA0, 1, 0xA1, 1, 0x25, 1, 0x26, 1, 0x27, 1, 0x28, 1, 0x24, 1, 0x23, 1, 0x21, 1, 0x22, 1, 0x2D, 1, 0x2E, 1, 0x1B, 1)	;Backspace, Shifts, arrows, Home, End, PgUp, PgDn, Insert, Delete, Esc
@@ -48,7 +49,7 @@ class T_InputHookManager
 	__New()
 	{
 		this.Programs := [], this.Queue := [], this.Asked := "", this.Owner := "", this.IsMenu := false, this.LastCommand := 0, this.Seq := 0
-		this.Hook := "", this.Holder := "", this.Level := 1, this.LastKey := 0, this.LastShift := 0, this.Shifts := Map(), this.HeldKey := 0, this.OutLevel := 0, this.Active := 0, this.IsPumping := false, this.IsSending := false
+		this.Hook := "", this.Holder := "", this.Watcher := "", this.Level := 1, this.LastKey := 0, this.LastShift := 0, this.Shifts := Map(), this.HeldKey := 0, this.OutLevel := 0, this.Active := 0, this.IsPumping := false, this.IsSending := false
 		this.EmptySince := this.Now(), this.EndTime := T_InputHookManager.StartTime, this.IsProbed := true, this.LastProbe := 0, this.Told := "", this.IsKeyCaught := false
 	}
 
@@ -96,6 +97,38 @@ class T_InputHookManager
 		else
 			H.KeyOpt("{All}", "N")
 		return H
+	}
+
+	NewWatcher()	;hook for programs which only watch. It has its own level: they may want to see only keys pressed by the user
+	{
+		local H := InputHook("V L0")
+		H.KeyOpt("{All}", "N"), H.OnKeyUp := ObjBindMethod(this, "OnWatchedKeyUp")
+		return H
+	}
+
+	UpdateWatcher()	;it exists only if it is necessary
+	{
+		local Program, Lowest := 101
+		for Program in this.Programs
+			if (Program.IsWatcher)
+				Lowest := Min(Lowest, Program.Level)
+		if (Lowest = 101 and this.Watcher)
+			this.Watcher.Stop(), this.Watcher := ""
+		else if (Lowest < 101 and !this.Watcher)
+			this.Watcher := this.NewWatcher(), this.Watcher.MinSendLevel := Lowest, this.Watcher.Start()
+		else if (this.Watcher)
+			this.Watcher.MinSendLevel := Lowest
+	}
+
+	OnWatchedKeyUp(Hook, Vk, Sc)	;no queue and no answers: each key is counted, also if it is held back or erased
+	{
+		local Program
+		Critical("On")
+		if (Vk = 0xE8)	;see Probe()
+			return
+		for Program in this.Programs
+			if (Program.IsWatcher)
+				this.Post(Program, T_InputHookManager.Event.KeyUp, 0, Vk | Sc << 8)
 	}
 
 	OnHookEnd(Hook)	;the holder is full
@@ -264,7 +297,7 @@ class T_InputHookManager
 		while (Rest.Length)
 		{
 			Program := Rest.RemoveAt(1)
-			if (Program.IsSilent or Program.Position <= Item.After or !this.IsFor(Program, Item))
+			if (Program.IsWatcher or Program.IsSilent or Program.Position <= Item.After or !this.IsFor(Program, Item))
 				continue
 			if (!this.IsCaught(Item, Program, Rest))	;a program which holds the next character is asked before the character is written
 				this.WriteItem(Item)
@@ -348,6 +381,8 @@ class T_InputHookManager
 		if (this.Holder)
 			return
 		this.Holder := this.NewHook(true), this.Holder.Count := 0, this.Holder.IsClosed := false, this.Holder.Start()
+		if (this.Watcher)	;a hook does not get keys which are blocked by a hook started later
+			this.Watcher.Stop(), this.Watcher.Start()
 	}
 
 	Release()
@@ -460,7 +495,7 @@ class T_InputHookManager
 
 	Hello(Hwnd, Name, Position, Level)
 	{
-		local Old := this.Find(Hwnd), Index := 1, Program := {Hwnd: Hwnd, Name: Name, Position: Position, Level: Level, OutLevel: 0, Pending: [], IsSilent: false, IsAllKeys: false, IsCatching: false, IsKeyCatching: false}	;Pending: events without an answer
+		local Old := this.Find(Hwnd), Index := 1, Program := {Hwnd: Hwnd, Name: Name, Position: Position, Level: Level, IsWatcher: Position = 0, OutLevel: 0, Pending: [], IsSilent: false, IsAllKeys: false, IsCatching: false, IsKeyCatching: false}	;Pending: events without an answer
 		if (Old)
 			this.Bye(Old)
 		while (Index <= this.Programs.Length and this.Programs[Index].Position <= Position)
@@ -628,11 +663,12 @@ class T_InputHookManager
 
 	SetLevel(Program, Level)	;the lowest level of all connected programs is used
 	{
-		local P, Lowest := 100, Out := 0
-		Program.Level := Level
+		local P, Lowest := 101, Out := 0
+		Program.Level := Level, this.UpdateWatcher()
 		for P in this.Programs
-			Lowest := Min(Lowest, P.Level), Out := Max(Out, P.OutLevel)
-		this.Level := this.Programs.Length ? Max(1, Lowest) : 1	;0: this program would read its own texts
+			if (!P.IsWatcher)	;it has its own hook
+				Lowest := Min(Lowest, P.Level), Out := Max(Out, P.OutLevel)
+		this.Level := Lowest = 101 ? 1 : Max(1, Lowest)	;0: this program would read its own texts
 		this.OutLevel := Min(Out, this.Level - 1)
 		if (this.Hook)
 			this.Hook.MinSendLevel := this.Level

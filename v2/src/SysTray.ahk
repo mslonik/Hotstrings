@@ -716,104 +716,18 @@ F_StyleOfGUI()
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_CompileSubmenu()
+F_ConvertToExe()	;menu Application, Convert to executable (.exe). The icon is set by a directive of the compiler in HotstringsV2.ahk
 {
-	local v_TempOutStr := ""
-	Loop Parse, A_AhkPath, "`"\`""
-	{
-		if (InStr(A_LoopField, ".exe"))
-			break
-		v_TempOutStr .= A_LoopField . "\"
-	}
-	v_TempOutStr .= "Compiler" . "\" 
-	
-	if (FileExist(v_TempOutStr . "Ahk2Exe.exe"))
-	{
-		V1_Menu("AhkBitSubmenu", "Add", "64-bit", "F_Compile")
-		V1_Menu("AhkBitSubmenu", "Add", "32-bit", "F_Compile")
-		V1_Menu("CompileSubmenu", "Add", TransA["Standard executable (Ahk2Exe.exe)"], ":AhkBitSubmenu")
-		V1_Menu("AppSubmenu", "Add", TransA["Convert to executable (.exe)"], ":CompileSubmenu")
-	}
-	if (FileExist(v_TempOutStr . "upx.exe"))
-	{
-		V1_Menu("UpxBitSubmenu", "Add", "64-bit", "F_Compile")
-		V1_Menu("UpxBitSubmenu", "Add", "32-bit", "F_Compile")
-		V1_Menu("CompileSubmenu", "Add", TransA["Compressed executable (upx.exe)"], ":UpxBitSubmenu")
-	}
-	if (FileExist(v_TempOutStr . "mpress.exe"))
-	{
-		V1_Menu("MpressBitSubmenu", "Add", "64-bit", "F_Compile")
-		V1_Menu("MpressBitSubmenu", "Add", "32-bit", "F_Compile")
-		V1_Menu("CompileSubmenu", "Add", TransA["Compressed executable (mpress.exe)"], ":MpressBitSubmenu")
-	}
-	if (!FileExist(A_AhkPath)) ;if AutoHotkey isn't installed
-	{
-		V1_Menu("AppSubmenu", "Add", TransA["Convert to executable (.exe)"], "F_Compile")
-		V1_Menu("AppSubmenu", "Disable", TransA["Convert to executable (.exe)"])
-	}
+	T_ConvertToExe.Start(F_ConvertSay, {Translate: F_Text})
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_Compile()
-{	;https://www.autohotkey.com/boards/viewtopic.php?f=86&t=90196&p=398198#p398198
-	local v_TempOutStr := "" ;, v_TempOutStr2 := "", v_TempOutStr3 := ""
-	
-	SplitPath(A_AhkPath, , &v_TempOutStr)
-	v_TempOutStr .= "\" . "Compiler" . "\" 
-	Switch V1_A_ThisMenu, false
-	{
-		;Case TransA["Standard executable (Ahk2Exe.exe)"]:
-		Case "AhkBitSubmenu":
-		if (V1_A_ThisMenuItem = "64-bit")
-		{
-			if (FileExist(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe"))
-				V1_FileDelete(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe")
-			V1_RunWait(v_TempOutStr . "Ahk2Exe.exe" . A_Space . "/in"       . A_Space . v_ScriptDir . "\" . A_ScriptName . A_Space . "/out"      . A_Space . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe" . A_Space . "/icon"     . A_Space . v_ScriptDir . "\" . AppIcon . A_Space . "/bin"      . A_Space . "`"" . v_TempOutStr . "Unicode 64-bit.bin" . "`"" . A_Space . "/cp"       . A_Space . "65001" . A_Space . "/compress" . A_Space . "0")	;Unicode (UTF-8) ;. A_Space . "/ahk"      . A_Space . """" . v_TempOutStr . "\" . "AutoHotkey.exe" . """" ;not clear yet when this option should be applied
-			if (!V1_ErrorLevel)		
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The executable file is prepared by Ahk2Exe, but not compressed:"] . "`n`n" . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . ".exe" . "`n`n" . "/bin" . ":" . A_Space . "Unicode 64-bit.bin" . A_Space . "cp:" . A_Space . "65001" . A_Space . "(Unicode (UTF-8))" . "`n" . TransA["Built with Autohotkey.exe version"] . ":" . A_Space . A_AhkVersion)
-		}
-		if (V1_A_ThisMenuItem = "32-bit")
-		{
-			if (FileExist(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe"))
-				V1_FileDelete(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe")
-			V1_RunWait(v_TempOutStr . "Ahk2Exe.exe" . A_Space . "/in"       . A_Space . v_ScriptDir . "\" . A_ScriptName . A_Space . "/out"      . A_Space . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe" . A_Space . "/icon"     . A_Space . v_ScriptDir . "\" . AppIcon . A_Space . "/bin"      . A_Space . "`"" . v_TempOutStr . "Unicode 32-bit.bin" . "`"" . A_Space . "/cp"       . A_Space . "65001" . A_Space . "/compress" . A_Space . "0")	;Unicode (UTF-8) ;. A_Space . "/ahk"      . A_Space . """" . v_TempOutStr . "\" . "AutoHotkey.exe" . """" ;not clear yet when this option should be applied
-			if (!V1_ErrorLevel)		
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The executable file is prepared by Ahk2Exe, but not compressed:"] . "`n`n" . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . ".exe" . "`n`n" . "/bin" . ":" . A_Space . "Unicode 32-bit.bin" . A_Space . "cp:" . A_Space . "65001" . A_Space . "(Unicode (UTF-8))" . "`n" . TransA["Built with Autohotkey.exe version"] . ":" . A_Space . A_AhkVersion)
-		}
-		Case "UpxBitSubmenu":
-		if (V1_A_ThisMenuItem = "64-bit")
-		{
-			if (FileExist(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe"))
-				V1_FileDelete(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe")
-			V1_RunWait(v_TempOutStr . "Ahk2Exe.exe" . A_Space . "/in"   	. A_Space . v_ScriptDir . "\" . A_ScriptName . A_Space . "/out"  	. A_Space . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe" . A_Space . "/icon" 	. A_Space . v_ScriptDir . "\" . AppIcon . A_Space . "/bin"      . A_Space . "`"" . v_TempOutStr . "Unicode 64-bit.bin" . "`"" . A_Space . "/cp"   	. A_Space . "65001" . A_Space . "/compress" 	. A_Space . "2")	;Unicode (UTF-8) ;. A_Space . "/ahk"      . A_Space . """" . v_TempOutStr . "\" . "AutoHotkey.exe" . """" ;not clear yet when this option should be applied
-			if (!V1_ErrorLevel)		
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The executable file is prepared by Ahk2Exe and compressed by upx.exe:"] . "`n`n" . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . ".exe" . "`n`n" . "/bin" . ":" . A_Space . "Unicode 64-bit.bin" . A_Space . "cp:" . A_Space . "65001" . A_Space . "(Unicode (UTF-8))" . "`n" . TransA["Built with Autohotkey.exe version"] . ":" . A_Space . A_AhkVersion)
-		}
-		if (V1_A_ThisMenuItem = "32-bit")
-		{
-			if (FileExist(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe"))
-				V1_FileDelete(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe")
-			V1_RunWait(v_TempOutStr . "Ahk2Exe.exe" . A_Space . "/in"   	. A_Space . v_ScriptDir . "\" . A_ScriptName . A_Space . "/out"  	. A_Space . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe" . A_Space . "/icon" 	. A_Space . v_ScriptDir . "\" . AppIcon . A_Space . "/bin"      . A_Space . "`"" . v_TempOutStr . "Unicode 32-bit.bin" . "`"" . A_Space . "/cp"   	. A_Space . "65001" . A_Space . "/compress" 	. A_Space . "2")	;Unicode (UTF-8) ;. A_Space . "/ahk"      . A_Space . """" . v_TempOutStr . "\" . "AutoHotkey.exe" . """" ;not clear yet when this option should be applied
-			if (!V1_ErrorLevel)		
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The executable file is prepared by Ahk2Exe and compressed by upx.exe:"] . "`n`n" . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . ".exe" . "`n`n" . "/bin" . ":" . A_Space . "Unicode 32-bit.bin" . A_Space . "cp:" . A_Space . "65001" . A_Space . "(Unicode (UTF-8))" . "`n" . TransA["Built with Autohotkey.exe version"] . ":" . A_Space . A_AhkVersion)
-		}
-		Case "MpressBitSubmenu":
-		if (V1_A_ThisMenuItem = "64-bit")
-		{
-			if (FileExist(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe"))
-				V1_FileDelete(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe")
-			V1_RunWait(v_TempOutStr . "Ahk2Exe.exe" . A_Space . "/in" . A_Space . v_ScriptDir . "\" . A_ScriptName . A_Space . "/out" . A_Space . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe" . A_Space . "/icon" . A_Space . v_ScriptDir . "\" . AppIcon . A_Space . "/bin"      . A_Space . "`"" . v_TempOutStr . "Unicode 64-bit.bin" . "`"" . A_Space . "/cp"   	. A_Space . "65001" . A_Space . "/compress" . A_Space . "1")	;Unicode (UTF-8) ;. A_Space . "/ahk"      . A_Space . """" . v_TempOutStr . "\" . "AutoHotkey.exe" . """" ;not clear yet when this option should be applied
-			if (!V1_ErrorLevel)
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The executable file is prepared by Ahk2Exe and compressed by mpress.exe:"] . "`n`n" . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . ".exe" . "`n`n" . "/bin" . ":" . A_Space . "Unicode 64-bit.bin" . A_Space . "cp:" . A_Space . "65001" . A_Space . "(Unicode (UTF-8))" . "`n" . TransA["Built with Autohotkey.exe version"] . ":" . A_Space . A_AhkVersion)
-		}
-		if (V1_A_ThisMenuItem = "32-bit")
-		{
-			if (FileExist(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe"))
-				V1_FileDelete(v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe")
-			V1_RunWait(v_TempOutStr . "Ahk2Exe.exe" . A_Space . "/in" . A_Space . v_ScriptDir . "\" . A_ScriptName . A_Space . "/out" . A_Space . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . "." . "exe" . A_Space . "/icon" . A_Space . v_ScriptDir . "\" . AppIcon . A_Space . "/bin"      . A_Space . "`"" . v_TempOutStr . "Unicode 32-bit.bin" . "`"" . A_Space . "/cp"   	. A_Space . "65001" . A_Space . "/compress" . A_Space . "1")	;Unicode (UTF-8) ;. A_Space . "/ahk"      . A_Space . """" . v_TempOutStr . "\" . "AutoHotkey.exe" . """" ;not clear yet when this option should be applied
-			if (!V1_ErrorLevel)
-				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["The executable file is prepared by Ahk2Exe and compressed by mpress.exe:"] . "`n`n" . v_ScriptDir . "\" . SubStr(A_ScriptName, 1, -4) . ".exe" . "`n`n" . "/bin" . ":" . A_Space . "Unicode 32-bit.bin" . A_Space . "cp:" . A_Space . "65001" . A_Space . "(Unicode (UTF-8))" . "`n" . TransA["Built with Autohotkey.exe version"] . ":" . A_Space . A_AhkVersion)
-		}
-	}
+F_ConvertSay(Text, Kind)
+{
+	global	TransA, V1_MsgResult
+	if (Kind = "Progress")
+		return V1_TrayTip(SubStr(A_ScriptName, 1, -4), Text, "", "1")
+	V1_MsgBox(Kind = "Question" ? "36" : Kind = "Problem" ? "48" : "64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA[Kind = "Question" ? "question" : Kind = "Problem" ? "warning" : "information"], Text)
+	return V1_MsgResult
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ReloadApplication(params*)	;ItemName, ItemPos, MenuName

@@ -6013,9 +6013,9 @@ F_ChangeButtonNames()
 	if !WinExist(SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["question"] . A_Space . TransA["1 or 2"])
 	return  ; Keep waiting.
 	SetTimer(,0) ; If Label is omitted, A_ThisLabel will be used.
-	WinActivate()
 	V1_ControlSetText("Button1", "&1")
 	V1_ControlSetText("Button2", "&2")
+	WinActivate()	;may take a moment
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 F_UpdateSelHotLibDDL()

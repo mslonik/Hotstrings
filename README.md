@@ -220,15 +220,12 @@ The whole installation takes a few minutes. There is no installer: you download 
 
 ## 3. Run it for the first time
 
-Open the folder *v2* and double-click *HotstringsV2.ahk*. The application creates its files and asks where to put them:
+Open the folder *v2* and double-click *HotstringsV2.ahk*. The application asks once where to keep its files, and creates them:
 
 | Message | What to answer |
 | :--- | :--- |
-| *Config.ini does not exist. Where would you like to create it?* | **1**: in your user profile (`C:\Users\<your name>\AppData\Local\HotstringsV2`), recommended. **2**: next to the script. |
-| *The default Config.ini has been created…* | *OK* |
-| *English.txt does not exist. … Where would you like to create it?* | The same number as before. |
-| *There is no Libraries folder…* | *OK*. Libraries are downloaded in the next step. |
-| *Log does not exist. Where would you like to create it?* | The same number as before. |
+| *This is the first start of the application. Where would you like to keep its files…?* | **1**: in your user profile (`C:\Users\<your name>\AppData\Local\HotstringsV2`), recommended. **2**: next to the script, e.g. if you run it from a pendrive. |
+| *The files of the application have been created in this folder…* | *OK*. Libraries are downloaded in the next step. |
 
 Then the window *Introduction* appears. Close it with *OK*. The icon of *Hotstrings* (a flame) next to the clock shows that the application is running. (With the keyboard: *Win + B*, then arrows and *Enter*.) From now on all definitions work in all programs, and you do not need the main window for that.
 
@@ -747,7 +744,9 @@ If layers are used, *Hotstrings* does not read the keyboard itself. A small help
         +-- 1. ShiftFunctions (if you use it)
         |
         +-- 2. Hotstrings
-                  Layer 1  ->  Layer 2  ->  Layer 3
+        |         Layer 1  ->  Layer 2  ->  Layer 3
+        |
+        +-- KeyboardAndMouseStats (if you use it): only watches, it is never asked
 ```
 
 | Program | What it does |
@@ -755,6 +754,7 @@ If layers are used, *Hotstrings* does not read the keyboard itself. A small help
 | **InputHookManager** | Reads the keyboard, asks connected programs in fixed order, writes corrections to the screen. |
 | **Hotstrings** | Recognizes triggerstrings in all layers, displays tips, menus and windows, keeps your libraries. |
 | [**ShiftFunctions**](https://github.com/mslonik/ShiftFunctions) | A separate, optional program of the same author: *Shift* pressed after a letter gives a diacritic (`a` → `ą`), *Shift* pressed before it gives a capital letter. |
+| [**KeyboardAndMouseStats**](https://github.com/mslonik/KeyboardAndMouseStats) | A separate, optional program of the same author: counts how often each key is pressed. It gets only codes of released keys, no texts. |
 
 **Why does it have no icon?** Because there is nothing to set in it: all settings are in *Hotstrings*. It starts and closes together with *Hotstrings* and displays a message only if something goes wrong. If you want to see it, open the *Task Manager*: it is one more *AutoHotkey* on the list.
 
@@ -770,7 +770,7 @@ If two programs change what you type, somebody has to decide which one is the fi
 <details>
 <summary>Do I have to install it?</summary>
 
-No. It is a part of *Hotstrings* (folder *v2\InputHookManager*) and of *ShiftFunctions*. The first program which needs it starts it. It closes itself 5 seconds after the last one, and it needs about 12 MB of memory.
+No. It is a part of *Hotstrings* (folder *v2\InputHookManager*), *ShiftFunctions* and *KeyboardAndMouseStats*. The first program which needs it starts it. It closes itself 5 seconds after the last one, and it needs about 12 MB of memory.
 
 </details>
 
@@ -1086,11 +1086,14 @@ Please [describe it here](https://github.com/mslonik/Hotstrings/issues): what yo
 
 An executable (.exe) can be used on computers without AutoHotkey. Be prepared that antivirus programs often warn about executables made in this way.
 
-1. Install AutoHotkey 2 together with its compiler *Ahk2Exe* (AutoHotkey Dash → *Compile*).
-2. Download the whole folder *v2*.
-3. Run *Ahk2Exe*, choose *HotstringsV2.ahk* as *Source* and press *Convert*. Icon, version and base file are already defined inside of the script.
+1. Install AutoHotkey 2 together with its compiler *Ahk2Exe*: open *AutoHotkey Dash* from the Start menu and choose *Compile*. If the compiler is missing, you are asked whether to download it.
+2. Run *HotstringsV2.ahk*.
+3. In the main window choose the menu *Application* → *Convert to executable (.exe)* and answer *Yes*.
+4. After several seconds *HotstringsV2.exe* (64-bit) is ready, next to the script. It contains everything, also *InputHookManager*.
 
-The same from command line, in the folder *v2*:
+*ShiftFunctions* and *KeyboardAndMouseStats* have the same position in the menu of their icons next to the clock.
+
+From command line, in the folder *v2*:
 
 `"C:\Program Files\AutoHotkey\Compiler\Ahk2Exe.exe" /in HotstringsV2.ahk`
 
@@ -1130,6 +1133,7 @@ The same from command line, in the folder *v2*:
 | *v2/lib/WAVlib.ahk*, *PianoNotes.ahk* | Copies from [WAVgenerator](https://github.com/mslonik/WAVgenerator): files .wav and the list of 88 notes. |
 | *v2/src/Manager.ahk*, *LayersGui.ahk* | Connection with *InputHookManager*; window *Layers configuration*. |
 | *v2/src/ApplyClose.ahk* | Buttons *Apply*, *Close* and *Cancel*: the same rules for all windows with settings. |
+| *v2/lib/ConvertToExe.ahk* | Menu position *Convert to executable (.exe)*. *ShiftFunctions* and *KeyboardAndMouseStats* have copies. |
 | *v2/src/AppHot.ahk* | Lists of hotstrings and hotkeys which control the application, their windows and the .txt file; statistics. |
 | *v2/src/Shortcuts.ahk* | Window *Shortcut (hotkey) definitions*. |
 | *v2/InputHookManager/* | Copy of [InputHookManager](https://github.com/mslonik/InputHookManager): *InputHookManager.ahk* is the helper program which reads the keyboard, *InputHookClient.ahk* connects *Hotstrings* with it. |
@@ -1147,7 +1151,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 90` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ, shortcut window), `steps_silent.ahk` (silent mode), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 90` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ, shortcut window), `steps_silent.ahk` (silent mode), `steps_start.ahk` and `steps_start_app.ahk` (the first start, both answers), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 

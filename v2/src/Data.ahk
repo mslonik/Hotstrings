@@ -825,7 +825,8 @@ F_CheckCreateLibraryFolder()
 			V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . ini_HADL . "`n`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
 			ExitApp(ExitValue) ; subfolder wasn't created for some reason.
 		}
-		V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], F_Text("There is no Libraries subfolder and no library (*.csv) file exists!") . "`n`n" . F_Text("You can download free libraries later: menu Libraries → Download public libraries.") . "`n`n" . ini_HADL . "`n`n" . TransA["folder was created"] . ".")
+		if (!f_IsFirstStart)	;otherwise see F_TellAboutFolder
+			V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], F_Text("There is no Libraries subfolder and no library (*.csv) file exists!") . "`n`n" . F_Text("You can download free libraries later: menu Libraries → Download public libraries.") . "`n`n" . ini_HADL . "`n`n" . TransA["folder was created"] . ".")
 	}	
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------

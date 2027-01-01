@@ -19,7 +19,7 @@ Texts()	;all texts of the program are in the language file
 Step("texts are in the language file", Texts)
 UnusedTexts()	;a translator should not work on texts which are not displayed any more
 {
-	local Source := FileRead(A_ScriptDir "\HotstringsV2.ahk", "UTF-8"), Key, Unused := "", n := 0
+	local Source := FileRead(A_ScriptDir "\HotstringsV2.ahk", "UTF-8") FileRead(A_ScriptDir "\lib\ConvertToExe.ahk", "UTF-8"), Key, Unused := "", n := 0
 	loop files, A_ScriptDir "\src\*.ahk"
 		Source .= FileRead(A_LoopFileFullPath, "UTF-8")
 	Source := StrReplace(StrReplace(Source, '``"', '"'), "``;", ";")

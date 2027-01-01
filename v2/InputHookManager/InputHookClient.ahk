@@ -1,5 +1,5 @@
 ﻿/*
-	InputHookClient 1.2.0
+	InputHookClient 1.3.0
 	Purpose:	Connection of a program with InputHookManager. The program includes this file; InputHookManager.ahk has to be in the same folder.
 	How to use:	Client := T_InputHookClient("My program", 2, {Char: MyChar, KeyDown: MyKeyDown, KeyUp: MyKeyUp, Forget: MyForget, Lost: MyLost, HookChanged: MyHookChanged, Problem: MyProblem})
 			Client.Connect()
@@ -15,12 +15,12 @@
 
 class T_InputHookClient
 {
-	static Version := "1.2.0", Title := "InputHookManager", Magic := 0x49484D31	;the same as in InputHookManager.ahk
+	static Version := "1.3.0", Title := "InputHookManager", Magic := 0x49484D31	;the same as in InputHookManager.ahk
 	static Event := {Char: 1, KeyDown: 2, KeyUp: 3, Forget: 4, MenuChar: 5, Welcome: 6, HookChanged: 7, Closing: 8}
 	static File := RegExReplace(A_LineFile, "[^\\]+$") "InputHookManager.ahk", Resource := "*INPUTHOOKMANAGER.AHK"
 	static StartTime := 3000, WelcomeTime := 2000, CommandTime := 1000, KeepTime := 1000, OrderTime := 2500	;ms
 
-	__New(Name, Position, On, Level := 1)	;Position: order of questions, ShiftFunctions = 1, Hotstrings = 2. Level: texts sent by other scripts with a lower SendLevel are not read
+	__New(Name, Position, On, Level := 1)	;Position: order of questions, ShiftFunctions = 1, Hotstrings = 2; 0 = the program only watches: KeyUp is called for each released key, nothing else. Level: texts sent by other scripts with a lower SendLevel are not read
 	{
 		this.Name := Name, this.Position := Position, this.On := On, this.Level := Level
 		this.Manager := 0, this.IsWelcome := false, this.HookTime := 0, this.IsWriting := false, this.IsMenu := false, this.IsPaused := false, this.IsCatching := false, this.IsKeyCatching := false, this.OutLevel := "", this.Asked := 0

@@ -26,7 +26,7 @@ CoordMode("Mouse", "Screen")		; Only Screen makes sense for functions prepared i
 global AppIcon			:= "hotstrings.ico" ; Imagemagick: convert hotstrings.svg -alpha off -resize 96x96 -define icon:auto-resize="96,64,48,32,16" hotstrings.ico
 ;@Ahk2Exe-Let 			U_AppIcon=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% 	; Keep this line and the previous one together
 ;@Ahk2Exe-SetMainIcon  	%U_AppIcon%
-global AppVersion		:= "4.1.1"	;AutoHotkey 2, definitions in a database
+global AppVersion		:= "4.2.0"	;AutoHotkey 2, definitions in a database
 ;@Ahk2Exe-Let 			U_AppVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% ; Keep this line and the previous one together
 
 ;The compiler will be run at least once for each Base directive line. Only for .exe  Base it is possible to encrypt content!
@@ -82,6 +82,7 @@ global AppVersion		:= "4.1.1"	;AutoHotkey 2, definitions in a database
 #Include lib\WAVlib.ahk
 #Include lib\PianoNotes.ahk
 #Include lib\Sounds.ahk
+#Include lib\ConvertToExe.ahk
 #Include InputHookManager\InputHookClient.ahk
 ;@Ahk2Exe-AddResource InputHookManager\InputHookManager.ahk, INPUTHOOKMANAGER.AHK
 #Include src\Globals.ahk
@@ -200,6 +201,7 @@ F_CheckCreateLibraryFolder()
 F_OpenStore()						;database with definitions; new and changed .csv files are imported
 F_ValidateIniLibSections() 			;fills in ini_LoadLib[] and ini_ShowTipsLib[]
 F_CheckCreateLogFolder()
+F_TellAboutFolder()
 
 F_LoadSignalingParams()				;tu jestem
 F_LoadSounds()
@@ -406,7 +408,9 @@ V1_Menu("AutoStartSub", "Add", TransA["Default mode"], "F_AddToAutostart")
 V1_Menu("AutoStartSub", "Add", TransA["Silent mode"], "F_AddToAutostart")
 V1_Menu("AppSubmenu", "Add", TransA["Add to Autostart"], ":AutoStartSub")
 
-; F_CompileSubmenu()	;no longer used
+V1_Menu("AppSubmenu", "Add", F_Text("Convert to executable (.exe)"), "F_ConvertToExe")
+if (A_IsCompiled)
+	V1_Menu("AppSubmenu", "Disable", F_Text("Convert to executable (.exe)"))
 V1_Menu("AppSubmenu", "Add", TransA["Version / Update"], "F_GuiVersionUpdate")
 V1_Menu("AppSubmenu", "Add")
 F_AddEnDis("AppSubmenu", TransA["Log triggered hotstrings"], "SubmenuLog", "F_MenuLog")

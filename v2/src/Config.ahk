@@ -902,57 +902,32 @@ F_CheckCreateConfigIni()
 		return
 	}	
 
-	if (!FileExist(ini_HADConfig)) ;if Config.ini doesn't exist in default location 
+	F_AskForFolder()
+	if (!InStr(FileExist(v_ScriptDir), "D"))
+		F_CreateFolder(v_ScriptDir)
+	V1_FileAppend(StrReplace(ConfigIni, "HADL=`n", "HADL=" . ini_HADL . "`n"), ini_HADConfig)
+	if (V1_ErrorLevel)
 	{
-		SetTimer(F_ChangeButtonNames,50)
-		V1_MsgBox(c_MB_B_YesNo + c_MB_I_Question, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["question"] . A_Space . TransA["1 or 2"], "Config.ini" . A_Space . TransA["does not exist. Where would you like to create it?"] . "`n`n" . "1." . A_Space . TransA["Default location"] . ":" . "`n" . ini_HADConfig . "`n`n" . "2." . A_Space . TransA["Current script / application location"] . ":" . "`n" . A_ScriptDir)
-		if (V1_MsgResult = "Yes")	;1 = Default location
-		{
-			if ( !InStr(FileExist(v_ScriptDir), "D", A_StringCaseSense))				; if  there is no "Languages" subfolder 
-			{
-				V1_FileCreateDir(v_ScriptDir)
-				if (V1_ErrorLevel)
-				{
-					ExitValue := 9
-					V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . v_ScriptDir . "`n`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
-					ExitApp(ExitValue) ; subfolder wasn't created for some reason.
-				}	
-			}
-				V1_FileAppend(StrReplace(ConfigIni, "HADL=`n", "HADL=" . ini_HADL . "`n"), ini_HADConfig)
-				if (V1_ErrorLevel)
-				{
-					ExitValue := 14
-					V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], "Config.ini" . A_Space . TransA["file couldn't be created for some reason."] . A_Space . TransA["Exiting."] . "`n`n" . ini_HADConfig . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
-					ExitApp(ExitValue)		;Config.ini file couldn't be created for some reason. Exiting.
-				}
-				V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["information"], TransA["The default Config.ini has now been created in location:"] . "`n`n" . ini_HADConfig)
-			if (FileExist(c_AppDataLocal . "\" . SubStr(A_ScriptName, 1, -4) . "\Languages\English.txt"))	;if default language file exists, delete it 
-			{
-				V1_FileDelete(v_ScriptDir . "\Languages\English.txt")
-				if (V1_ErrorLevel)
-				{
-					ExitValue := 15
-					V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], "English.txt" . A_Space . TransA["file couldn't be deleted for some reason."] . A_Space . TransA["Exiting."] . "`n`n" . v_ScriptDir . "\Languages\English.txt" . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
-					ExitApp(ExitValue)	;Unexpected problem on time of deleting the file ""\Languages\English.txt"".
-				}	
-			}	
-		}	
-
-		if (V1_MsgResult = "No")	;2 = Current script / application location, scenario when script is run e.g. from USB pendrive
-		{
-			v_ScriptDir 	:= A_ScriptDir
-		,	ini_HADConfig 	:= A_ScriptDir . "\" . "Config.ini"
-		,	ini_HADL 		:= A_ScriptDir . "\" . "Libraries"
-			V1_FileAppend(StrReplace(ConfigIni, "HADL=`n", "HADL=" . ini_HADL . "`n"), ini_HADConfig)
-			if (V1_ErrorLevel)
-			{
-				ExitValue := 14
-				V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], "Config.ini" . A_Space . TransA["file couldn't be created for some reason."] . "`n" . TransA["Exiting."] . "`n`n" . ini_HADConfig . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
-				ExitApp(ExitValue)		;Config.ini file couldn't be created for some reason. Exiting.
-			}
-			V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["information"], TransA["The default Config.ini has now been created in location:"] . "`n`n" . ini_HADConfig)
-		}	
+		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], "Config.ini" . A_Space . TransA["file couldn't be created for some reason."] . A_Space . TransA["Exiting."] . "`n`n" . ini_HADConfig . "`n`n" . TransA["Error no."] . A_Space . 14 . ".")
+		ExitApp(14)
 	}
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_AskForFolder()	;the first start: one question about all files
+{
+	global	;assume-global mode of operation
+	SetTimer(F_ChangeButtonNames, 50)	;1 and 2 instead of Yes and No
+	V1_MsgBox(c_MB_B_YesNo + c_MB_I_Question, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["question"] . A_Space . TransA["1 or 2"], F_Text("This is the first start of the application. Where would you like to keep its files: settings, definitions, languages and log?") . "`n`n" . "1." . A_Space . TransA["Default location"] . ":" . "`n" . v_ScriptDir . "`n`n" . "2." . A_Space . TransA["Current script / application location"] . ":" . "`n" . A_ScriptDir)
+	if (V1_MsgResult = "No")	;2 = e.g. from USB pendrive
+		v_ScriptDir := A_ScriptDir, ini_HADConfig := A_ScriptDir . "\Config.ini", ini_HADL := A_ScriptDir . "\Libraries"
+	f_IsFirstStart := true
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_TellAboutFolder()	;the first start: everything is created
+{
+	global	;assume-global mode of operation
+	if (f_IsFirstStart)
+		V1_MsgBox(c_MB_I_Info, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["information"], F_Text("The files of the application have been created in this folder:") . "`n`n" . v_ScriptDir . "`n`n" . F_Text("You can download free libraries later: menu Libraries → Download public libraries."))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 F_SaveGUIPos(param*) ;Save to Config.ini
@@ -1024,6 +999,7 @@ All of them are "immediate execute" (*)					= All of them are executed immediate
 All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE.	= All tips (triggerstring tips and tooltips displayed after a hotstring is triggered or undone) are now ACTIVE.
 All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now SUSPENDED.	= All tips (triggerstring tips and tooltips displayed after a hotstring is triggered or undone) are now SUSPENDED.
 Alphabetically 										= Alphabetically
+An executable file will be created (64-bit). It works also on computers without AutoHotkey.	= An executable file will be created (64-bit). It works also on computers without AutoHotkey.
 already exists in another library							= already exists in another library
 and active in whole operating system (any window)		= and they work in the whole operating system (in any window)
 Apostrophe ' 											= Apostrophe '
@@ -1039,6 +1015,7 @@ Hotkey		= Hotkey
 Number of hotstrings		= Number of hotstrings
 Number of triggerstrings		= Number of triggerstrings
 The file could not be saved:		= The file could not be saved:
+The files of the application have been created in this folder:	= The files of the application have been created in this folder:
 Where it works		= Where it works
 add or change a definition		= add or change a definition
 any window		= any window
@@ -1103,7 +1080,6 @@ Backslash \ 											= Backslash \
 Basic hotstring is triggered								= Basic hotstring is triggered
 black												= black
 blue													= blue
-Built with Autohotkey.exe version						= Built with AutoHotkey.exe version
 By length 											= By length
 Call Graphical User Interface								= Call Graphical User Interface
 Cancel												= Cancel
@@ -1130,9 +1106,6 @@ Colon : 												= Colon :
 Comma , 												= Comma ,
 Comment												= Comment
 Composition of triggerstring tips							= Composition of triggerstring tips
-Compressed executable (upx.exe)							= Compressed executable (upx.exe)
-Compressed executable (mpress.exe)							= Compressed executable (mpress.exe)
-The default Config.ini has now been created in location:	= The default Config.ini has been created in this location:
 Configuration 											= &Configuration
 Content of current log file (read only)					= Content of the current log file (read-only)
 Convert to executable (.exe)								= Convert to executable (.exe)
@@ -1170,7 +1143,6 @@ disable triggerstring tips and hotstrings				= suspend hotstrings and triggerstr
 DISABLED												= DISABLED
 Do you want to load them? Definitions of these libraries will be replaced by content of the files.	= Do you want to load them? The definitions in these libraries will be replaced with the content of the files.
 Do you want to overwrite them with definitions from Hotstrings?	= Do you want to overwrite them with the definitions from Hotstrings?
-does not exist. Instead default English.txt will be created. Where would you like to create it?	= does not exist. The default file English.txt will be created. Where would you like to create it?
 Do you want to restart {1} now?							= Do you want to restart {1} now?
 Download if update is available on startup?				= Download available updates at startup
 Download public libraries								= Download public libraries
@@ -1292,6 +1264,7 @@ is empty at the moment.									= is empty at the moment.
 Introduction											= Introduction
 It means other script threads are still running. Triggerstring tips are off for your convenience.	= The application keeps running. Triggerstring tips are switched off as well.
 It means triggerstring tips state is restored and hotstring definitions will be triggered as usual.	= They are triggered as usual, and triggerstring tips are restored to their previous state.
+It takes several seconds. Antivirus programs sometimes take such files for a virus by mistake.	= It takes several seconds. Antivirus programs sometimes take such files for a virus by mistake.
 Ctrl cannot be used here, because the typed text is forgotten when Ctrl is pressed.		= Ctrl cannot be used here, because the typed text is forgotten when Ctrl is pressed.
 Key to trigger definition								= Key to trigger definition
 This shortcut is already used:		= This shortcut is already used:
@@ -1351,6 +1324,7 @@ of													= of
 OK													= &OK
 olive												= olive
 On start-up the local version of application was compared with repository version and difference was discovered:	= The version of your application is different from the version in the repository:
+Open AutoHotkey Dash from the Start menu, choose Compile and agree to download it. Then try again.	= Open AutoHotkey Dash from the Start menu, choose Compile and agree to download it. Then try again.
 Open current log (view only)								= Open current log (view only)
 Open Config.ini in your default editor						= Open Config.ini in your default editor
 Open Config.ini folder in Windows Explorer					= Open Config.ini folder in Windows Explorer
@@ -1408,6 +1382,7 @@ run web browser, enter Hotstrings webpage				= open the web page of Hotstrings
 Sandbox												= Sandbox
 Save && Close											= Save && Close
 Save changed libraries to .csv files					= Save changed libraries to .csv files
+Save hotstrings and hotkeys to .txt	= Save hotstrings and hotkeys to .txt
 Save position of application window						= &Save the position of the window
 Save window position									= Save window position
 Search by: 											= Search by:
@@ -1458,7 +1433,6 @@ Sorry, it's not allowed to use ordinary hotkey combined with Caps Lock or Scroll
 Space												= Space
 Special function 1 (S1)									= Special function 1 (S1)
 Special function 2 (S2)									= Special function 2 (S2)
-Standard executable (Ahk2Exe.exe)							= Standard executable (Ahk2Exe.exe)
 started												= started
 Start-up time											= Start-up time
 Static hotstrings 										= &Static hotstrings
@@ -1476,20 +1450,21 @@ teal													= teal
 Test styling											= Test styling
 Test styling preview										= Test styling preview
 The application will be reloaded with the new language file. 	= The application will be reloaded with the new language file.
-does not exist. Where would you like to create it? 			= does not exist. Where would you like to create it?
+The compiler Ahk2Exe is not installed.	= The compiler Ahk2Exe is not installed.
 The application has to be reloaded to apply the change.	= The application has to be reloaded to apply the change.
 The current log file									= The current log file
 The database with definitions cannot be opened.			= The database with definitions cannot be opened.
 The definition was moved to another library.			= The definition has been moved to another library.
-The executable file is prepared by Ahk2Exe and compressed by mpress.exe:	= The executable file has been created by Ahk2Exe and compressed with mpress.exe:
-The executable file is prepared by Ahk2Exe and compressed by upx.exe:	= The executable file has been created by Ahk2Exe and compressed with upx.exe:
-The executable file is prepared by Ahk2Exe, but not compressed:	= The executable file has been created by Ahk2Exe without compression:
+The executable file could not be created.	= The executable file could not be created.
+The executable file has been created:	= The executable file has been created:
+The executable file is being created…	= The executable file is being created…
 The following folder wasn't created for some reason		= The following folder could not be created
 The library  											= The library 
 The following application was not found or could not be run	= The following application was not found or could not be run
 The following default value								= The following default value
 The following file(s) haven't been downloaded as they are already present in the location	= The following files were not downloaded, because they already exist in this location
 The library has been deleted, its content have been removed from memory.	= The library has been deleted, and its definitions have been removed from memory.
+The present file will be replaced.	= The present file will be replaced.
 The following definition has been deleted				= The following definition has been deleted
 The following files could not be downloaded				= The following files could not be downloaded
 The following hotstrings were not imported, because they run code or contain characters reserved by Hotstrings	= The following hotstrings were not imported, because they run code or contain characters reserved by Hotstrings
@@ -1500,6 +1475,8 @@ The following library files were changed outside of Hotstrings	= The following l
 The following library files were not loaded, because they contain errors	= The following library files were not loaded, because they contain errors
 The following library files were saved					= The following library files were saved
 There is the only one library, so you can't move definition to another library.	= There is only one library, so the definition cannot be moved to another one.
+This is the first start of the application. Where would you like to keep its files: settings, definitions, languages and log?	= This is the first start of the application. Where would you like to keep its files: settings, definitions, languages and log?
+This language file does not exist. English will be used.	= This language file does not exist. English will be used.
 The same triggerstring exists also in the following libraries	= The same triggerstring also exists in the following libraries
 The selected file is empty. Process of import will be interrupted.	= The selected file does not contain any definitions, so nothing was imported.
 At first select library name which you intend to delete.	= First select the library you want to delete.
@@ -1693,26 +1670,15 @@ F_RefreshEnglishTxt(File, Content)	;English.txt always contains current texts of
 ; ------------------------------------------------------------------------------------------------------------------------------------
 F_CheckCreateLogFolder()
 {
-	global 	;assume-global mode of operation
-	local	DefaultFolder := v_ScriptDir . "\" . "Log"	;Libraries folder already exists
-	; local	DefaultFolder := SubStr(ini_HADL, 1, -StrLen("Libraries") - 1) . "\" . "Log"	;Libraries folder already exists
-		,	SecondFolder := A_ScriptDir . "\" . "Log"
-
-	if (!InStr(FileExist(DefaultFolder), "D", A_StringCaseSense))
-	{
-		SetTimer(F_ChangeButtonNames,50)
-		V1_MsgBox(c_MB_B_YesNo + c_MB_I_Question, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["question"] . A_Space . TransA["1 or 2"], "Log" . A_Space . TransA["does not exist. Where would you like to create it?"] . "`n`n" . "1." . A_Space . TransA["Default location"] . ":" . "`n" . DefaultFolder . "`n`n" . "2." . A_Space . TransA["Current script / application location"] . ":" . "`n" . SecondFolder)
-		if (V1_MsgResult = "Yes")	;1 = Default location
-			F_CreateLogFoder(DefaultFolder)
-		if (V1_MsgResult = "No")	;2 = Current script / application location, scenario when script is run e.g. from USB pendrive
-			F_CreateLogFoder(SecondFolder)
-	}	
+	global	v_ScriptDir
+	if (!InStr(FileExist(v_ScriptDir . "\Log"), "D"))
+		F_CreateFolder(v_ScriptDir . "\Log")
 }
 ; ------------------------------------------------------------------------------------------------------------------------------------
-F_CreateLogFoder(folder)
+F_CreateFolder(folder)
 {
 	global	;assume-global mode of operation
-	ExitValue := 9
+	local	ExitValue := 9
 
 	V1_FileCreateDir(folder)
 	if (V1_ErrorLevel)
@@ -1786,44 +1752,20 @@ F_Validate_IniParam(&IniParam, IniFilename, Section, Parameter)
 F_CheckCreateLanguageTxt(FileName)
 {
 	global	;assume-global mode of operation
-	local	ExitValue := 0
-		,	DefaultFolder := c_AppDataLocal . "\" . SubStr(A_ScriptName, 1, -4) . "\" . "Languages"
-		,	SecondFolder := A_ScriptDir . "\" . "Languages"
+	local	Folder := v_ScriptDir . "\Languages"
 
-	if (FileExist(v_ScriptDir . "\" . "Languages" . "\" . FileName))
-	{
-		F_LoadCreateTranslationTxt("load", v_ScriptDir . "\" . "Languages")
-		return
-	}	
-
-	if (!FileExist(v_ScriptDir . "\" . "Languages" . "\" . FileName))
-	{
-		SetTimer(F_ChangeButtonNames,50)		;This is a trick to change label names of the following MsgBox
-		V1_MsgBox(c_MB_B_YesNo + c_MB_I_Question, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["question"] . A_Space . TransA["1 or 2"], ini_Language . A_Space . TransA["does not exist. Instead default English.txt will be created. Where would you like to create it?"] . "`n`n" . "1." . A_Space . TransA["Default location"] . ":" . "`n" . DefaultFolder . "`n`n" . "2." . A_Space . TransA["Current script / application location"] . ":" . "`n" . SecondFolder)
-		if (V1_MsgResult = "Yes")	;1 = Default location
-			F_CheckFolderCreateTranslationTxt(DefaultFolder)
-		if (V1_MsgResult = "No")	;2 = Current script / application location, scenario when script is run e.g. from USB pendrive
-			F_CheckFolderCreateTranslationTxt(SecondFolder)
-	}	
+	if (FileExist(Folder . "\" . FileName))
+		return F_LoadCreateTranslationTxt("load", Folder)
+	if (FileName != "English.txt")
+		V1_MsgBox(c_MB_I_Exclamation, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], Folder . "\" . FileName . "`n`n" . F_Text("This language file does not exist. English will be used."))
+	F_CheckFolderCreateTranslationTxt(Folder)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_CheckFolderCreateTranslationTxt(folder)
 {
-	global	;assume-global mode of operation
-	ExitValue := 0
-
-	if (!InStr(FileExist(folder), "D", A_StringCaseSense))				; if  there is no "Languages" subfolder 
-	{
-		V1_FileCreateDir(folder)
-		if (V1_ErrorLevel)
-		{
-			ExitValue := 9
-			V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["error"], TransA[ "The following folder wasn't created for some reason"] . ":" . "`n`n" . folder . "`n`n" . TransA["Exiting"] . "." . "`n`n" . TransA["Error no."] . A_Space . ExitValue . ".")
-			ExitApp(ExitValue) ; subfolder wasn't created for some reason.
-		}	
-	}	
-	if (InStr(FileExist(folder), "D", A_StringCaseSense))				; if  there is no "Languages" subfolder 	
-		F_LoadCreateTranslationTxt("create", folder)
+	if (!InStr(FileExist(folder), "D"))
+		F_CreateFolder(folder)
+	F_LoadCreateTranslationTxt("create", folder)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_CheckDuplicates()	;Checks if second instance of script or executable isn't running
