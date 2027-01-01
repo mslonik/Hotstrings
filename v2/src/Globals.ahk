@@ -49,6 +49,7 @@ global  A_StringCaseSense := false
 , c_HofHotstring := ""
 , c_FieldGap := 3	;between fields for hotstrings
 , f_IsFirstStart := false	;there was no Config.ini
+, o_PictureMenu := ""	;displayed menu of the output function Picture (P)
 , HS4LeftColumnH := ""
 , c_HofSandbox := ""
 , c_HofText := ""

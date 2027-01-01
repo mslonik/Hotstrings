@@ -83,6 +83,7 @@ global AppVersion		:= "4.2.0"	;AutoHotkey 2, definitions in a database
 #Include lib\PianoNotes.ahk
 #Include lib\Sounds.ahk
 #Include lib\ConvertToExe.ahk
+#Include lib\ClipboardPicture.ahk
 #Include InputHookManager\InputHookClient.ahk
 ;@Ahk2Exe-AddResource InputHookManager\InputHookManager.ahk, INPUTHOOKMANAGER.AHK
 #Include src\Globals.ahk
@@ -498,5 +499,6 @@ f_IsLoaded := true
 #Include src\ApplyClose.ahk
 #Include src\AppHot.ahk
 #Include src\Shortcuts.ahk
+#Include src\Picture.ahk
 #Include src\Data.ahk
 #Include src\Gui.ahk

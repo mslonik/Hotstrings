@@ -343,6 +343,14 @@ LayersWindow()
 	Expect(o_LayersWindow, ""), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1), Expect(o_Layers.List[2].On, 1, "after Cancel")
 }
 Step("window Layers configuration", LayersWindow)
+PictureWithManager()	;the menu reads its keys itself, so the manager has to be paused in the meantime
+{
+	local File := A_ScriptDir "\hotstrings.ico", Copied := ""
+	T_ClipboardPicture.DefineProp("Copy", {Call: (This, File) => (Copied := File, "")})
+	F_ModifyHDef("zqlogo/", "*", File, "P", true, "AcademicDegrees.csv"), Type("zqlogo/"), T_Settle(), Sleep(30), Expect(IsObject(o_PictureMenu) ? 1 : 0, 1, "menu"), Expect(o_Client.IsPaused, 1)
+	F_PictureKey("2"), Expect(Copied, File), Expect(o_Client.IsPaused, 0), F_ModifyHDef("zqlogo/", "*", File, "P", false, "AcademicDegrees.csv")
+}
+Step("picture", PictureWithManager)
 SwitchLayer()
 {
 	F_GuiLayers(), Press(o_LayersWindow.On[2].Hwnd), Press(o_LayersWindow.Apply.Hwnd), Expect(o_LayersWindow.Apply.Enabled, 0), Types("api. cat", "Application Programming Interface. cat"), Expect(Saved("Layers", "Active2"), 0)
