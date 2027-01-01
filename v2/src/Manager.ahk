@@ -258,7 +258,7 @@ F_MenuWritten(Text, SendFun)	;position of the menu was chosen and written
 	if (o_Layers.Waiting.Tail != "")
 		F_Send("{Raw}" . o_Layers.Waiting.Tail)
 	Out := T_Layer.Render(Text, SendFun)
-	if (Out.Known and o_Layers.Waiting.EndChar = "" and o_Layers.Waiting.Tail = "" and !GetKeyState("Shift"))	;Shift which is still pressed from the triggerstring, e.g. "->", is not meant for the last letter of the new text
+	if (Out.Known and o_Layers.Waiting.EndChar = "" and o_Layers.Waiting.Tail = "")
 		F_TellShiftFunctions(Out.Text)
 	o_Layers.MenuWritten(Out.Text, Out.Known)
 	F_EndWriting()
