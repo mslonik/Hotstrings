@@ -55,6 +55,7 @@ T_SetSuspended(IsOn)
 {
 	global T_Suspended := IsOn
 }
+T_Mouse(&X := 0, &Y := 0, &Hwnd := 0, &Control := "", Flag := 0) => (X := T_MouseX, Y := T_MouseY, Hwnd := 0, Control := "")
 T_Exit(Code := 0) => T_Log("EXIT " Code)
 T_RunProgram(Target)
 {
@@ -73,7 +74,7 @@ T_Hotstring(Name, Fn, State)	;remembers which hotstrings are active
 }
 T_Show(Obj, Options)	;far outside of the screen, without activation
 {
-	if (InStr(Options, "Hide"))
+	if (InStr(Options, "Hide") or T_KeepPlace)	;T_KeepPlace: a test checks where windows are displayed
 		return Obj.Gui.Show(Options)
 	Options := RegExReplace(Options, "i)\b(x-?\d+|y-?\d+|center|maximize|restore|noactivate|na)\b")
 	Obj.Gui.Show(Options " x-20000 y0 NoActivate")
@@ -100,7 +101,7 @@ def replace(text, old, new):
 
 def isolate_main(text, steps):
     text = replace(text, "#Include lib\\GuiV1.ahk",
-                   "#NoTrayIcon\nSuspend(true)\nglobal T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_Keys := Map(), T_EndChar := \"\", T_ThisHotkey := \"\", T_Answer := \"Yes\", T_Window := 1, T_Suspended := false, T_OnSend := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
+                   "#NoTrayIcon\nSuspend(true)\nglobal T_KeepPlace := false, T_MouseX := 600, T_MouseY := 500, T_Start := A_TickCount, T_Errors := 0, T_Messages := \"\", T_States := Map(), T_Keys := Map(), T_EndChar := \"\", T_ThisHotkey := \"\", T_Answer := \"Yes\", T_Window := 1, T_Suspended := false, T_OnSend := \"\"\nOnError(T_OnError)\n#Include lib\\GuiV1.ahk")
     text, count = re.subn(r"c_AppDataLocal(\s*):=[^\n]*", r'c_AppDataLocal\1:= A_ScriptDir . "\\AppData"', text, count=1)
     if count != 1:
         sys.exit("settings folder not found")
@@ -151,6 +152,8 @@ connection = os.path.join(OUT, "src", "Manager.ahk")  # InputHookManager is not 
 write(connection, replace(replace(replace(read(connection), "A_IsSuspended", "T_Suspended"), 'DllCall("PostMessage", ', "T_Post("), 'GetKeyState("Shift")', "false"))  # messages for ShiftFunctions are only recorded, Shift of the user does not matter
 if STEPS.endswith("steps_layers.ahk"):  # switched on by the new Config.ini, but the manager is simulated
     write(connection, replace(read(connection), "T_InputHookClient(", "T_Client("))
+    for name in ["Engine.ahk", "Gui.ahk"]:  # the user may move the mouse, and places of windows depend on it
+        write(os.path.join(OUT, "src", name), replace(read(os.path.join(OUT, "src", name)), "MouseGetPos(", "T_Mouse("))
 else:  # the new Config.ini switches it on, and a test must never connect to the InputHookManager of the user
     write(connection, replace(read(connection), 'ini_UseManager := V1_IniRead(ini_HADConfig, "Layers", "UseInputHookManager", "0") = "1"', "ini_UseManager := false"))
 window = os.path.join(OUT, "src", "LayersGui.ahk")

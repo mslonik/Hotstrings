@@ -188,7 +188,22 @@ F_RecognizeHotstring(Char)	;the character is already on the screen; returns true
 	if (!o_Layers.Type(Char))
 		return false
 	F_EndWriting()
+	F_RememberForTips()	;at the end, so keys pressed in the meantime do not have to wait for tips
 	return true
+}
+
+F_RememberForTips()	;a hotstring empties the memory of tips, but what it wrote may begin a triggerstring of another layer: ". a" -> ". A" -> "Api". So tips continue with the same text as the recognition
+{
+	global	;assume-global mode of operation
+	if (o_Layers.IsWaiting())	;the menu needs the triggerstring
+		return
+	v_Qinput := "", v_InputString := o_Layers.Unfinished(a_LayerTips)
+	if (v_InputString != "") and (ini_TTTtEn)
+	{
+		a_Tips := [], F_PTTT(v_InputString)
+		if (a_Tips.Length)
+			F_ShowTipsLater()
+	}
 }
 
 F_WriteHotstring(M, Back, EndChar, Tail)	;the same functions as called by AutoHotkey; it erases the triggerstring itself, here it has to be done first

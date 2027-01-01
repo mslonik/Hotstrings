@@ -57,6 +57,7 @@ State on 2027-01-01, version 4.3.0 (the last release: 4.2.0), branches `master` 
 | 49 | *ShiftFunctions*: excluded programs, *Exit* at the bottom of the menu, new pictures of both menus (also *KeyboardAndMouseStats*) | done, waits for the manual test |
 | 50 | One autostart script of the author: *Hotstrings*, *ShiftFunctions*, *KeyboardAndMouseStats*, one after another | done, waits for the next start of Windows |
 | 51 | Issue 7 (static window always on top): the function *Always on top* of *VariousFunctions* is used instead. Issue 28 (width of its columns): not planned | closed by decision of the author |
+| 52 | Tips after a hotstring of another layer: after `. a` → `. A` they continue with `A` (*ap* → *api*), because they use the same text as the recognition. They are displayed directly below the message *Hotstring was triggered!*, or in the usual place if it is not displayed | done, 4.3.0 |
 
 ## 2. Repositories
 
@@ -243,8 +244,7 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 ## 8. Next steps
 
 1. Everyday work with 4.3.0, also after sleep of the computer.
-2. Release 4.3.0, then issues 14 and 20 can be closed.
-3. Release of *ShiftFunctions* 2.3.0.
+2. Release 4.3.0.
 
 All requests from GitHub are done or closed. There are no open ideas.
 

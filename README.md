@@ -621,6 +621,7 @@ While you are typing, a small window lists triggerstrings which begin with the s
 - *F11* in the main window switches them off and on, as well as the menu *Application* → *Triggerstring tips active*. A tick shows the present state, also in the menu of the icon next to the clock.
 - *Libraries* → *Enable/disable triggerstring tips* switches them for single libraries. It is a good idea to switch them off for *AutoCorrect*: it contains thousands of misspelled words, which would take the place of useful tips.
 - *Configuration* → *Events: signaling* and *Events: styling* change their place, time, order, number, colours and font.
+- With [layers](#layers-and-inputhookmanager) tips work also after a corrected letter: type `cat. ap`, and the first letter becomes `A`, but the tips still show *api*. As long as the message *Hotstring was triggered!* is displayed, the tips are directly below it.
 
 </details>
 

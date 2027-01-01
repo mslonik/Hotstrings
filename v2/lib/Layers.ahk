@@ -61,6 +61,15 @@ class T_Layers
 		return false
 	}
 
+	Unfinished(IsUsed)	;the last word of the text, if it may still begin a triggerstring. IsUsed: list of layers, e.g. those which have tips
+	{
+		local i, S, First := StrLen(this.Text)
+		for i, S in this.List
+			if (S.On and IsUsed[i])
+				First := Min(First, S.Floor)
+		return RegExReplace(SubStr(this.Text, First + 1), "s)^.*[" RegExReplace(this.EndChars, "[\\\]\[^-]", "\$0") "]")
+	}
+
 	Fire(Index, M, Tail)
 	{
 		local O := M.Def.Opt, Erase := O.Backspace ? StrLen(M.Typed) + M.Cut : 0, EndChar := M.Cut and O.Backspace and !O.OmitEnd ? M.EndChar : ""

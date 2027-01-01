@@ -660,6 +660,33 @@ F_LongestTrigTipString(a_array)
 	return WhichValue
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_PlaceTips(GuiName)	;directly below the message "Hotstring was triggered", or in the usual place if it is not displayed
+{
+	global	ini_TTTP
+	local	Place := []
+	if (F_IsPlacedBelowMessage(GuiName))
+		return
+	Place := F_WhereDisplayMenu(ini_TTTP), F_FlipMenu(Place[1], Place[2], GuiName)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_IsPlacedBelowMessage(GuiName)	;false: the window with tips was not displayed
+{
+	global	ini_TTTP, ini_OHTP, Tt_HWTHwnd
+	local	X := 0, Y := 0, H := 0, W2 := 0, H2 := 0, Monitor := 0, Info := Buffer(40, 0), Left := 0, Right := 0, Bottom := 0, WindowHandle := GuiName . "Hwnd"
+
+	if (!Tt_HWTHwnd) or (!DllCall("IsWindowVisible", "Ptr", Tt_HWTHwnd)) or (ini_TTTP != ini_OHTP)	;the user has chosen different places (cursor or mouse) for tips and for the message
+		return false
+	WinGetPos(&X, &Y, , &H, Tt_HWTHwnd)
+	V1_Gui(GuiName . ": Show", "Hide x" . X . " y" . Y + H)	;now its size is known
+	T_Hidden(() => WinGetPos(, , &W2, &H2, %WindowHandle%))
+	NumPut("UInt", 40, Info), DllCall("GetMonitorInfoW", "Ptr", DllCall("MonitorFromWindow", "Ptr", Tt_HWTHwnd, "UInt", 2, "Ptr"), "Ptr", Info)	;screen with the message, without the taskbar
+	Left := NumGet(Info, 20, "Int"), Right := NumGet(Info, 28, "Int"), Bottom := NumGet(Info, 32, "Int")
+	if (Y + H + H2 > Bottom)	;there is no space: the usual place is above the message
+		return false
+	V1_Gui(GuiName . ": Show", "x" . Max(Left, Min(X, Right - W2)) . " y" . Y + H . " NoActivate")
+	return true
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_FlipMenu(MenuX, MenuY, GuiName)
 {
 	local 	Window1X := 0, Window1Y := 0, Window1W := 0, Window1H := 0
@@ -3928,7 +3955,6 @@ F_EventsStyling(OneTime*)
 F_ShowTriggerstringTips2(a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS, ini_TTCn)
 {
 	global ;assume-global mode of operation
-	local a_TTMenuPos 		:= []
 	
 	Switch ini_TTCn, false
 	{
@@ -3936,16 +3962,14 @@ F_ShowTriggerstringTips2(a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS, ini_TTCn)
 			V1_Gui("TT_C1: Destroy")	;this line is necessary to display new menu each time this function is called.
 			F_GuiTrigTipsMenuDefC1(a_Tips.Count, F_LongestTrigTipString(a_Tips))	;Each time new list of triggerstring tips is created also new gui is created. as a consequence new set of hotkeys is created.
 			V1_GuiControl("", IdTT_C1_LB1, F_ConvertArrayToString(a_Tips))
-			a_TTMenuPos := F_WhereDisplayMenu(ini_TTTP)
-			F_FlipMenu(a_TTMenuPos[1], a_TTMenuPos[2], "TT_C1")
+			F_PlaceTips("TT_C1")
 
 		Case 2:
 			V1_Gui("TT_C2: Destroy")
 			F_GuiTrigTipsMenuDefC2(a_Tips.Count, F_LongestTrigTipString(a_Tips))	;Each time new list of triggerstring tips is created also new gui is created. as a consequence new set of hotkeys is created.
 			V1_GuiControl("", IdTT_C2_LB1, F_ConvertArrayToString(a_Tips))
 			V1_GuiControl("", IdTT_C2_LB2, F_TrigTipsSecondColumn(a_TipsOpt, a_TipsEnDis))
-			a_TTMenuPos := F_WhereDisplayMenu(ini_TTTP)
-			F_FlipMenu(a_TTMenuPos[1], a_TTMenuPos[2], "TT_C2")
+			F_PlaceTips("TT_C2")
 
 		Case 3: 
 			V1_Gui("TT_C3: Destroy")
@@ -3953,8 +3977,7 @@ F_ShowTriggerstringTips2(a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS, ini_TTCn)
 			V1_GuiControl("", IdTT_C3_LB1, F_ConvertArrayToString(a_Tips))
 			V1_GuiControl("", IdTT_C3_LB2, F_TrigTipsSecondColumn(a_TipsOpt, a_TipsEnDis))
 			V1_GuiControl("", IdTT_C3_LB3, F_ConvertArrayToString(a_TipsHS))
-			a_TTMenuPos := F_WhereDisplayMenu(ini_TTTP)
-			F_FlipMenu(a_TTMenuPos[1], a_TTMenuPos[2], "TT_C3")	
+			F_PlaceTips("TT_C3")
 
 		Case 4:
 			PreviousWindowID := WinExist("A")

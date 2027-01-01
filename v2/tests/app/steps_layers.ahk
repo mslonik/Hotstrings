@@ -424,6 +424,73 @@ Tips()
 	o_Layers.Reset(), Type("ap"), Expect(a_Tips.Length > 0, 1, "tips enabled " ini_TTTtEn ", input [" v_InputString "], q [" v_Qinput "], combined " a_Combined.Length), Expect(v_InputString, "ap")
 }
 Step("tips of layers", Tips)
+;Words of the user: 'Ala ma kota. A', after 'A' no triggerstring tip; after 'p' "the triggerstring tips start from p, when actually they should display those which start from 'ap'"; after 'i' only those "which start from 'pi', when actually I am just one character from triggering the 'api' one"
+TipList()
+{
+	local Text := "", Tip
+	for Tip in a_Tips
+		Text .= (A_Index = 1 ? "" : " ") Tip
+	return Text
+}
+Begins(What)	;all displayed tips begin with this text, and there is at least one
+{
+	local Tip
+	Expect(a_Tips.Length > 0, 1, "tips for " What ", remembered [" v_InputString "]")
+	for Tip in a_Tips
+		Expect(SubStr(Tip, 1, StrLen(What)) = What, 1, "tip [" Tip "] for " What)
+	return a_Tips.Length
+}
+AfterLayer2()
+{
+	local Out := ""
+	Set("Screen", "", "v_InputString", "", "v_Qinput", ""), o_Layers.Reset(), Type("Ala ma kota. a"), Expect(Screen, "Ala ma kota. A")
+	for Char in ["", "p", "i"]
+		Type(Char), T_Log("   after [" SubStr(Screen, 14) "]: " a_Tips.Length " tips: " SubStr(TipList(), 1, 90))
+	Set("Screen", "", "v_InputString", "", "v_Qinput", ""), o_Layers.Reset(), Type("Ala ma kota. a")
+	Out .= Begins("a") " ", Type("p"), Out .= Begins("ap") " ", Type("i"), Out .= Begins("api"), Expect(InStr(" " TipList() " ", " api ") > 0, 1, TipList())
+	Type(" "), Expect(Screen, "Ala ma kota. Application Programming Interface ", "the hotstring itself")
+	return Out
+}
+Step("tips after a hotstring of Layer 2", AfterLayer2)
+StillTheSame()	;cases in which nothing should change
+{
+	Types("btw/", "by the way"), Expect(v_InputString, "", "the text of Layer 1 cannot trigger Layer 1 again"), Expect(Type("ap"), "by the wayap"), Begins("ap")
+	Types("api. ", "Application Programming Interface. "), Expect(Trim(v_InputString), "", "EndChar"), Types("np. ap", "np. ap"), Begins("ap"), Types("xx. ap←", "xx. A"), Expect(v_InputString, "A", "Backspace"), Begins("a"), Types("xx. ap↖", "xx. Ap"), Expect(v_InputString, "", "mouse click"), Types("ab", "ab")
+}
+Step("tips: other cases", StillTheSame)
+KeysBeforeTips()	;keys pressed during the replacement are released before tips are searched
+{
+	local AtEnd := "?"
+	o_Client.DefineProp("End", {Call: (This) => (AtEnd := "[" v_InputString "]", T_Client.Prototype.End.Call(This))})
+	Types("xx. a", "xx. A"), o_Client.DeleteProp("End"), Expect(AtEnd, "[]", "remembered text when keys are released"), Expect(v_InputString, "A", "remembered text later"), Begins("a")
+}
+Step("tips: keys first", KeysBeforeTips)
+;Words of the user: "tips below the message 'hotstring was issued', but conditionally: if this tooltip is not displayed (e.g. It was disabled), then show this tooltip in the default location"
+Shown(Text)	;types the text, returns places of both windows: {Message, Tips}, 0 = it is not displayed
+{
+	local Tips := 0, Name := "TT_C" ini_TTCn "Hwnd"
+	Set("Screen", "", "v_InputString", "", "v_Qinput", ""), o_Layers.Reset(), F_DestroyTriggerstringTips(ini_TTCn), V1_Gui("Tt_HWT: Hide"), Type(Text), Sleep(150)
+	return {Message: IsShown(Tt_HWTHwnd) ? Box(Tt_HWTHwnd) : 0, Tips: %Name% and IsShown(%Name%) ? Box(%Name%) : 0}
+}
+Place(B) => IsObject(B) ? B.L "," B.T " - " B.R "," B.B : "none"
+BelowTheMessage()
+{
+	local Usual, W, Old := ini_TTCn, Columns, L, Top, R, Bottom, Out := ""
+	Set("T_KeepPlace", true), MonitorGetWorkArea(MonitorGetPrimary(), &L, &Top, &R, &Bottom)
+	for Columns in [1, 2, 3]
+	{
+		Set("ini_TTCn", Columns, "ini_OHTtEn", 1), Usual := Shown("x a"), Expect(Usual.Message, 0, "no hotstring, no message"), Expect(IsObject(Usual.Tips), 1, "ordinary tips")
+		W := Shown("xx. a"), Expect(IsObject(W.Message) and IsObject(W.Tips), 1, "both are displayed, columns " Columns), Expect(W.Tips.T, W.Message.B, "directly below the message: " Place(W.Message) " and " Place(W.Tips)), Expect(W.Tips.L, W.Message.L, "the same left edge"), Out .= Place(W.Message) " / " Place(W.Tips) "; "
+		Type("p"), Sleep(150), W := {Message: IsShown(Tt_HWTHwnd), Tips: Box(TT_C%Columns%Hwnd)}, Expect(W.Message, 0, "the next character hides the message"), Expect(W.Tips.B, Usual.Tips.B, "usual place again"), Expect(W.Tips.L, Usual.Tips.L)
+		Set("ini_OHTtEn", 0), W := Shown("xx. a"), Expect(W.Message, 0, "message is disabled"), Expect(Place(W.Tips), Place(Usual.Tips), "usual place"), Set("ini_OHTtEn", 1)
+	}
+	Set("ini_TTCn", 2), Usual := Shown("x a"), Set("ini_TTTP", 2), W := Shown("xx. a"), Expect(Place(W.Tips), Place(Usual.Tips), "tips and the message have different places in the settings"), Set("ini_TTTP", 1)
+	Set("T_MouseY", Bottom - 40), Usual := Shown("x a"), W := Shown("xx. a"), Expect(Place(W.Tips), Place(Usual.Tips), "no space under the message at the bottom of the screen"), Expect(W.Tips.B <= W.Message.T, 1, "the message is not covered"), Set("T_MouseY", 500)
+	Set("T_MouseX", R - 60), W := Shown("xx. a"), Expect(W.Tips.T, W.Message.B), Expect(W.Tips.R <= R, 1, "right edge of the screen " Place(W.Tips)), Set("T_MouseX", 600)
+	F_DestroyTriggerstringTips(ini_TTCn), V1_Gui("Tt_HWT: Hide"), Set("ini_TTCn", Old, "T_KeepPlace", false)
+	return Out
+}
+Step("tips below the message", BelowTheMessage)
 Reimport()	;a changed .csv file stays in its layer
 {
 	FileAppend("*?Z‖[[‖SI‖En‖x‖`r`n", ini_HADL "\Keys.csv", "UTF-8"), F_ImportChangedLibraries("menu"), Expect(o_Store.Layer("Keys"), 3), Expect(o_Layers.List[3].Count(), 6), Types("yes[ cat", "yes! Cat")
