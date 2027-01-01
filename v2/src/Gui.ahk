@@ -1365,6 +1365,53 @@ F_GuiEvents()
 	OnMessage(0x200, F_SliderTip)	;WM_MOUSEMOVE
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_EvTabs()	;tabs of the window "Events: signaling": controls with values, button Apply, button Close
+{
+	static	Tabs := Map("BH", ["R1,R2,R3,R4,R5,R6,R7,R8,S1,DDL1,S3", "B3", "B4"], "MH", ["R1,R2,R3,R4,DDL1,S2", "B2", "B3"], "UH", ["R1,R2,R3,R4,R5,R6,R7,R8,S1,DDL1,S3", "B3", "B4"]
+		, "Tt", ["R1,R2,R3,R4,R5,R6,C1,C2,S1,S2,DDL1,DDL2", "B2", "B3"], "AT", ["R1,R2", "B2", "B3"], "SM", ["R1,R2", "B2", "B3"])
+	return Tabs
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_EvForEachTab(Fn)
+{
+	local	Tab := ""
+	for Tab in F_EvTabs()
+		Fn(Tab)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_EvWatchChanges()
+{
+	global	;assume-global mode of operation
+	local	Tab := "", Item := [], Name := "", Ctrl := ""
+	for Tab, Item in F_EvTabs()
+		loop parse, Item[1], ","
+			Ctrl := GuiCtrlFromHwnd(IdEv%Tab%_%A_LoopField%), Ctrl.OnEvent(Ctrl.Type = "Radio" or Ctrl.Type = "CheckBox" ? "Click" : "Change", ((Name, *) => F_EvShowApply(Name)).Bind(Tab))
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_EvState(Tab)	;all values which are displayed in a tab
+{
+	global	;assume-global mode of operation
+	local	Text := ""
+	loop parse, F_EvTabs()[Tab][1], ","
+		Text .= V1_GuiControlGet("", IdEv%Tab%_%A_LoopField%) . "|"
+	return Text
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_EvApplied(Tab)	;values of the tab are in use now
+{
+	global	a_EvApplied
+	a_EvApplied[Tab] := F_EvState(Tab), F_EvShowApply(Tab)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_EvShowApply(Tab)	;button Apply is dimmed if there is nothing to be applied
+{
+	global	;assume-global mode of operation
+	local	Apply := IdEv%Tab%_%F_EvTabs()[Tab][2]%, IsChanged := F_EvState(Tab) != (a_EvApplied.Has(Tab) ? a_EvApplied[Tab] : "")
+	if (!IsChanged) and (DllCall("GetFocus", "Ptr") = Apply)	;keys would not work if a dimmed button was active
+		V1_GuiControl("Focus", IdEv%Tab%_%F_EvTabs()[Tab][3]%)
+	V1_GuiControl(IsChanged ? "Enable" : "Disable", Apply)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvNow(Name)	;value which is displayed now in the window "Events: signaling", e.g. "EvMH_S2". The variable of the same name gets it not before Submit, i.e. "Apply": thanks to that F_EvTab3 knows what was changed
 {
 	global	;assume-global mode of operation
@@ -1676,6 +1723,7 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B2 gF_EvSM_B2 +Default", TransA["Apply"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B3 gF_EvSM_B3", TransA["Close"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B4 gF_EvSM_B4", TransA["Cancel"])
+	F_EvWatchChanges()
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_DestroySubGui(WhatGuiToDestroy)
@@ -2032,6 +2080,7 @@ F_EvTab3()
 				PreviousEvTab3 := EvTab3
 		}
 	}
+	F_EvForEachTab(F_EvShowApply)	;values could be restored
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -2158,6 +2207,7 @@ F_EvSM_B2()	;static menus, button Apply
 	}
 	V1_IniWrite(ini_TTCn, ini_HADConfig, "Event_TriggerstringTips", "TTCn")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
+	F_EvApplied("SM")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvSM_B3()	;static menus, button Close
@@ -2183,6 +2233,7 @@ F_EvSM_B3()	;static menus, button Close
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
 	V1_Gui("GuiEvents: Hide")
 	F_GuiMain("Enabled")
+	F_EvApplied("SM")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvSM_B1()	;static menus, button Preview	
@@ -2252,6 +2303,7 @@ F_EvAT_B2()	;Event Active Triggerstring Tips Button Apply
 		V1_Gui("TT_C4: Destroy")
 		F_GuiTrigTipsMenuDefC4()
 	}
+	F_EvApplied("AT")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvAT_B3()	;Event Active Triggerstring Tips Button Close
@@ -2272,6 +2324,7 @@ F_EvAT_B3()	;Event Active Triggerstring Tips Button Close
 		V1_Gui("TT_C4: Destroy")
 		F_GuiTrigTipsMenuDefC4()
 	}
+	F_EvApplied("AT")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvAT_B1()	;Event Active Triggerstring Tips Button Tooltip test
@@ -2371,6 +2424,7 @@ F_EvTt_B2()	;Event Tooltip (is triggered) Button Apply
 	V1_IniWrite(ini_TTCn, ini_HADConfig, "Event_TriggerstringTips", "TTCn")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
 	F_UpdateStateOfLockKeys(ini_HK_ToggleTt, ini_TTTtEn)
+	F_EvApplied("Tt")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvTt_B3()	;Event Tooltip (is triggered) Button Close
@@ -2406,6 +2460,7 @@ F_EvTt_B3()	;Event Tooltip (is triggered) Button Close
      V1_Gui("GuiEvents: Hide")
 	F_GuiMain("Enabled")
 	F_UpdateStateOfLockKeys(ini_HK_ToggleTt, ini_TTTtEn)
+	F_EvApplied("Tt")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvTt_B4()	;Event Tooltip (is triggered) Button Cancel
@@ -2600,6 +2655,7 @@ F_EvUH_B3()	;Event Undo Hotstring (is triggered) Button Apply
 	V1_IniWrite(ini_UHSF, ini_HADConfig, "Event_UndoHotstring", "UHSF")
 	V1_IniWrite(ini_UHSD, ini_HADConfig, "Event_UndoHotstring", "UHSD")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
+	F_EvApplied("UH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvUH_B4()	;Event Undo Hotstring (is triggered) Button Close
@@ -2638,6 +2694,7 @@ F_EvUH_B4()	;Event Undo Hotstring (is triggered) Button Close
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
      V1_Gui("GuiEvents: Hide")
 	F_GuiMain("Enabled")
+	F_EvApplied("UH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -2785,6 +2842,7 @@ F_EvMH_B2()	;Apply Button
 	V1_IniWrite(ini_MHSF, ini_HADConfig, "Event_MenuHotstring", "MHSF")
 	V1_IniWrite(ini_MHSD, ini_HADConfig, "Event_MenuHotstring", "MHSD")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
+	F_EvApplied("MH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvMH_B3()	;Button Close	
@@ -2810,6 +2868,7 @@ F_EvMH_B3()	;Button Close
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
 	V1_Gui("GuiEvents: Hide")
 	F_GuiMain("Enabled")
+	F_EvApplied("MH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvMH_B1()	;Sound test
@@ -3491,6 +3550,7 @@ F_EvBH_B3()	;Events Basic Hotstring (is triggered) Button Apply
 	V1_IniWrite(ini_OHSF, ini_HADConfig, "Event_BasicHotstring", "OHSF")
 	V1_IniWrite(ini_OHSD, ini_HADConfig, "Event_BasicHotstring", "OHSD")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
+	F_EvApplied("BH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvBH_B4()	;Events Basic Hotstring (is triggered) Button Close
@@ -3529,6 +3589,7 @@ F_EvBH_B4()	;Events Basic Hotstring (is triggered) Button Close
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
      V1_Gui("GuiEvents: Hide")
 	F_GuiMain("Enabled")
+	F_EvApplied("BH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvBH_S3()
@@ -3659,6 +3720,7 @@ F_GuiEvents_LoadValues()
 		Case true:	V1_GuiControl("", IdEvAT_R1, "1")
 		Case false:	V1_GuiControl("", IdEvAT_R2, "1")
 	}
+	F_EvForEachTab(F_EvApplied)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GuiStyling_Section(TabId)
@@ -3676,6 +3738,7 @@ F_GuiStyling_Section(TabId)
 	V1_Gui("EventsStyling: Add", "DropDownList", "HwndId" . TabId . "styling_DDL1" . A_Space . "v" . TabId . "S_DDL1" . A_Space . "g" . "F_EventsStyling_DDL1", TransA["black"] . "|" . TransA["silver"] . "|" . TransA["gray"] . "|" . TransA["white"] . "||" . TransA["maroon"] . "|" . TransA["red"] . "|" . TransA["purple"] . "|" . TransA["fuchsia"] . "|" . TransA["green"] . "|" . TransA["lime"] . "|" . TransA["olive"] . "|" . TransA["yellow"] . "|" . TransA["navy"] . "|" . TransA["blue"] . "|" . TransA["teal"] . "|" . TransA["aqua"] . "|" . TransA["custom"])
 	V1_Gui("EventsStyling: Add", "Edit", "HwndId" . TabId . "styling_E1" . A_Space . "Limit7", TransA["HTML color RGB value, e.g. 00FF00"])	;7: with #
 	F_ColorFieldPrepare(TabId, 1)
+	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T11", F_Text("HTML RGB hex values") . ":")
 	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B1" . A_Space . "g" . "F_EventsStyling_B1", TransA["Restore default"])
 	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T3", TransA["Typeface color"] . ":")
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize + 2 . A_Space . "norm" . A_Space . "c" . c_FontColorHighlighted, c_FontType)
@@ -3687,6 +3750,7 @@ F_GuiStyling_Section(TabId)
 	V1_Gui("EventsStyling: Add", "DropDownList", "HwndId" . TabId . "styling_DDL2" . A_Space . "v" . TabId . "S_DDL2" . A_Space . "g" . "F_EventsStyling_DDL2", TransA["black"] . "||" . TransA["silver"] . "|" . TransA["gray"] . "|" . TransA["white"] . "|" . TransA["maroon"] . "|" . TransA["red"] . "|" . TransA["purple"] . "|" . TransA["fuchsia"] . "|" . TransA["green"] . "|" . TransA["lime"] . "|" . TransA["olive"] . "|" . TransA["yellow"] . "|" . TransA["navy"] . "|" . TransA["blue"] . "|" . TransA["teal"] . "|" . TransA["aqua"] . "|" . TransA["custom"])
 	V1_Gui("EventsStyling: Add", "Edit", "HwndId" . TabId . "styling_E2" . A_Space . "Limit7", TransA["HTML color RGB value, e.g. 00FF00"])	;7: with #
 	F_ColorFieldPrepare(TabId, 2)
+	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T12", F_Text("HTML RGB hex values") . ":")
 	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B2" . A_Space . "g" . "F_EventsStyling_B2", TransA["Restore default"])
 	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T5", TransA["Typeface font"] . ":")
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize + 2 . A_Space . "norm" . A_Space . "c" . c_FontColorHighlighted, c_FontType)
@@ -3706,7 +3770,7 @@ F_GuiStyling_Section(TabId)
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	V1_Gui("EventsStyling: Add", "DropDownList", "HwndId" . TabId . "styling_DDL4" . A_Space . "v" . TabId . "S_DDL4", "7|8|9|10||11|12|13|14|15|16|17|18|19|20")
 	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B4" . A_Space . "g" . "F_EventsStyling_B4", TransA["Restore default"])
-	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T9", TransA["Preview"] . ":")
+	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T9", F_Text("Test styling preview") . ":")
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize + 2 . A_Space . "norm" . A_Space . "c" . c_FontColorHighlighted, c_FontType)
 	V1_Gui("EventsStyling: Add", "Text", "HwndId" . TabId . "styling_T10", "ⓘ")
 	T_StylPreview 		:= F_ShowLongTooltip.bind(TransA["T_StylPreview"])
@@ -4597,6 +4661,7 @@ F_GuiEventsStyling_DetermineConstants(Which)
 	v_xNext += v_OutVarTempW + 2 * c_xmarg
 ,	DynVarRef := "Id" . Which . "styling_E1"
 	V1_GuiControl("Move", %DynVarRef%, "x+" . v_xNext . A_Space . "y+" . v_yNext)
+	V1_GuiControl("Move", Id%Which%styling_T11, "x+" . v_xNext . A_Space . "y+" . v_yNext - c_HofText)	;label over the field
 	V1_P := V1_ControlPos("Pos", %DynVarRef%), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
 	v_xNext := v_OutVarTempX + v_OutVarTempW + 2 * c_xmarg
 ,	DynVarRef := "Id" . Which . "styling_B1"	
@@ -4619,6 +4684,7 @@ F_GuiEventsStyling_DetermineConstants(Which)
 	v_xNext += v_OutVarTempW + 2 * c_xmarg
 ,	DynVarRef := "Id" . Which . "styling_E2"
 	V1_GuiControl("Move", %DynVarRef%, "x+" . v_xNext . A_Space . "y+" . v_yNext)
+	V1_GuiControl("Move", Id%Which%styling_T12, "x+" . v_xNext . A_Space . "y+" . v_yNext - c_HofText)	;label over the field
 	V1_P := V1_ControlPos("Pos", %DynVarRef%), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
 	v_xNext := v_OutVarTempX + v_OutVarTempW + 2 * c_xmarg
 ,	DynVarRef := "Id" . Which . "styling_B2"

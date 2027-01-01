@@ -6,6 +6,7 @@ class T_Client	;stands for T_InputHookClient and for the manager; keys typed dur
 	Connect(Time := 0) => this.IsConnected := true
 	Close() => this.IsConnected := false
 	Answer() => this.Answers++
+	CatchKeys(IsOn) => this.IsKeyCaught := IsOn
 	SetLevel(Level) => this.Level := Level
 	Begin(Back := 0)
 	{
@@ -112,6 +113,23 @@ Prepare()
 	F_GUIInit()
 }
 Step("layers: definitions are loaded", Prepare)
+CaughtKeys()	;Tab and Enter have to wait only if they would end a triggerstring now
+{
+	global
+	local Item
+	F_ModifyHDef("zzt``t", "*Z", "done", "SI", true, "AcademicDegrees"), F_ModifyHDef("zzb``t", "B0*", "text", "SI", true, "AcademicDegrees")
+	for Item in [["zzt", 1], ["zz", 0], ["btw", 0], ["zzb", 0]]
+	{
+		F_ForgetText(), Screen := ""
+		loop parse, Item[1]
+			o_Client.Key(A_LoopField)
+		Expect(o_Client.IsKeyCaught, Item[2], Item[1])
+	}
+	F_ForgetText(), Screen := "", o_Client.Key("z"), o_Client.Key("z"), o_Client.Key("t"), o_Client.Key("`t"), Expect(Screen, "done"), Expect(o_Client.IsKeyCaught, 0, "after the replacement")
+	o_Client.Key(" "), o_Client.Key("z"), o_Client.Key("z"), o_Client.Key("t"), Expect(o_Client.IsKeyCaught, 1), F_ForgetText(), o_Client.Key("x"), Expect(o_Client.IsKeyCaught, 0, "another word"), F_ForgetText(), Screen := ""
+	F_ModifyHDef("zzt``t", "*Z", "done", "SI", false, "AcademicDegrees"), F_ModifyHDef("zzb``t", "B0*", "text", "SI", false, "AcademicDegrees")
+}
+Step("Tab and Enter wait only if they are needed", CaughtKeys)
 Step("api. cat", () => Types("api. cat", "Application Programming Interface. Cat", "Api. cat", "Application Programming Interface. Cat", "API, cat", "APPLICATION PROGRAMMING INTERFACE, cat", "rapi. cat", "rapi. Cat"))
 Step("exceptions", () => Types("np. cat", "np. cat", "godz. cat", "godz. cat", "end. cat", "end. Cat"))
 Step("order 1, 2, 3 and the common text", () => Types("yes[ cat] dog", "yes! Cat? Dog", "api[ cat", "Application Programming Interface! Cat", "a---b", "a_b", "a; b;; c", "a:b; c"))

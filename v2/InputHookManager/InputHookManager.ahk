@@ -1,9 +1,10 @@
 ﻿/*
-	InputHookManager 1.1.1
+	InputHookManager 1.2.0
 	Purpose:	The only program which reads the keyboard for connected programs, e.g. Hotstrings. It asks them about each character, holds keys back during a replacement of a text, and writes the new text.
 	How to run:	It is started and closed automatically by connected programs, see InputHookClient.ahk. There is no icon and there are no settings.
 	Safety:	Keys go directly to the screen, corrections follow. If this program or a connected one stops working, ordinary typing works.
 			Keys are held back only when a text is being replaced, a menu is displayed or the next letter has to be a capital, and only as long as the connected program works.
+			Tab and Enter do more than a character: Tab moves to the next field, Enter sends a message. They are held back for a moment if they may end a triggerstring.
 	Privacy:	Only keys which are not handled yet are kept, in memory. Nothing is saved and nothing is sent anywhere, except of the programs connected on this computer.
 	License:	MIT, see LICENSE.
 	Repository:	https://github.com/mslonik/InputHookManager
@@ -17,7 +18,7 @@ if (!IsSet(T_IsTest))	;set only by tests
 
 class T_InputHookManager
 {
-	static Version := "1.1.1", Title := "InputHookManager", Magic := 0x49484D31	;number of the protocol: "IHM1"
+	static Version := "1.2.0", Title := "InputHookManager", Magic := 0x49484D31	;number of the protocol: "IHM1"
 	static Event := {Char: 1, KeyDown: 2, KeyUp: 3, Forget: 4, MenuChar: 5, Welcome: 6, HookChanged: 7, Closing: 8}
 	static AnswerTime := 100, KeysAnswerTime := 1000, WriteTime := 3000, KeyTime := 40, SilentTime := 5000, EndTime := 5000, StartTime := 15000, ProbeTime := 60000	;ms
 	static WatchedKeys := Map(0x08, 1, 0xA0, 1, 0xA1, 1, 0x25, 1, 0x26, 1, 0x27, 1, 0x28, 1, 0x24, 1, 0x23, 1, 0x21, 1, 0x22, 1, 0x2D, 1, 0x2E, 1, 0x1B, 1)	;Backspace, Shifts, arrows, Home, End, PgUp, PgDn, Insert, Delete, Esc
@@ -48,7 +49,7 @@ class T_InputHookManager
 	{
 		this.Programs := [], this.Queue := [], this.Asked := "", this.Owner := "", this.IsMenu := false, this.LastCommand := 0, this.Seq := 0
 		this.Hook := "", this.Holder := "", this.Level := 1, this.LastKey := 0, this.LastShift := 0, this.Shifts := Map(), this.HeldKey := 0, this.OutLevel := 0, this.Active := 0, this.IsPumping := false, this.IsSending := false
-		this.EmptySince := this.Now(), this.EndTime := T_InputHookManager.StartTime, this.IsProbed := true, this.LastProbe := 0, this.Told := ""
+		this.EmptySince := this.Now(), this.EndTime := T_InputHookManager.StartTime, this.IsProbed := true, this.LastProbe := 0, this.Told := "", this.IsKeyCaught := false
 	}
 
 	Open()
@@ -103,7 +104,7 @@ class T_InputHookManager
 			Hook.Start(), Hook.Count := 0
 	}
 
-	static Item(Kind, Data := 0, Held := false, After := 0) => {Kind: Kind, Data: Data, Held: Held, IsKnown: false, IsBlocked: false, After: After}	;Held: it was blocked by the hook. IsBlocked: it is still not on the screen. After: only for programs which are asked after this position
+	static Item(Kind, Data := 0, Held := false, After := 0) => {Kind: Kind, Data: Data, Held: Held, IsKnown: false, IsBlocked: false, After: After, IsKey: false}	;Held: it was blocked by the hook. IsBlocked: it is still not on the screen. After: only for programs which are asked after this position
 
 	OnChar(Hook, Char)	;the character goes to the screen
 	{
@@ -187,6 +188,13 @@ class T_InputHookManager
 		this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.Char, T_InputHookManager.Pack(Char), true)), this.Pump()
 	}
 
+	OnCaughtKey(Char, *)	;Tab or Enter was blocked, see CatchKeys()
+	{
+		local Item := T_InputHookManager.Item(T_InputHookManager.Event.Char, T_InputHookManager.Pack(Char), true)
+		Critical("On")
+		this.CheckWindow(), Item.IsKey := true, this.Hold(), this.Queue.Push(Item), this.Pump()	;the next keys have to wait, too
+	}
+
 	OnMouse(*) => (Critical("On"), this.Forget())
 
 	Forget() => (this.Queue.Push(T_InputHookManager.Item(T_InputHookManager.Event.Forget)), this.Pump())
@@ -258,7 +266,7 @@ class T_InputHookManager
 			Program := Rest.RemoveAt(1)
 			if (Program.IsSilent or Program.Position <= Item.After or !this.IsFor(Program, Item))
 				continue
-			if (!Program.IsCatching)	;a program which holds the next character is asked before the character is written
+			if (!this.IsCaught(Item, Program, Rest))	;a program which holds the next character is asked before the character is written
 				this.WriteItem(Item)
 			if (!this.IsQuestion(Program, Item))
 			{
@@ -277,6 +285,18 @@ class T_InputHookManager
 			}
 		}
 		this.WriteItem(Item), this.SetWatch(25)
+	}
+
+	IsCaught(Item, Program, Rest)
+	{
+		local P
+		if (Program.IsCatching)
+			return true
+		if (Item.IsKey)	;Tab or Enter: it is not written until the last program which may need it has answered
+			for P in [Program, Rest*]
+				if (P.IsKeyCatching and !P.IsSilent)
+					return true
+		return false
 	}
 
 	IsFor(Program, Item)
@@ -319,7 +339,7 @@ class T_InputHookManager
 	{
 		if (!Program.IsSilent)
 			return
-		Program.IsSilent := false, this.Post(Program, T_InputHookManager.Event.Forget), this.HideTold()	;it did not get some characters
+		Program.IsSilent := false, this.UpdateKeys(), this.Post(Program, T_InputHookManager.Event.Forget), this.HideTold()	;it did not get some characters
 	}
 
 	; - - - - - - - - - - - - - - keys are held back - - - - - - - - - - - - - -
@@ -347,7 +367,7 @@ class T_InputHookManager
 			return
 		Item.IsBlocked := false
 		if (Item.Kind = T_InputHookManager.Event.Char)
-			this.Hold(), this.Type("Input", this.OutLevel, this.KeysFor(T_InputHookManager.Unpack(Item.Data)))
+			this.Hold(), this.Type("Input", this.OutLevel, this.KeysFor(T_InputHookManager.Unpack(Item.Data), Item.IsKey ? this.TakeVisible([]) : 0))	;a character which was faster than the blockade is written again after Tab
 		else if (Item.Kind = T_InputHookManager.Event.KeyDown)
 			this.Hold(), this.Type("Input", this.OutLevel, "{Blind}{BackSpace}")
 	}
@@ -418,6 +438,7 @@ class T_InputHookManager
 		{
 			case "Keys": return this.SetKeys(Program, Integer(P[2]), Integer(P[3]))
 			case "Catch": return this.Catch(Program, Integer(P[2]))
+			case "CatchKeys": return this.CatchKeys(Program, Integer(P[2]))
 			case "Change": return this.IsSending ? 0 : this.Change(Program, Integer(P[2]), Integer(P[3]), P[4])
 		}
 		if (this.IsSending or this.Owner and this.Owner != Program)
@@ -439,7 +460,7 @@ class T_InputHookManager
 
 	Hello(Hwnd, Name, Position, Level)
 	{
-		local Old := this.Find(Hwnd), Index := 1, Program := {Hwnd: Hwnd, Name: Name, Position: Position, Level: Level, OutLevel: 0, Pending: [], IsSilent: false, IsAllKeys: false, IsCatching: false}	;Pending: events without an answer
+		local Old := this.Find(Hwnd), Index := 1, Program := {Hwnd: Hwnd, Name: Name, Position: Position, Level: Level, OutLevel: 0, Pending: [], IsSilent: false, IsAllKeys: false, IsCatching: false, IsKeyCatching: false}	;Pending: events without an answer
 		if (Old)
 			this.Bye(Old)
 		while (Index <= this.Programs.Length and this.Programs[Index].Position <= Position)
@@ -457,7 +478,7 @@ class T_InputHookManager
 				this.Programs.RemoveAt(i)
 				break
 			}
-		this.SetLevel(Program, Program.Level)	;of the remaining programs
+		this.SetLevel(Program, Program.Level), this.UpdateKeys()	;of the remaining programs
 		if (Program.IsSilent)
 			this.HideTold()
 		if (!this.Programs.Length)
@@ -472,7 +493,7 @@ class T_InputHookManager
 
 	Begin(Program, Seq, Back)	;keys are held back from now on; Back characters are erased. Seq = number of the answered question, 0 = the program begins on its own (undo, menu)
 	{
-		local IsNew := !this.Owner, Late := Seq ? this.Answered(Program, Seq) : []
+		local IsNew := !this.Owner, Late := Seq ? this.Answered(Program, Seq) : [], Blocked := this.Asked and this.Asked.Program = Program and this.Asked.Item.IsBlocked ? this.Asked.Item : ""	;Blocked: Tab or Enter which is not on the screen
 		if (IsNew and !IsObject(Late))	;too late, the program was already disconnected
 			return 2
 		if (this.Asked and this.Asked.Program = Program)
@@ -483,9 +504,15 @@ class T_InputHookManager
 			this.PumpMessages()
 			if (Seq and this.WasMoved(Late))
 			{
+				if (Blocked)
+					this.WriteItem(Blocked)
 				this.Owner := "", this.Pump()
 				return 2
 			}
+			if (Blocked and Back > 0)
+				Blocked.IsBlocked := false, Back -= T_InputHookManager.Width(Blocked.Data)	;it is a part of the erased text
+			else if (Blocked)
+				this.WriteItem(Blocked)
 			Back += this.TakeVisible(Late)
 		}
 		this.WaitForKey()
@@ -545,6 +572,21 @@ class T_InputHookManager
 		else
 			this.Pump()
 		return 1
+	}
+
+	CatchKeys(Program, IsOn)	;Tab and Enter without Ctrl, Alt, Shift or Win are not written until the program answers, because they may end a triggerstring
+	{
+		Program.IsKeyCatching := IsOn ? true : false, this.UpdateKeys()
+		return 1
+	}
+
+	UpdateKeys()
+	{
+		local Program, Want := false
+		for Program in this.Programs
+			Want := Want or Program.IsKeyCatching and !Program.IsSilent
+		if (Want != this.IsKeyCaught)
+			this.IsKeyCaught := Want, this.KeyCatcher(Want)
 	}
 
 	IsCatching()
@@ -631,7 +673,7 @@ class T_InputHookManager
 		for Program in this.Programs
 			if (Program != this.Owner and Program.Pending.Length and Now - Program.Pending[1].Time > T_InputHookManager.SilentTime)
 			{
-				Program.IsSilent := true, Program.Pending := []
+				Program.IsSilent := true, Program.Pending := [], this.UpdateKeys()
 				if (this.Asked and this.Asked.Program = Program)
 					this.Ask(this.Asked.Item, this.Asked.Rest), this.Pump()
 				this.Tell(Program.Name " does not answer, so it cannot change your texts now. You can type as usual.`n`nThis message disappears when it answers again. If it does not, please restart it.")
@@ -681,6 +723,15 @@ class T_InputHookManager
 	SetWatch(Time) => SetTimer(this.WatchFn, Time)
 	PumpMessages() => (Critical("Off"), Sleep(-1), Critical("On"))	;characters which wait in the queue of messages
 	Post(Program, Kind, Seq := 0, Data := 0) => DllCall("PostMessageW", "Ptr", Program.Hwnd, "UInt", this.EventMessage, "Ptr", Kind | Seq << 8, "Ptr", Data)
+
+	KeyCatcher(IsOn)	;hotkeys work only without Ctrl, Alt, Shift and Win, so e.g. Alt + Tab is never blocked
+	{
+		local Key, Char
+		for Key, Char in Map("$Tab", "`t", "$Enter", "`n", "$NumpadEnter", "`n")
+			if (IsOn or this.HasProp("IsCatcherReady"))
+				Hotkey(Key, ObjBindMethod(this, "OnCaughtKey", Char), (IsOn ? "On" : "Off") " B T5 I" this.Level - 1)
+		this.IsCatcherReady := true
+	}
 
 	IsDown(Vk) => DllCall("GetAsyncKeyState", "Int", Vk, "Short") & 0x8000
 

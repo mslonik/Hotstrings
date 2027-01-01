@@ -5,7 +5,7 @@ param([string]$Libraries = "$env:LOCALAPPDATA\Hotstrings\Libraries", [int]$TimeL
 $Ahk = "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey64.exe"
 $Failed = 0
 $Jobs = foreach ($File in Get-ChildItem "$PSScriptRoot\Test_*.ahk") {
-	$Info = New-Object Diagnostics.ProcessStartInfo $Ahk, "/ErrorStdOut=utf-8 `"$($File.FullName)`" `"$Libraries`""
+	$Info = New-Object Diagnostics.ProcessStartInfo $Ahk, "/ErrorStdOut=utf-8 `"$PSScriptRoot\OnOwnDesktop.ahk`" $TimeLimit `"$($File.FullName)`" `"$Libraries`""
 	$Info.UseShellExecute = $false
 	$Info.RedirectStandardOutput = $true
 	$Info.RedirectStandardError = $true

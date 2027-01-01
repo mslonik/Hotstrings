@@ -28,7 +28,11 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 | 20 | *Events: styling*: own color can be typed (fault also in version 1) | done on 2026-12-31 |
 | 21 | Sounds in the background, 88 piano notes instead of the frequency slider | done on 2026-12-31 |
 | 22 | Sounds after the manual test: chosen note is played at once, text and tooltip show the value of each slider, clipboard delay (*F7*) can be changed again | done on 2027-01-01, sounds accepted |
-| 23 | *Events: styling*: the field always shows the RGB value of the chosen color and any value can be typed there | done on 2027-01-01, waits for the manual test |
+| 23 | *Events: styling*: the field always shows the RGB value of the chosen color and any value can be typed there | done on 2027-01-01, accepted |
+| 24 | *Events: styling*: label *HTML RGB hex values*, *Test styling preview*; *Events: signaling*: *Apply* is dimmed if there is nothing to apply | done on 2027-01-01, waits for the manual test |
+| 25 | *InputHookManager* 1.2.0: *Tab* and *Enter* wait until it is known if they end a triggerstring. Before, *Tab* moved to another field and the new text was written there | done on 2027-01-01, waits for the manual test |
+| 26 | Menu: a position can be chosen although *Shift* from the triggerstring (e.g. `->`) is still pressed | done on 2027-01-01, waits for the manual test |
+| 27 | Tests run on their own, invisible desktop: they do not take the active window away from the user any more | done on 2027-01-01 |
 
 ## 2. Repositories
 
@@ -239,3 +243,4 @@ Rules for a reported fault, after two faults (sounds, colors) which the tests di
 3. The test has to fail before the repair with the same symptom as in the report.
 4. The result is compared with an independent source, not with the same table or function as in the program.
 5. At the end a picture of the window is compared with the picture from the report.
+6. Tests must not disturb the user, who may be typing: they run on an invisible desktop (*OnOwnDesktop.ahk*). Tests with real keys start only if nobody has used the keyboard and the mouse for 20 s.

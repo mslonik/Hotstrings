@@ -42,5 +42,22 @@ AsUser(Tab, P)	;words of the user: a color is chosen in the list, the field show
 	Press(%Id "B1"%), Press(%Id "B2"%), Expect(ControlGetText(%Id "E1"%) " " ControlGetText(%Id "E2"%), RealCode(ControlGetText(%Id "DDL1"%)) " " RealCode(ControlGetText(%Id "DDL2"%)), "Restore default")
 	Press(%Id "B7"%), Expect(IsShown(EvStylingHwnd), 0, "Close"), Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1, "main window")
 }
+Labels()	;words of the user: 'Preview' -> 'Test styling preview'; over the fields with RGB value: 'HTML RGB hex values'
+{
+	global
+	local P, n, Label, Field, F := {}, L := {}, i
+	F_EventsStyling("x", 1, "Configuration")
+	for i, P in ["TT", "HM", "AT", "HT", "UH"]
+	{
+		ChooseTab("EventsStyling", "EventsStylingTab3", i), Expect(ControlGetText(Id%P%styling_T9), "Test styling preview:", P)
+		for n in [1, 2]
+		{
+			Label := Id%P%styling_T%10 + n%, Field := Id%P%styling_E%n%, WinGetPos(&x1, &y1, &w1, &h1, Label), WinGetPos(&x2, &y2, &w2, &h2, Field)
+			Expect(ControlGetText(Label), "HTML RGB hex values:", P n), Expect(IsShown(Label), 1, P n " visible"), Expect(x1, x2, P n " the same left side"), Expect(y1 + h1 <= y2 and y2 - y1 - h1 < 12, 1, P n " just over the field: " y1 "+" h1 " " y2)
+		}
+	}
+	EventsStylingGuiClose()
+}
+Step("labels", Labels)
 for T_Item in [["tips", 1, "TT"], ["menu", 2, "HM"], ["active tips", 3, "AT"], ["hotstring was triggered", 4, "HT"], ["undid the last hotstring", 5, "UH"]]
 	Step("colors as a user sees them: " T_Item[1], ((a, b) => AsUser(a, b)).Bind(T_Item[2], T_Item[3]))

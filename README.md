@@ -561,7 +561,7 @@ No. It is a part of *Hotstrings* (folder *v2\InputHookManager*) and of *ShiftFun
 <summary>Is it safe? What if it stops working?</summary>
 
 - Each key goes directly to your program, and only then the text is corrected if necessary. So if *InputHookManager* stopped working, you could still type. *Hotstrings* starts it again within a few seconds.
-- Keys are held back only when a text is being replaced, when a hotstring menu is displayed, or for a moment after *Shift* in *ShiftFunctions*. If something goes wrong, they are released after 3 seconds at the latest.
+- Keys are held back only when a text is being replaced, when a hotstring menu is displayed, or for a moment after *Shift* in *ShiftFunctions*. *Tab* and *Enter* wait for a moment if they may end a triggerstring, otherwise *Tab* would move to the next field before the text is replaced. If something goes wrong, they are released after 3 seconds at the latest.
 - *InputHookManager* keeps only keys which are not handled yet, usually for less than a millisecond. *Hotstrings* remembers the last 200 characters, only in memory. Nothing is saved, and nothing is sent anywhere.
 
 The source code is in its own [repository](https://github.com/mslonik/InputHookManager).
@@ -573,9 +573,11 @@ The source code is in its own [repository](https://github.com/mslonik/InputHookM
 <details>
 <summary>I also use ShiftFunctions</summary>
 
-Use version 2.2.0 or later and switch on the same helper program there: click its icon next to the clock with the right mouse button and choose *Use InputHookManager*. Then the order of starting both programs does not matter. *ShiftFunctions* can use it also without *Hotstrings*, and the other way round.
+Use version 2.2.0 or later, the newest one is the best, and switch on the same helper program there: click its icon next to the clock with the right mouse button and choose *Use InputHookManager*. Then the order of starting both programs does not matter. *ShiftFunctions* can use it also without *Hotstrings*, and the other way round.
 
 Without this setting *ShiftFunctions* has to be started after *Hotstrings*. *Hotstrings* notices a wrong order and offers to restart it.
+
+Do not use *ShiftFunctions* 1.x (for AutoHotkey 1.1) together with this version. It reads the keyboard on its own, and a choice from a menu may be spoiled: after `->` and `1` you get `!` instead of `→`, if *Shift* was released before the other key.
 
 </details>
 
@@ -687,7 +689,7 @@ Click with the right mouse button on the table:
 
 ![Events window](docs/pictures/events.png)
 
-Three events can have a sound: a hotstring was written, a menu is waiting, the last hotstring was undone. A sound is one of 88 notes of a piano: number of the key from left to right, name of the note, frequency. It is played as soon as you choose it, so you can go through the list with the keys ↑ and ↓. The slider sets the duration; its value is displayed next to it and when the mouse pointer is over the slider. Choose *Apply* or *Close* to keep the changes. If the list is still open, the first click outside only closes it, so click *Apply* once more.
+Three events can have a sound: a hotstring was written, a menu is waiting, the last hotstring was undone. A sound is one of 88 notes of a piano: number of the key from left to right, name of the note, frequency. It is played as soon as you choose it, so you can go through the list with the keys ↑ and ↓. *Apply* is dimmed as long as there is nothing to apply. The slider sets the duration; its value is displayed next to it and when the mouse pointer is over the slider. Choose *Apply* or *Close* to keep the changes. If the list is still open, the first click outside only closes it, so click *Apply* once more.
 
 ![Sound of a menu](docs/pictures/sounds.png)
 </details>

@@ -94,6 +94,7 @@ A program which reads the keyboard must never be able to block it.
    | Situation | Which keys | How long |
    | :--- | :--- | :--- |
    | *Shift* was tapped, the next letter has to be a capital | one letter | until the answer |
+   | The typed text together with *Tab* or *Enter* is a triggerstring (from version 1.2.0) | *Tab*, *Enter* | until the answer, 0.1 s at the longest |
    | Menu with hotstrings is open | *1* to *7*, arrows, *Tab*, *Enter*, *Esc* | until the menu is closed |
    | A text is being replaced | all | until the text is written, then they are written in the right order |
 

@@ -49,10 +49,14 @@ F_OnManagerChar(Char, IsMenu)
 		F_MenuChar(Char)
 	else
 		F_OneCharPressed(v_InputH, Char)
+	F_CatchKeys()
 }
 
 F_MenuChar(Char)	;the manager blocks characters when a menu is displayed; the same keys as the hotkeys of the menu
 {
+	local	Code := DllCall("VkKeyScanW", "UShort", Ord(Char), "Short")
+	if (Code >> 8 = 1) and ((Code & 0xFF) >= 0x31) and ((Code & 0xFF) <= 0x37)	;Shift is still pressed, e.g. after "->": "!" is the key 1
+		Char := Chr(Code & 0xFF)
 	Switch Char, false
 	{
 		Case "1", "2", "3", "4", "5", "6", "7":	HK15__7(Char)
@@ -76,7 +80,15 @@ F_OnManagerKeyDown(Vk, Sc, IsPhysical)
 	}
 	else	;arrows, Home, End, PgUp, PgDn, Insert, Delete, Esc
 		F_ForgetText()
+	F_CatchKeys()
 	Critical("Off")
+}
+
+F_CatchKeys()	;Tab and Enter wait for this program only if they would end a triggerstring now
+{
+	global	ini_UseManager, o_Client, o_Layers, f_HotstringsSuspended
+	if (ini_UseManager)
+		o_Client.CatchKeys(!f_HotstringsSuspended and !A_IsSuspended and !o_Client.IsPaused and o_Layers.IsKeyNeeded())
 }
 
 F_OnManagerLost()	;the manager was closed, it will be started again
@@ -110,7 +122,7 @@ F_StopInput()	;F10
 {
 	global	ini_UseManager, o_Client, v_InputH
 	if (ini_UseManager)
-		o_Client.IsPaused := true
+		o_Client.IsPaused := true, F_CatchKeys()
 	else
 		v_InputH.Stop()
 }
@@ -246,7 +258,7 @@ F_MenuWritten(Text, SendFun)	;position of the menu was chosen and written
 	if (o_Layers.Waiting.Tail != "")
 		F_Send("{Raw}" . o_Layers.Waiting.Tail)
 	Out := T_Layer.Render(Text, SendFun)
-	if (Out.Known and o_Layers.Waiting.EndChar = "" and o_Layers.Waiting.Tail = "")
+	if (Out.Known and o_Layers.Waiting.EndChar = "" and o_Layers.Waiting.Tail = "" and !GetKeyState("Shift"))	;Shift which is still pressed from the triggerstring, e.g. "->", is not meant for the last letter of the new text
 		F_TellShiftFunctions(Out.Text)
 	o_Layers.MenuWritten(Out.Text, Out.Known)
 	F_EndWriting()

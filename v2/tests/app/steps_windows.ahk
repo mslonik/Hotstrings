@@ -145,6 +145,37 @@ TipsOfSliders()
 	GuiEventsGuiClose()
 }
 Step("tooltip of a slider", TipsOfSliders)
+DimmedApply(Tab, P, Apply, First, Second)	;words of the user: after pressing Apply button, dim it; in all tabs
+{
+	global
+	local Id := "IdEv" P "_", B := %Id Apply%, Start := V1_GuiControlGet("", %Id First%), IsOn := () => V1_GuiControlGet("Enabled", B)
+	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", Tab), Expect(IsOn(), 0, "nothing was changed yet")
+	Press(%Id (Start ? Second : First)%), Expect(IsOn(), 1, "something was changed"), Press(B), Expect(IsOn(), 0, "after Apply"), Expect(DllCall("GetFocus", "Ptr") = B, 0, "keyboard is not on the dimmed button")
+	Press(%Id (Start ? First : Second)%), Expect(IsOn(), 1, "changed again"), Press(%Id (Start ? Second : First)%), Expect(IsOn(), 0, "changed back: nothing to apply"), Press(%Id (Start ? First : Second)%), Press(B), Expect(IsOn(), 0, "after the second Apply"), Expect(V1_GuiControlGet("", %Id First%), Start)
+	Press(%Id (Start ? Second : First)%), T_Answer := "No", ChooseTab("GuiEvents", "EvTab3", Tab = 1 ? 2 : 1), ChooseTab("GuiEvents", "EvTab3", Tab), T_Answer := "Yes", Expect(IsOn(), V1_GuiControlGet("", %Id First%) != Start, "after other tabs"), Press(%Id (Start ? First : Second)%), Press(B), GuiEventsGuiClose(), F_GuiEvents(), Expect(IsOn(), 0, "opened again"), GuiEventsGuiClose()
+}
+for T_Item in [[1, "BH", "B3", "R5", "R6"], [2, "MH", "B2", "R1", "R2"], [3, "UH", "B3", "R5", "R6"], [4, "Tt", "B2", "R5", "R6"], [5, "AT", "B2", "R1", "R2"], [6, "SM", "B2", "R1", "R2"]]
+	Step("Apply is dimmed: " T_Item[2], ((p) => DimmedApply(p*)).Bind(T_Item))
+DimmedByOthers()	;slider, list and check box, too
+{
+	global
+	local Item
+	F_GuiEvents()
+	for Item in [[2, "MH_S2", "MH_B2", ["R3"]], [2, "MH_DDL1", "MH_B2", ["R3"]], [4, "Tt_C1", "Tt_B2", ["R1"]], [4, "Tt_DDL1", "Tt_B2", ["R1"]], [4, "Tt_S2", "Tt_B2", ["R1"]]]
+	{
+		ChooseTab("GuiEvents", "EvTab3", Item[1]), Press(IdEv%SubStr(Item[2], 1, 2)%_%Item[4][1]%), Press(IdEv%Item[3]%), Expect(V1_GuiControlGet("Enabled", IdEv%Item[3]%), 0, Item[2])
+		InStr(Item[2], "_S") ? UserKey(IdEv%Item[2]%, 0x22) : InStr(Item[2], "_C") ? Press(IdEv%Item[2]%) : Choose(IdEv%Item[2]%, 2), Expect(V1_GuiControlGet("Enabled", IdEv%Item[3]%), 1, Item[2] " was changed")
+		InStr(Item[2], "_S") ? UserKey(IdEv%Item[2]%, 0x21) : InStr(Item[2], "_C") ? Press(IdEv%Item[2]%) : Choose(IdEv%Item[2]%, InStr(Item[2], "MH") ? 47 : 1), Expect(V1_GuiControlGet("Enabled", IdEv%Item[3]%), 0, Item[2] " was changed back")
+	}
+	GuiEventsGuiClose()
+}
+Step("Apply is dimmed: slider, list, check box", DimmedByOthers)
+ShiftInMenu()	;"->" is typed with Shift, and the next key may come before Shift is released
+{
+	global
+	v_InputString := "x/", T_Sent := "", F_HMenu_Output("one¦two¦three", false, "MSI", ":*Z:x/"), HK15__7("+2"), Expect(InStr(T_Sent, "two") > 0, 1, "Shift + 2: " T_Sent), v_InputString := ""
+}
+Step("menu: Shift + digit", ShiftInMenu)
 ChangedDelay()	;clipboard delay
 {
 	global

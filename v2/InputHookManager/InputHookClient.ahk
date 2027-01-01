@@ -1,5 +1,5 @@
 ﻿/*
-	InputHookClient 1.1.1
+	InputHookClient 1.2.0
 	Purpose:	Connection of a program with InputHookManager. The program includes this file; InputHookManager.ahk has to be in the same folder.
 	How to use:	Client := T_InputHookClient("My program", 2, {Char: MyChar, KeyDown: MyKeyDown, KeyUp: MyKeyUp, Forget: MyForget, Lost: MyLost, HookChanged: MyHookChanged, Problem: MyProblem})
 			Client.Connect()
@@ -15,7 +15,7 @@
 
 class T_InputHookClient
 {
-	static Version := "1.1.1", Title := "InputHookManager", Magic := 0x49484D31	;the same as in InputHookManager.ahk
+	static Version := "1.2.0", Title := "InputHookManager", Magic := 0x49484D31	;the same as in InputHookManager.ahk
 	static Event := {Char: 1, KeyDown: 2, KeyUp: 3, Forget: 4, MenuChar: 5, Welcome: 6, HookChanged: 7, Closing: 8}
 	static File := RegExReplace(A_LineFile, "[^\\]+$") "InputHookManager.ahk", Resource := "*INPUTHOOKMANAGER.AHK"
 	static StartTime := 3000, WelcomeTime := 2000, CommandTime := 1000, KeepTime := 1000, OrderTime := 2500	;ms
@@ -23,7 +23,7 @@ class T_InputHookClient
 	__New(Name, Position, On, Level := 1)	;Position: order of questions, ShiftFunctions = 1, Hotstrings = 2. Level: texts sent by other scripts with a lower SendLevel are not read
 	{
 		this.Name := Name, this.Position := Position, this.On := On, this.Level := Level
-		this.Manager := 0, this.IsWelcome := false, this.HookTime := 0, this.IsWriting := false, this.IsMenu := false, this.IsPaused := false, this.IsCatching := false, this.OutLevel := "", this.Asked := 0
+		this.Manager := 0, this.IsWelcome := false, this.HookTime := 0, this.IsWriting := false, this.IsMenu := false, this.IsPaused := false, this.IsCatching := false, this.IsKeyCatching := false, this.OutLevel := "", this.Asked := 0
 		this.Queue := [], this.IsRunning := false, this.LastStart := -T_InputHookClient.StartTime, this.Starts := 0, this.HelloTime := 0, this.IsTold := false, this.IsClosed := false
 		this.Window := Gui("+ToolWindow", Name " (InputHookClient)"), this.Hwnd := this.Window.Hwnd, this.TickFn := ObjBindMethod(this, "Tick"), this.KeepFn := ObjBindMethod(this, "Keep"), this.IsOpen := "", this.AnswerMessage := T_InputHookClient.Message("Answer")
 		OnMessage(T_InputHookClient.Message("Event"), ObjBindMethod(this, "OnEvent"), 30)
@@ -115,7 +115,7 @@ class T_InputHookClient
 
 	Lose()	;the manager was closed
 	{
-		this.Manager := 0, this.IsWelcome := false, this.IsWriting := false, this.IsMenu := false, this.IsCatching := false, this.Asked := 0, this.Queue := []
+		this.Manager := 0, this.IsWelcome := false, this.IsWriting := false, this.IsMenu := false, this.IsCatching := false, this.IsKeyCatching := false, this.Asked := 0, this.Queue := []
 		SetTimer(this.TickFn, 50), this.Call("Lost")
 	}
 
@@ -239,6 +239,12 @@ class T_InputHookClient
 	{
 		if (IsOn != this.IsCatching)
 			this.IsCatching := IsOn, this.Command("Catch", IsOn ? 1 : 0)
+	}
+
+	CatchKeys(IsOn)	;Tab and Enter are held back until this program answers: to be switched on only if the present text together with one of them is a triggerstring. Otherwise Tab would move to the next field, and Enter would send a message, before the text is replaced
+	{
+		if (IsOn != this.IsKeyCatching)
+			this.IsKeyCatching := IsOn, this.Command("CatchKeys", IsOn ? 1 : 0)
 	}
 
 	WatchKeys(OutLevel := 0)	;KeyDown and KeyUp are called for all keys, not only for those which move the cursor. OutLevel: SendLevel used by Change()

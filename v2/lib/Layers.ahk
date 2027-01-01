@@ -50,6 +50,17 @@ class T_Layers
 		return false
 	}
 
+	IsKeyNeeded()	;true if Tab or Enter would end a triggerstring now and would be erased together with it
+	{
+		local Key, S, M
+		if (this.Text != "" and !this.IsWaiting())
+			for Key in ["`t", "`n"]
+				for S in this.List
+					if (S.On and (M := S.Match(this.Text Key, this.EndChars)) and M.Def.Opt.Backspace)
+						return true
+		return false
+	}
+
 	Fire(Index, M, Tail)
 	{
 		local O := M.Def.Opt, Erase := O.Backspace ? StrLen(M.Typed) + M.Cut : 0, EndChar := M.Cut and O.Backspace and !O.OmitEnd ? M.EndChar : ""

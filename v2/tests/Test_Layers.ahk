@@ -197,3 +197,11 @@ Test_EndCharsCanBeChanged()
 	local All := T_Make([["", "abc", "SI", "x"]])
 	All.EndChars := " ", T_Equal(T_Screen(All, "abc.abc "), "abc.x ")
 }
+
+Test_TabOrEnterMayEndTriggerstring()	;only then these keys are held back
+{
+	local L := T_Make([["*Z", "im`t", "SI", "I'm"], ["*Z", "osi`n", "SI", "model"], ["Z", "rgb", "SI", "RGB"], ["B0*", "ex26`t", "SI", "text"], ["*B0", "qq`t", "SI", ""]]), P
+	for P in [["im", 1], ["i", 0], ["aim", 0], ["osi", 1], ["rgb", 1], ["rg", 0], ["rgb ", 0], ["ex26", 0], ["qq", 0], ["", 0]]
+		L.Reset(), T_Screen(L, P[1]), T_Equal(L.IsKeyNeeded(), P[2], "[" P[1] "]")
+	L.Reset(), T_Screen(L, "imx"), T_Equal(L.IsKeyNeeded(), 0), L.Backspace(), T_Equal(L.IsKeyNeeded(), 1, "after Backspace"), L.List[1].On := false, T_Equal(L.IsKeyNeeded(), 0, "layer is off")
+}

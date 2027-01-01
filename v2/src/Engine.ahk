@@ -66,6 +66,13 @@
 	WheelUp::
 	WheelDown::
 	MButton::
+	+1::	;Shift may be still pressed, e.g. after "->"
+	+2::
+	+3::
+	+4::
+	+5::
+	+6::
+	+7::
 	1::
 	2::
 	3::
@@ -2198,6 +2205,7 @@ HK1_Esc() {
 ;##############################################
 HK15__7(Key := A_ThisHotkey) {	;Key: also from InputHookManager
 		global
+		Key := RegExReplace(Key, "^\+(?=\d$)")	;Shift + 1 = 1
 		Critical("On")
 		; OutputDebug, % "A_ThisHotkey:" . A_ThisHotKey . "`n"
 		SetTimer(TurnOff_Ttt,0)
