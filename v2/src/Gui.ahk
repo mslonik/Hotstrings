@@ -694,6 +694,41 @@ F_FlipMenu(MenuX, MenuY, GuiName)
 	V1_Gui(GuiName . ": Show", "x" . NewX . " y" . NewY . " NoActivate")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_FieldHeight(Top, Below, Available)	;height of each of 7 fields for hotstrings: 2 lines, or less if the window would be higher than the screen. Top: place above the fields, Below: place which is necessary under them
+{
+	global	c_HofHotstring, c_HofEdit, c_FieldGap
+	return Max(c_HofEdit, Min(c_HofHotstring, (Available - Top - Below - 6 * c_FieldGap) // 7))
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_WorkHeight(MenuLines)	;the largest possible height of the content of the main window on its screen, in the same units as sizes of controls
+{
+	global	ini_HS3WindoPos
+	local	Top := 0, Bottom := 0, Left := 0, Right := 0, Frame := 0, Height := 0
+	loop MonitorGetCount()	;screen with the saved position, otherwise the main one
+	{
+		MonitorGet(A_Index, &Left, , &Right)
+		if (IsObject(ini_HS3WindoPos)) and (IsNumber(ini_HS3WindoPos.X)) and (ini_HS3WindoPos.X >= Left) and (ini_HS3WindoPos.X < Right)
+			MonitorGetWorkArea(A_Index, , &Top, , &Bottom), Height := Bottom - Top
+	}
+	if (!Height)
+		MonitorGetWorkArea(, , &Top, , &Bottom), Height := Bottom - Top
+	Frame := SysGet(4) + MenuLines * (SysGet(15) + 1) + 2 * (SysGet(33) + SysGet(92))	;title, menu, edges
+	return Floor((Height - Frame) * 96 / A_ScreenDPI)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_KeepOnScreen(Hwnd)	;the whole main window should be visible
+{
+	local	X := 0, Y := 0, W := 0, H := 0, Left := 0, Top := 0, Right := 0, Bottom := 0, Info := Buffer(40, 0), Edge := SysGet(33) + SysGet(92), NewX := 0, NewY := 0
+	if (WinGetMinMax(Hwnd))	;minimized or maximized
+		return
+	WinGetPos(&X, &Y, &W, &H, Hwnd), NumPut("UInt", 40, Info)
+	DllCall("GetMonitorInfoW", "Ptr", DllCall("MonitorFromWindow", "Ptr", Hwnd, "UInt", 2, "Ptr"), "Ptr", Info)	;the nearest screen
+	Left := NumGet(Info, 20, "Int"), Top := NumGet(Info, 24, "Int"), Right := NumGet(Info, 28, "Int"), Bottom := NumGet(Info, 32, "Int")
+	NewX := Max(Left - Edge, Min(X, Right + Edge - W)), NewY := Max(Top, Min(Y, Bottom + Edge - H))	;Edge: a part of the frame is not visible
+	if (NewX != X) or (NewY != Y)
+		WinMove(NewX, NewY, , , Hwnd)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GUIInit()
 {
 	global	;assume-global mode
@@ -704,6 +739,8 @@ F_GUIInit()
 		; OutputDebug, % A_ThisFunc . A_Space . "ini_HS3GuiMaximized:" . A_Space . ini_HS3GuiMaximized . A_Space . "ini_WhichGui:" . A_Space . ini_WhichGui . A_Space . "ini_HS3WindoPos.X:" . A_Space . ini_HS3WindoPos.X . "ini_HS3WindoPos.Y:" . A_Space . ini_HS3WindoPos.Y  . A_Space . "ini_HS3WindoPos.W:" . ini_HS3WindoPos.W . A_Space . "ini_HS3WindoPos.H:" . ini_HS3WindoPos.H . "`n"
 		V1_Gui("HS3: +MinSize" . HS3MinWidth . "x" . HS3MinHeight)
 		V1_Gui("HS4: +MinSize" . HS4MinWidth . "x" . HS4MinHeight)
+		if (ini_WhichGui = "HS3") and (IsNumber(ini_HS3WindoPos.W)) and (IsNumber(ini_HS3WindoPos.H))	;the window was smaller in older versions or with another font
+			ini_HS3WindoPos.W := Max(ini_HS3WindoPos.W, HS3MinWidth), ini_HS3WindoPos.H := Max(ini_HS3WindoPos.H, HS3MinHeight)
 		if (ini_HS3GuiMaximized)	;after restart if window was maximized
 		{
 			V1_Gui(ini_WhichGui . ": Show", "X" . ini_HS3WindoPos.X . A_Space . "Y" . ini_HS3WindoPos.Y . A_Space . "W" . ini_HS3WindoPos.W . A_Space . "H" . ini_HS3WindoPos.H)
@@ -770,6 +807,7 @@ F_GUIInit()
 ,			ini_HS3WindoPos.W := WinW
 ,			ini_HS3WindoPos.H := WinY
 		}
+		F_KeepOnScreen(%ini_WhichGui%GuiHwnd)
 		if (ini_ShowIntro)
 			V1_Gui("ShowIntro: Show", "AutoSize Center")
 		f_MainGUIresizing := false
@@ -5232,8 +5270,9 @@ F_ToggleRightColumn() ;Label of Button IdButton5, to toggle left part of gui
 			V1_GuiControl("", IdEdit2b, v_EnterHotstring)
 			V1_GuiControl("ChooseString", IdDDL2b, v_SelectHotstringLibrary)
 			V1_Gui("HS3: Show", "Hide")
-			HS4GuiSize(GuiHwnd := HS4GuiHwnd, EventInfo := 0, Width := LeftColumnW + c_ymarg + c_WofMiddleButton, Height := ini_Sandbox ? LeftColumnH + 2 * c_ymarg + c_HofText + c_HofSandbox : LeftColumnH + 2 * c_ymarg + c_HofText)
+			HS4GuiSize(GuiHwnd := HS4GuiHwnd, EventInfo := 0, Width := LeftColumnW + c_ymarg + c_WofMiddleButton, Height := ini_Sandbox ? HS4LeftColumnH + 2 * c_ymarg + c_HofText + c_HofSandbox : HS4LeftColumnH + 2 * c_ymarg + c_HofText)
 			V1_Gui("HS4: Show", "X" . WinX . A_Space . "Y" . WinY . A_Space . "AutoSize")
+			F_KeepOnScreen(HS4GuiHwnd)
 			F_HS4RadioCaseGroup(v_RadioCaseGroup)
 			ini_WhichGui := "HS4"
 		Case "HS4":
@@ -5246,6 +5285,7 @@ F_ToggleRightColumn() ;Label of Button IdButton5, to toggle left part of gui
 			V1_GuiControl("ChooseString", IdDDL2, v_SelectHotstringLibrary)
 			V1_Gui("HS4: Show", "Hide")
 			V1_Gui("HS3: Show", "X" WinX . A_Space . "Y" WinY . A_Space . "AutoSize")
+			F_KeepOnScreen(HS3GuiHwnd)
 			F_HS3RadioCaseGroup(v_RadioCaseGroup)
 			ini_WhichGui := "HS3"
 	}
@@ -5922,8 +5962,9 @@ F_ToggleSandbox()
 		Case "HS3":
 			HS3GuiSize(GuiHwnd := HS3GuiHwnd, EventInfo := 0, Width := HS3_GuiWidth, Height := HS3_GuiHeight)
 		Case "HS4": 
-			HS4GuiSize(GuiHwnd := HS4GuiHwnd, EventInfo := 0, Width := LeftColumnW + c_ymarg + c_WofMiddleButton, Height := ini_Sandbox ? LeftColumnH + 2 * c_ymarg + c_HofText + c_HofSandbox : LeftColumnH + 2 * c_ymarg + c_HofText)
+			HS4GuiSize(GuiHwnd := HS4GuiHwnd, EventInfo := 0, Width := LeftColumnW + c_ymarg + c_WofMiddleButton, Height := ini_Sandbox ? HS4LeftColumnH + 2 * c_ymarg + c_HofText + c_HofSandbox : HS4LeftColumnH + 2 * c_ymarg + c_HofText)
 			V1_Gui("HS4: Show", "AutoSize")
+			F_KeepOnScreen(HS4GuiHwnd)
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -6457,6 +6498,7 @@ F_HS3_DefineConstants()
 	c_HofEdit			:= OutVarTempH
 	V1_P := V1_ControlPos("Pos", IdButton3), OutVarTempX := V1_P.X, OutVarTempY := V1_P.Y, OutVarTempW := V1_P.W, OutVarTempH := V1_P.H	;button "Clear (F5)"
 	c_HofButton		:= OutVarTempH
+	V1_P := V1_ControlPos("Pos", IdEdit2), c_HofHotstring := V1_P.H	;field for hotstring: 2 lines
 	V1_P := V1_ControlPos("Pos", IdCheckBox1), OutVarTempX := V1_P.X, OutVarTempY := V1_P.Y, OutVarTempW := V1_P.W, OutVarTempH := V1_P.H
 	c_HofCheckBox		:= OutVarTempH
 	V1_P := V1_ControlPos("Pos", IdDDL1), OutVarTempX := V1_P.X, OutVarTempY := V1_P.Y, OutVarTempW := V1_P.W, OutVarTempH := V1_P.H
@@ -6569,6 +6611,7 @@ F_GuiHS4_DetermineConstraints()
 		,OutVarTemp4 := 0, 	OutVarTemp4X := 0, 	OutVarTemp4Y := 0, 	OutVarTemp4W := 0, 	OutVarTemp4H := 0
 		,OutVarTemp5 := 0, 	OutVarTemp5X := 0, 	OutVarTemp5Y := 0, 	OutVarTemp5W := 0, 	OutVarTemp5H := 0
 		,OutVarTemp6 := 0, 	OutVarTemp6X := 0, 	OutVarTemp6Y := 0, 	OutVarTemp6W := 0, 	OutVarTemp6H := 0
+		,FieldH := 0,		Field := 0
 		,xNext := 0, 		yNext := 0, 			wNext := 0, 			hNext := 0
 		,WleftMiniColumn := 0,	WrightMiniColumn := 0,	SpaceBetweenColumns := 0
 		,W_InfoSign := 0, 		W_C1 := 0,			W_C2 := 0,			GPB := 0
@@ -6691,22 +6734,14 @@ F_GuiHS4_DetermineConstraints()
 	xNext := c_xmarg
 ,	yNext += c_HofText
 ,	wNext := LeftColumnW - 2 * c_xmarg
-	V1_GuiControl("Move", IdEdit2b, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit3b, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit4b, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit5b, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit6b, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit7b, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit8b, "x" . xNext . "y" . yNext . "w" . wNext)
+	FieldH := F_FieldHeight(yNext, 4 * c_ymarg + 2 * c_HofText + c_HofEdit + c_HofDropDownList + c_HofButton + c_ymarg + c_HofText + c_HofSandbox, F_WorkHeight(2))	;below: comment, library, buttons, sandbox. The window is narrow: menu in 2 lines
+	for Field in [IdEdit2b, IdEdit3b, IdEdit4b, IdEdit5b, IdEdit6b, IdEdit7b, IdEdit8b]
+	{
+		V1_GuiControl("Move", Field, "x" . xNext . "y" . yNext . "w" . wNext . "h" . FieldH)
+		yNext += FieldH + c_FieldGap
+	}
 ;5.1.5. Add comment (optional)
-	V1_P := V1_ControlPos("Pos", IdEdit8b), OutVarTemp1X := V1_P.X, OutVarTemp1Y := V1_P.Y, OutVarTemp1W := V1_P.W, OutVarTemp1H := V1_P.H
-	yNext += OutVarTemp1H + c_ymarg
+	yNext += c_ymarg - c_FieldGap
 ,	xNext := c_xmarg
 	V1_GuiControl("Move", IdText5b, "x" . xNext . "y" . yNext)	;Add comment (optional)
 	V1_P := V1_ControlPos("Pos", IdText5b), OutVarTemp1X := V1_P.X, OutVarTemp1Y := V1_P.Y, OutVarTemp1W := V1_P.W, OutVarTemp1H := V1_P.H
@@ -6764,6 +6799,7 @@ F_GuiHS4_DetermineConstraints()
 	V1_GuiControl("MoveDraw", IdButton5b, "x" . xNext . "y" . yNext . "h" . hNext)
 
 	;OutputDebug, % "LeftColumnH:" . A_Space . LeftColumnH
+	HS4LeftColumnH	:= LeftColumnH
 	HS4MinWidth		:= LeftColumnW 
 ,	HS4MinHeight		:= LeftColumnH
 }
@@ -6778,6 +6814,7 @@ F_GuiHS3_DetermineConstraints()
 		,OutVarTemp4 := 0, 	OutVarTemp4X := 0, 	OutVarTemp4Y := 0, 	OutVarTemp4W := 0, 	OutVarTemp4H := 0
 		,OutVarTemp5 := 0, 	OutVarTemp5X := 0, 	OutVarTemp5Y := 0, 	OutVarTemp5W := 0, 	OutVarTemp5H := 0
 		,OutVarTemp6 := 0, 	OutVarTemp6X := 0, 	OutVarTemp6Y := 0, 	OutVarTemp6W := 0, 	OutVarTemp6H := 0
+		,FieldH := 0,		Field := 0
 		,xNext := 0, 		yNext := 0, 			wNext := 0, 			hNext := 0
 		,WleftMiniColumn := 0,	WrightMiniColumn := 0,	SpaceBetweenColumns := 0
 		,W_InfoSign := 0, 		W_C1 := 0,			W_C2 := 0,			GPB := 0
@@ -6902,22 +6939,14 @@ F_GuiHS3_DetermineConstraints()
 	xNext := c_xmarg
 ,	yNext += c_HofText
 ,	wNext := LeftColumnW - 2 * c_xmarg
-	V1_GuiControl("Move", IdEdit2, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit3, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit4, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit5, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit6, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit7, "x" . xNext . "y" . yNext . "w" . wNext)
-	yNext += c_HofEdit
-	V1_GuiControl("Move", IdEdit8, "x" . xNext . "y" . yNext . "w" . wNext)
+	FieldH := F_FieldHeight(yNext, 4 * c_ymarg + 2 * c_HofText + c_HofEdit + c_HofDropDownList + c_HofButton, F_WorkHeight(1))	;below: comment, library, buttons
+	for Field in [IdEdit2, IdEdit3, IdEdit4, IdEdit5, IdEdit6, IdEdit7, IdEdit8]
+	{
+		V1_GuiControl("Move", Field, "x" . xNext . "y" . yNext . "w" . wNext . "h" . FieldH)
+		yNext += FieldH + c_FieldGap
+	}
 ;5.1.5. Add comment (optional)
-	V1_P := V1_ControlPos("Pos", IdEdit8), OutVarTemp1X := V1_P.X, OutVarTemp1Y := V1_P.Y, OutVarTemp1W := V1_P.W, OutVarTemp1H := V1_P.H
-	yNext += OutVarTemp1H + c_ymarg
+	yNext += c_ymarg - c_FieldGap
 ,	xNext := c_xmarg
 	V1_GuiControl("Move", IdText5, "x" . xNext . "y" . yNext)
 	V1_P := V1_ControlPos("Pos", IdText5), OutVarTemp1X := V1_P.X, OutVarTemp1Y := V1_P.Y, OutVarTemp1W := V1_P.W, OutVarTemp1H := V1_P.H

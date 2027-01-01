@@ -377,8 +377,17 @@ All names of keys are described in the [documentation of AutoHotkey](https://www
 | *Win + Ctrl + H* | Opens the main window. |
 | *Win + Z* | Undo of the last hotstring. |
 | *Ctrl + Win + C* | Copies the clipboard into *Enter hotstring*. The main window has to be open. |
+| Key of your choice (switched off at first) | Triggers a definition without writing any trigger character. |
 
-They can be changed in the menu *Configuration* → *Shortcut (hotkey) definitions*.
+They can be changed in the menu *Configuration* → *Shortcut (hotkey) definitions*. Click the field, press the new key or combination of keys and choose *Apply new hotkey*.
+
+**Key to trigger a definition.** Most definitions wait for a trigger character: space, comma, full stop and so on. If you do not want any character after the hotstring, you can use a separate key instead. Choose it in *Shortcut (hotkey) definitions* → *Key to trigger definition*. It can be nearly any key, e.g. *F8*, *Insert*, *Pause* or *Shift + F8*:
+
+- The right Windows key has its own checkbox, because it cannot be typed into the field. Use either the box or the field.
+- Combinations with *Ctrl* are not possible: *Ctrl* makes the application forget the typed text.
+- A key which already has another function in this list is refused.
+
+The whole list of hotkeys of the application: menu *Application* → *Application hotkeys*.
 
 </details>
 
@@ -412,10 +421,12 @@ You can type them in any program:
 | `hshelp/` | Opens help in the web browser. |
 | `hssuspend/` | Suspends all hotstrings and tips, or activates them again. |
 | `hsdisable/`, `hsenable/` | Suspends, activates all hotstrings and tips. |
-| `hstoggle/` | Switches triggerstring tips on and off. |
+| `hstoggle/`, `hstrig/` | Switches triggerstring tips on and off. |
 | `hsrestart/`, `hsreload/` | Restarts the application. |
 | `hsstats/` | Statistics. |
 | `hsexit/`, `hsquit/`, `hsstop/` | Closes the application. |
+
+The same list is available in the menu *Application* → *Application hotstrings*. *Save hotstrings and hotkeys to .txt* writes both lists, hotstrings and hotkeys, to a text file which you can print.
 
 </details>
 
@@ -605,7 +616,7 @@ See also [the picture](docs/pictures/main.png).
 | Part | Purpose | If size of the window is changed |
 | :--- | :--- | :--- |
 | Menu | All functions of the application. | |
-| Definition | Triggerstring, options, output function, hotstring, comment and library of one definition. | Size is constant. |
+| Definition | Triggerstring, options, output function, hotstring, comment and library of one definition. There are 7 fields for hotstrings: the first one for usual definitions, the other ones for positions of a hotstring menu. | Size is constant. |
 | Button *F4* | Hides or shows library content. | Height is adjusted. |
 | Library content | Table with all definitions of the selected library. | Width and height are adjusted. |
 | Sandbox | Place where you can try your hotstrings. | Width is adjusted to the table. If the window is high enough, sandbox moves under the definition, so there is more space for the table. |
@@ -660,7 +671,7 @@ Click with the right mouse button on the table:
 <details>
 <summary>Position and size of the window (Ctrl + S)</summary>
 
-*Ctrl + S* saves position and size of the window, information if it is the main or the small one, and state of the sandbox. They are used when the window is opened after the next start. They are kept in *Config.ini*, section *GraphicalUserInterface*.
+*Ctrl + S* saves position and size of the window, information if it is the main or the small one, and state of the sandbox. They are used when the window is opened after the next start. If the saved size is too small for all fields, the window is made larger, and it is moved if a part of it would be outside of the screen. They are kept in *Config.ini*, section *GraphicalUserInterface*.
 
 </details>
 
@@ -713,6 +724,22 @@ Choose a color in the list: the field next to it shows its RGB value. To use any
 ---
 
 <details>
+<summary>Application hotstrings, Application hotkeys, Application statistics</summary>
+
+All three are in the menu *Application*.
+
+![Application hotstrings](docs/pictures/apphotstrings.png)
+
+![Application hotkeys](docs/pictures/apphotkeys.png)
+
+*Number of triggerstrings* is the number of loaded definitions. *Number of hotstrings* is higher, because one triggerstring can open a menu with several hotstrings.
+
+![Application statistics](docs/pictures/statistics.png)
+</details>
+
+---
+
+<details>
 <summary>About</summary>
 
 ![About window](docs/pictures/about.png)
@@ -735,6 +762,7 @@ In the folder which you chose at the first start, by default `C:\Users\<your nam
 | *Libraries* | Library files .csv. |
 | *Languages* | Texts of the user interface. To translate it, copy *English.txt* under another name, translate the texts on the right side and choose the new file in the menu *Configuration* → *Graphical User Interface* → *Change language*. *English.txt* itself belongs to the application, which keeps it up-to-date. |
 | *Log* | Triggered hotstrings, only if you switched the log on. |
+| *Application hotstrings and hotkeys.txt* | Only if you chose *Application* → *Save hotstrings and hotkeys to .txt*. |
 | *Sounds* | Files .wav with the sounds which you chose. They are created automatically. You can replace a file with your own one under the same name. |
 
 To take your definitions to another computer, choose the menu *Libraries* → *Save changed libraries to .csv files* and copy the files from the folder *Libraries* to the same folder on the new computer. They are loaded at the next start.
@@ -892,6 +920,8 @@ The same from command line, in the folder *v2*:
 | *v2/lib/WAVlib.ahk*, *PianoNotes.ahk* | Copies from [WAVgenerator](https://github.com/mslonik/WAVgenerator): files .wav and the list of 88 notes. |
 | *v2/src/Manager.ahk*, *LayersGui.ahk* | Connection with *InputHookManager*; window *Layers configuration*. |
 | *v2/src/ApplyClose.ahk* | Buttons *Apply*, *Close* and *Cancel*: the same rules for all windows with settings. |
+| *v2/src/AppHot.ahk* | Lists of hotstrings and hotkeys which control the application, their windows and the .txt file; statistics. |
+| *v2/src/Shortcuts.ahk* | Window *Shortcut (hotkey) definitions*. |
 | *v2/InputHookManager/* | Copy of [InputHookManager](https://github.com/mslonik/InputHookManager): *InputHookManager.ahk* is the helper program which reads the keyboard, *InputHookClient.ahk* connects *Hotstrings* with it. |
 
 What is done and what is planned: [action plan](docs/ActionPlan.md).
@@ -907,7 +937,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 90` (buttons *Apply*, *Close*, *Cancel*), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 90` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 

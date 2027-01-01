@@ -34,6 +34,9 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 | 26 | Menu: a position can be chosen although *Shift* from the triggerstring (e.g. `->`) is still pressed | done on 2027-01-01, waits for the manual test |
 | 27 | Tests run on their own, invisible desktop: they do not take the active window away from the user any more | done on 2027-01-01 |
 | 28 | The same rules for *Apply*, *Close* and *Cancel* in all tabs of *Events: signaling* and *Events: styling* and in *Layers configuration* (*ApplyClose.ahk*): *Apply* is dimmed if there is nothing to apply, *Close* asks about changed values, *Cancel* brings back the saved ones | done on 2027-01-01, waits for the manual test |
+| 29 | Menu *Application*: windows *Application hotstrings* and *Application hotkeys*, both lists saved to a .txt file (*AppHot.ahk*); *Application statistics* with aligned columns and number of hotstrings; tick at *Log triggered hotstrings* | done on 2027-01-01, waits for the manual test |
+| 30 | Shortcuts: *Key to trigger a definition* can be nearly any key and moved to *Shortcut (hotkey) definitions*, *Toggle triggerstring tips* removed from there (*Shortcuts.ahk*) | done on 2027-01-01, waits for the manual test |
+| 31 | Main window: 7 fields for hotstrings show two lines each and do not overlap, 3 units between them; the window is higher and always fits the screen | done on 2027-01-01, waits for the manual test |
 
 ## 2. Repositories
 
@@ -233,7 +236,7 @@ Ideas, not decided yet:
 ## 9. Tests
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: libraries, database, import and export of .ahk, pipeline, order of programs.
-- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk`, `steps_styling.ahk`, `steps_colors.ahk`, `steps_close.ahk` and `steps_close_styling.ahk` it presses all buttons and keys, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
+- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk`, `steps_styling.ahk`, `steps_colors.ahk`, `steps_close.ahk`, `steps_close_styling.ahk` and `steps_apphot.ahk` it presses all buttons and keys, with `-Steps steps_main.ahk` it checks that no controls of the main window overlap, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
 
 They do not use the keyboard and only read the libraries.
 

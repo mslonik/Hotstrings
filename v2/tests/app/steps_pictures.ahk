@@ -37,4 +37,7 @@ loop parse, "Emails,First capital,Punctuation,Technical terms", ","
 	ini_LoadLib.Delete(A_LoopField ".csv")
 v_InputString := "x/", F_HMenu_Output.Bind("one¦two¦three", false, "MSI")(":*Z:x/"), Sleep(100), F_HMenu_Keyboard("MSI", "Down"), Sleep(200), Shot("menu", HMenuAHKHwnd), V1_Gui("HMenuAHK: Destroy")
 V1_SetVar("ini_TTCn", 3), F_PTTT("ak"), F_ShowTriggerstringTips2(a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS, 3), V1_Gui("TT_C3: Show"), Sleep(200), Shot("tips", TT_C3Hwnd)
+F_InternalHot(), Sleep(200), ShotInfo("apphotstrings", TransA["Application hotstrings"]), F_ShowAppHotkeys(), Sleep(300), ShotInfo("apphotkeys", TransA["Application hotkeys"])
+v_LogCounter := 1204, v_CntCumGain := 28310, AppStartTime := DateAdd(A_Now, -205, "Minutes"), v_TotalHotstringCnt := 7856, F_AppStats(), Sleep(200), ShotInfo("statistics", TransA["Application statistics"])
+ShotInfo(Name, Title) => (Shot(Name, WinGetID("HotstringsV2: " Title)), WinClose("HotstringsV2: " Title))
 F_ToggleRightColumn(), Sleep(300), Shot("small", HS4GuiHwnd)
