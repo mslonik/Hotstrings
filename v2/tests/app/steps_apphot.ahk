@@ -21,6 +21,7 @@ MenuNames()
 	Expect(a > 0, 1, "Application hotstrings"), Expect(Place("AppSubmenu", "Application hotkeys"), a + 1, "Application hotkeys"), Expect(Place("AppSubmenu", "Save hotstrings and hotkeys to .txt"), a + 2, "Save ... to .txt"), Expect(Place("AppSubmenu", "Application hotstrings && hotkeys"), 0, "the old name")
 }
 Step("menu: names and order", MenuNames)
+Step("commands do not work in excluded programs: it is written in the window", () => (F_InternalHot(), T_Settle(), Expect(InStr(WinGetText("HotstringsV2: Application hotstrings"), "except in excluded programs") > 0, 1), WinClose("HotstringsV2: Application hotstrings")))
 Find(Title)	;window of the application
 {
 	local h

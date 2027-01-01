@@ -32,6 +32,7 @@ Mouse()	;click on the second row
 	Expect(T_Copied, T_Logo "|"), Closed("mouse")
 }
 Step("mouse", Mouse)
+Step("no tooltip about undo", () => (Set("ini_OHTtEn", 1), F_Tt_HWT(), V1_Gui("Tt_HWT: Hide"), Show(), F_PictureKey("2"), Expect(IsShown(T_V1.Guis["Tt_HWT"].Gui.Hwnd), 0)))
 Step("nothing to undo", () => (Show(), F_PictureKey("2"), T_Sent := "", Set("T_Sent", ""), F_Undo(), Expect(InStr(T_Sent, "BackSpace"), 0, "text of the user: " T_Sent)))
 Step("file does not exist", () => (Show("C:\no such\picture.png"), Expect(InStr(T_Messages, "was not found") > 0, 1), Expect(IsObject(o_PictureMenu) ? 1 : 0, 0), Expect(v_InputH.VisibleText, 1, "keyboard is not blocked")))
 Problem(Result, Text) => (Show(), Set("T_CopyResult", Result), F_PictureKey("2"), Expect(InStr(T_Messages, Text) > 0, 1, T_Messages))

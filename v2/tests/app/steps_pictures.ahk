@@ -41,4 +41,8 @@ F_InternalHot(), Sleep(200), ShotInfo("apphotstrings", TransA["Application hotst
 v_LogCounter := 1204, v_CntCumGain := 28310, AppStartTime := DateAdd(A_Now, -205, "Minutes"), v_TotalHotstringCnt := 7856, F_AppStats(), Sleep(200), ShotInfo("statistics", TransA["Application statistics"])
 V1_SetVar("V1_A_ThisMenuItem", TransA["Key to trigger definition"] "`t"), V1_SetVar("V1_A_Gui", "HS3"), ini_HK_TriggerDef := "F8", F_GuiShortDef(V1_A_ThisMenuItem), Sleep(200), Shot("shortcut", ShortDefHwnd), ShortDefGuiEscape()
 ShotInfo(Name, Title) => (Shot(Name, WinGetID("HotstringsV2: " Title)), WinClose("HotstringsV2: " Title))
+F_GuiVersionUpdate(), V1_GuiControl("", IdVerUpd4, AppVersion), Sleep(200), Shot("version", VersionUpdateHwnd), VersionUpdateGuiClose()
+FileAppend("x", A_ScriptDir "\logo.png"), v_InputString := "logo/", T_ThisHotkey := ":*:logo/", F_PictureShow(A_ScriptDir "\logo.png", false, "P", ":*:logo/"), Sleep(200), Shot("picture", HMenuPHwnd), F_PictureChosen(0)
+ini_UseManager := true, o_Excluded.Rules := [T_ExcludedPrograms.Rule("game.exe"), T_ExcludedPrograms.Rule("chrome.exe", "My Bank"), T_ExcludedPrograms.Rule("texstudio.exe", , "Only", ["Mathematical"])], F_GuiExcluded(), Sleep(200), Shot("excluded", o_ExcludedWindow.Gui.Hwnd)
+T_ActiveWindow.DefineProp("Programs", {Call: (*) => []}), F_GuiRule(3), Sleep(200), Shot("rule", o_ExcludedWindow.Editor.Gui.Hwnd), F_GuiExcludedClose(), ini_UseManager := false
 F_ToggleRightColumn(), Sleep(300), Shot("small", HS4GuiHwnd)

@@ -99,7 +99,10 @@ F_PictureChosen(Choice)	;0 = Esc: the triggerstring comes back
 			A_Clipboard := Menu1.File
 	}
 	if (Problem = "")
-		F_EventSigOrdHotstring()	;tooltip and sound, if they are switched on
+	{
+		if (ini_OHSEn)	;only the sound: the tooltip says how to undo a hotstring, and there is nothing to undo
+			F_PlayTone(ini_OHSF, ini_OHSD)
+	}
 	else
 		V1_MsgBox(c_MB_I_Error, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["error"], F_Text(Problem = "missing" ? "The picture file was not found:" : Problem = "unreadable" ? "This file is not a picture which can be copied:" : "The clipboard is used by another program. Please try again.") . (Problem = "clipboard" ? "" : "`n`n" . Menu1.File))
 }

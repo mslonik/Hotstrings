@@ -24,6 +24,7 @@ The first three examples come from free libraries with over 10 000 ready definit
 [Output functions](#output-functions) ·
 [Special content](#special-content-of-hotstrings) ·
 [Shortcuts](#keyboard-shortcuts-and-commands) ·
+[Excluded programs](#excluded-programs) ·
 [Libraries](#libraries-and-database) ·
 [Layers](#layers-and-inputhookmanager) ·
 [User interface](#user-interface) ·
@@ -181,7 +182,7 @@ The last one is used in the public libraries: *Something (api/)* → *Something 
 - In programs which are run as administrator hotstrings work only if *Hotstrings* is run as administrator too. This is a rule of Windows.
 - Some games and remote desktops read the keyboard in their own way and do not accept replaced text.
 - Do not use two text expanders at the same time, also not two copies of *Hotstrings*: texts would be replaced twice.
-- Triggerstrings work in password fields as well. If your password contains one, suspend hotstrings for a while: type `hssuspend/` in another program first, and once more afterwards.
+- Triggerstrings work in password fields as well. If your password contains one, suspend hotstrings for a while: type `hssuspend/` in another program first, and once more afterwards. Or [exclude](#excluded-programs) the program or the page for good.
 
 </details>
 
@@ -459,6 +460,23 @@ A sound informs that a menu is waiting. It is played in the background, so you c
 ---
 
 <details>
+<summary><b>Picture (P)</b>: a picture instead of a text</summary>
+
+The hotstring is a path to a picture file, e.g. `logo/` → `C:\Pictures\logo.png`. After typing of the triggerstring a small menu appears:
+
+![Menu of a picture](docs/pictures/picture.png)
+
+1. opens the picture in Paint and copies it,
+2. copies the picture: press *Ctrl + V* and it is in your document or e-mail,
+3. copies the path of the file as a text.
+
+The keys are the same as in a menu of hotstrings: *1* to *3*, arrows, *Tab*, *Enter*, a mouse click, *Esc*. Files .png, .jpg, .gif, .bmp, .tif and .ico can be used. Transparent places of a .png file stay transparent in programs which support it, e.g. Microsoft Office; in the other ones they are white.
+
+</details>
+
+---
+
+<details>
 <summary><b>Run (R)</b>: starts a program</summary>
 
 The hotstring is a path to a program, e.g. `np/` → `C:\Windows\notepad.exe`.
@@ -477,14 +495,13 @@ Normally the replaced text cannot trigger other hotstrings. With *S2* the whole 
 ---
 
 <details>
-<summary><b>SendRaw (SR), SendEvent (SE), SendPlay (SP), Picture (P)</b>: rarely used</summary>
+<summary><b>SendRaw (SR), SendEvent (SE), SendPlay (SP)</b>: rarely used</summary>
 
 | Function | Description |
 | :--- | :--- |
 | SendRaw (SR) | Characters `{ } ^ + ! #` are ordinary text, see [Special content](#special-content-of-hotstrings). |
 | SendEvent (SE) | Slower way of typing, for programs which lose characters with *SendInput*. |
 | SendPlay (SP) | For some older games. Usually does not work if User Account Control of Windows is active. |
-| Picture (P) | Opens a picture in Paint or copies its path. Not tested in version 2 yet. |
 
 </details>
 
@@ -563,7 +580,7 @@ The whole list of hotkeys of the application: menu *Application* → *Applicatio
 <details>
 <summary>Commands: triggerstrings which control the application</summary>
 
-You can type them in any program:
+You can type them in any program, except of [excluded ones](#excluded-programs):
 
 | Command | Function |
 | :--- | :--- |
@@ -602,6 +619,39 @@ While you are typing, a small window lists triggerstrings which begin with the s
 - *F11* in the main window switches them off and on, as well as the menu *Application* → *Triggerstring tips active*. A tick shows the present state, also in the menu of the icon next to the clock.
 - *Libraries* → *Enable/disable triggerstring tips* switches them for single libraries. It is a good idea to switch them off for *AutoCorrect*: it contains thousands of misspelled words, which would take the place of useful tips.
 - *Configuration* → *Events: signaling* and *Events: styling* change their place, time, order, number, colours and font.
+
+</details>
+
+<br />
+
+# Excluded programs
+
+Sometimes nothing should be replaced: in games, in remote desktops with their own *Hotstrings*, in password managers. Or one library should work only in one program, e.g. *LaTeX* symbols only in a LaTeX editor. Choose the menu *Configuration* → *Excluded programs…*
+
+![Excluded programs](docs/pictures/excluded.png)
+
+*Add…* opens a window with one rule:
+
+![One rule](docs/pictures/rule.png)
+
+| Choice | What happens when this program is active |
+| :--- | :--- |
+| *Nothing works there* | *Hotstrings* is paused: no replacements, tips, menus and sounds. |
+| *The chosen libraries do not work there* | The other libraries work as usual. |
+| *The chosen libraries work only there* | They do not work in any other program. |
+
+**Commands and shortcuts do not work in an excluded program either.** `hssuspend/`, `hsstats/` and the other [commands](#keyboard-shortcuts-and-commands) stay on the screen as an ordinary text, and *Win + Z* or *Win + Ctrl + H* belong to that program. Go to another window to use them, or use the icon of *Hotstrings* next to the clock. If you place the mouse pointer over the icon, you see *paused in …*.
+
+<details>
+<summary>Details</summary>
+
+- It works automatically, as soon as the program becomes active, and ends when you go to another window.
+- *Title of the window contains* is optional. It is necessary for web pages, because all of them belong to the same program: *chrome.exe* and *My Bank*. A change of the page is noticed within half a second.
+- Single libraries can be chosen only if [InputHookManager](#layers-and-inputhookmanager) is used. Without it AutoHotkey itself recognizes triggerstrings and cannot skip some of them. The whole program can be excluded in both cases.
+- If the same triggerstring is in two libraries, e.g. `alpha/` → `α` and `alpha/` → `\alpha`, rules decide which one is used in which program.
+- A rule without a tick is kept, but not used.
+- *Hotstrings* still reads the keyboard, it only does nothing. If a game does not allow such programs at all, exit *Hotstrings*.
+- *ShiftFunctions* and *KeyboardAndMouseStats* do not know these rules.
 
 </details>
 
@@ -971,6 +1021,7 @@ In the folder which you chose at the first start, by default `C:\Users\<your nam
 | *Hotstrings_backup.db* | Copy of the database, made once a day. |
 | *Libraries* | Library files .csv. |
 | *Languages* | Texts of the user interface. To translate it, copy *English.txt* under another name, translate the texts on the right side and choose the new file in the menu *Configuration* → *Graphical User Interface* → *Change language*. *English.txt* itself belongs to the application, which keeps it up-to-date. |
+| *Previous version* | Next to the script: files of the program before the last update. |
 | *Log* | Triggered hotstrings, only if you switched the log on. |
 | *Application hotstrings and hotkeys.txt* | Only if you chose *Application* → *Save hotstrings and hotkeys to .txt*. |
 | *Sounds* | Files .wav with the sounds which you chose. They are created automatically. You can replace a file with your own one under the same name. |
@@ -984,15 +1035,31 @@ To take your definitions to another computer, choose the menu *Libraries* → *S
 <details>
 <summary>How to update</summary>
 
-1. Menu *Application* → *Version / Update* → *Check repository version* shows if there is a new version.
-2. *Download repository version* opens the .zip file in the web browser.
-3. Exit *Hotstrings*: menu *Application* → *Exit*.
-4. Unpack the folder *v2* from the .zip file and replace the old files.
-5. Run *HotstringsV2.ahk* again.
+1. Open the main window and choose the menu *Application* → *Version / Update*.
+2. *Check for a new version* shows the number of the last released version.
+3. Press *Update now* and answer *Yes*.
+
+![Version / Update](docs/pictures/version.png)
+
+What happens then:
+
+- The new version is downloaded from this page and checked before anything is changed.
+- Only files of the program are replaced. Your settings, libraries and database stay unchanged.
+- The old files are moved to the folder *Previous version*, next to the script. If something goes wrong in the middle, they are moved back automatically.
+- *Hotstrings* starts again and tells you which version it is now.
+
+*Check for a new version at startup* only informs you. *Offer the update at startup* asks whether to install it.
+
+| Your copy | How to update it |
+| :--- | :--- |
+| Downloaded as a .zip file | *Update now* |
+| Made with Git | `git pull`. *Update now* refuses to change it, because your own changes could be lost. |
+| Executable file (.exe) | Update the script, then convert it again: *Application* → *Convert to executable (.exe)*. |
+| Older than 4.3.0 | Once by hand: exit *Hotstrings*, unpack the folder *v2* from the [.zip file](https://github.com/mslonik/Hotstrings/archive/HEAD.zip) and replace the old files. |
+
+**Back to the previous version:** exit *Hotstrings*, delete the folders *lib*, *src*, *InputHookManager* and the file *HotstringsV2.ahk*, then move everything from the folder *Previous version* to their place.
 
 What is new in each version: [list of versions](https://github.com/mslonik/Hotstrings/releases).
-
-Your settings, libraries and database are not a part of the .zip file, so they stay unchanged.
 
 </details>
 
@@ -1020,7 +1087,7 @@ Your settings, libraries and database are not a part of the .zip file, so they s
 - Hotstrings may be suspended. Click the icon with the right mouse button: *Hotstrings active* should have a tick. If it does not, click it.
 - Is the definition there? Press *F3* and search for it. *Dis* in the column *En/Dis* means that it is switched off.
 - Does the definition have the option `*`? If not, type a space or another EndChar after it.
-- Does it work in Notepad, but not in one program? The program may be run as administrator, see [Limitations](#how-hotstrings-work).
+- Does it work in Notepad, but not in one program? It may be [excluded](#excluded-programs), or run as administrator, see [Limitations](#how-hotstrings-work).
 
 </details>
 
@@ -1133,6 +1200,9 @@ From command line, in the folder *v2*:
 | *v2/lib/WAVlib.ahk*, *PianoNotes.ahk* | Copies from [WAVgenerator](https://github.com/mslonik/WAVgenerator): files .wav and the list of 88 notes. |
 | *v2/src/Manager.ahk*, *LayersGui.ahk* | Connection with *InputHookManager*; window *Layers configuration*. |
 | *v2/src/ApplyClose.ahk* | Buttons *Apply*, *Close* and *Cancel*: the same rules for all windows with settings. |
+| *v2/lib/Updater.ahk* | Automatic update: download, check, replacement of files, return if something goes wrong. |
+| *v2/lib/ExcludedPrograms.ahk*, *v2/src/Excluded.ahk* | Excluded programs: rules; active window and windows with the rules. |
+| *v2/lib/ClipboardPicture.ahk*, *v2/src/Picture.ahk* | Output function *Picture (P)*. |
 | *v2/lib/ConvertToExe.ahk* | Menu position *Convert to executable (.exe)*. *ShiftFunctions* and *KeyboardAndMouseStats* have copies. |
 | *v2/src/AppHot.ahk* | Lists of hotstrings and hotkeys which control the application, their windows and the .txt file; statistics. |
 | *v2/src/Shortcuts.ahk* | Window *Shortcut (hotkey) definitions*. |
@@ -1151,7 +1221,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 90` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ, shortcut window), `steps_silent.ahk` (silent mode), `steps_start.ahk` and `steps_start_app.ahk` (the first start, both answers), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 180` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ, shortcut window), `steps_silent.ahk` (silent mode), `steps_start.ahk` and `steps_start_app.ahk` (the first start, both answers), `steps_picture.ahk` (pictures), `steps_excluded.ahk` (excluded programs), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 

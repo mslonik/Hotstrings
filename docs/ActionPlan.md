@@ -1,6 +1,6 @@
 # Action plan: Hotstrings for AutoHotkey 2.x
 
-State on 2027-01-01, version 4.2.0 (the last release: 4.1.1), branches `master` and `v2-upgrade`.
+State on 2027-01-01, version 4.3.0 (the last release: 4.1.1), branches `master` and `v2-upgrade`.
 
 ## 1. Status
 
@@ -43,11 +43,13 @@ State on 2027-01-01, version 4.2.0 (the last release: 4.1.1), branches `master` 
 | 35 | *Shortcut (hotkey) definition*: field in its own row, *Left* and *Right Windows key modifier*; the same key for two functions is refused also if its modifiers were given in another order | done, 4.1.1 |
 | 36 | Silent mode works again: since February 2023 (version 1) the parameter `l` was not read | done, 4.1.1 |
 | 37 | Content of the repository *Hotstrings-Help* checked, updated and moved to the *ReadMe* | done on 2027-01-01 |
-| 38 | Release 4.1.1 | tag on 2027-01-01, the release is published by the author |
+| 38 | Release 4.1.1 | published by the author on 2027-01-01 |
 | 39 | *KeyboardAndMouseStats* connected with *InputHookManager* 1.3.0 as a program which only watches: codes of released keys, no characters, no questions | done on 2027-01-01, waits for the manual test |
 | 40 | *Convert to executable (.exe)* in the menus of *Hotstrings*, *ShiftFunctions* 2.3.0 and *KeyboardAndMouseStats* (one kind: 64-bit, not compressed) | done, 4.2.0, waits for the manual test |
 | 41 | The first start: one question about the location of files instead of three | done, 4.2.0, waits for the manual test |
-| 42 | Excluded programs (issues 43 and 44) | design: *docs/ExcludedPrograms.md*, waits for decisions |
+| 42 | Excluded programs (issues 43 and 44): pause in chosen programs, single libraries with *InputHookManager*: *docs/ExcludedPrograms.md* | done, 4.3.0, waits for the manual test |
+| 43 | Automatic update from the last published release: check, *Previous version*, return if something goes wrong (*Updater.ahk*) | done, 4.3.0, waits for the manual test |
+| 44 | *Picture (P)*: copying to the clipboard works again, also in Paint; menu with all keys and mouse; undo after a picture does not erase text any more | done, 4.3.0, waits for the manual test |
 
 ## 2. Repositories
 
@@ -233,14 +235,14 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 
 ## 8. Next steps
 
-1. Everyday work with 4.2.0, also after sleep of the computer.
-2. Excluded programs, after decisions in *docs/ExcludedPrograms.md*.
+1. Everyday work with 4.3.0, also after sleep of the computer.
+2. Release 4.3.0.
 
 Ideas, not decided yet:
 
 - Faster *F10*: now 3 to 5 s with 10 000 definitions.
-- Automatic update instead of unpacking the .zip file.
-- Pictures (P): copying to the clipboard has been switched off since v1, because the library *Gdip* was removed.
+- Issues 20, 14, 7 and 28: menu sorted by use, temporary library, static window.
+- Excluded programs also for *ShiftFunctions*.
 
 ## 9. Tests
 

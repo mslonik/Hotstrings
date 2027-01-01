@@ -1,6 +1,6 @@
 ﻿; Hotstrings and hotkeys which control the application. Each of them is described only here: the program, both windows, the .txt file and the tests use these two tables.
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_AppHotstrings()	;[triggerstring, description, function]. They work in any window, also if all other hotstrings are suspended
+F_AppHotstrings()	;[triggerstring, description, function]. They work in any window, also if all other hotstrings are suspended by F10, but not in excluded programs
 {
 	global	TransA
 	return [["hshelp/", TransA["run web browser, enter Hotstrings webpage"], F_GuiAboutLink1]
