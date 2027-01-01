@@ -132,15 +132,19 @@ F_SwitchOff(key)	;turns off hotstring. Some options have to run in "reversed" st
 F_RefreshTips()	;creates table of triggerstring tips again
 {
 	global	;assume-global mode of operation
-	local	key := 0, value := "", Visible := Map()
+	local	key := 0, value := "", Visible := Map(), IsNeeded := o_Excluded.HasLibraries(), Row := ""
 
 	for key, value in ini_ShowTipsLib
 		if (value)
 			Visible[StrLower(SubStr(key, 1, -4))] := true
-	a_Combined := []
+	a_Combined := [], a_TipLibraries := Map()
 	for key, value in a_Library
 		if (Visible.Has(StrLower(value))) and (!ini_UseManager or (a_LayerTips[F_LayerOf(value)] and o_Layers.List[F_LayerOf(value)].On))
-			a_Combined.Push(a_Triggerstring[key] . c_TextDelimiter . a_Options[key] . c_TextDelimiter . a_EnableDisable[key] . c_TextDelimiter . a_Hotstring[key])
+		{
+			a_Combined.Push(Row := a_Triggerstring[key] . c_TextDelimiter . a_Options[key] . c_TextDelimiter . a_EnableDisable[key] . c_TextDelimiter . a_Hotstring[key])
+			if (IsNeeded)	;see F_IsTipSkipped
+				a_TipLibraries.Has(Row) ? a_TipLibraries[Row].Push(StrLower(value)) : a_TipLibraries[Row] := [StrLower(value)]
+		}
 	F_Sort_a_Triggers(&a_Combined, ini_TipsSortAlphabetically, ini_TipsSortByLength)
 }
 

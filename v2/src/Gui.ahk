@@ -969,7 +969,7 @@ HS3SearchGuiEscape() ; Gui event!
 	V1_Gui("HS3Search:	+Disabled")
 	V1_Gui("HS3: 		-Disabled")
 	V1_Gui("HS3Search: 	Hide")
-	Suspend(false)	;Enabling all hoststrings again
+	F_Suspend("search", false)	;Enabling all hoststrings again
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 HS3SearchGuiClose() ; Gui event!
@@ -5021,7 +5021,7 @@ F_SearchPhrase()	;handles 2x GUI events: HS3Search: Edit and Radio.
 F_Searching()	;after pressing F3
 {
 	DetectHiddenWindows(true)
-	Suspend(true)			;To disable all hotstrings definitions within search window.
+	F_Suspend("search", true)	;To disable all hotstrings definitions within search window.
 	if (A_IsCompiled)
 		V1_Menu("Tray", "Icon", A_ScriptFullPath, "", "1")	;When a script's hotkeys are suspended, its tray icon changes to the letter S. This can be avoided by freezing the icon, which is done by specifying 1 for the last parameter of the Menu command.
 	else 

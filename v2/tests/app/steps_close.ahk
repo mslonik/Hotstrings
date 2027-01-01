@@ -49,6 +49,19 @@ LayersWindow()	;the third window with these buttons
 		, X: (*) => (SendMessage(0x10, 0, 0, o_LayersWindow.Gui.Hwnd), Sleep(60)), Change: (*) => Press(o_LayersWindow.On[2].Hwnd), Shown: (*) => o_LayersWindow.On[2].Value, Stored: (*) => Saved("Layers", "Active2"), InUse: (*) => o_Layers.List[2].On ? 1 : 0}
 }
 Step("Layers configuration", () => Rules(LayersWindow()))
+ClickBox(List)	;click of the mouse on the box in the first row
+{
+	local R := Buffer(16, 0), y
+	SendMessage(0x100E, 0, R, List), y := (NumGet(R, 4, "Int") + NumGet(R, 12, "Int")) // 2	;LVM_GETITEMRECT
+	PostMessage(0x201, 1, 8 | y << 16, List), PostMessage(0x202, 0, 8 | y << 16, List), T_Settle(), Sleep(60)
+}
+ExcludedWindow()	;the fourth one
+{
+	o_Excluded.Rules := [T_ExcludedPrograms.Rule("game.exe"), T_ExcludedPrograms.Rule("other.exe")], T_ExcludedPrograms.Save(o_Excluded.Rules, ini_HADConfig, "ExcludedPrograms")
+	return {Open: (*) => F_GuiExcluded(), IsOpen: (*) => IsObject(o_ExcludedWindow), Apply: (*) => o_ExcludedWindow.Apply.Hwnd, Close: (*) => o_ExcludedWindow.Close.Hwnd, Cancel: (*) => o_ExcludedWindow.Cancel.Hwnd
+		, X: (*) => (SendMessage(0x10, 0, 0, o_ExcludedWindow.Gui.Hwnd), Sleep(60)), Change: (*) => ClickBox(o_ExcludedWindow.List), Shown: (*) => o_ExcludedWindow.List.GetNext(0, "Checked") = 1 ? 1 : 0, Stored: (*) => Saved("ExcludedPrograms", "On1"), InUse: (*) => o_Excluded.Rules[1].On ? 1 : 0}
+}
+Step("Excluded programs", () => Rules(ExcludedWindow()))
 EachControl(P, Tab)	;each list, each field and Restore default
 {
 	global

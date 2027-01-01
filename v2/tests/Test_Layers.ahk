@@ -1,4 +1,4 @@
-#Requires AutoHotkey v2.0
+﻿#Requires AutoHotkey v2.0
 #Include TestCommon.ahk
 #Include ..\lib\Layers.ahk
 T_RunAll()
@@ -204,4 +204,24 @@ Test_TabOrEnterMayEndTriggerstring()	;only then these keys are held back
 	for P in [["im", 1], ["i", 0], ["aim", 0], ["osi", 1], ["rgb", 1], ["rg", 0], ["rgb ", 0], ["ex26", 0], ["qq", 0], ["", 0]]
 		L.Reset(), T_Screen(L, P[1]), T_Equal(L.IsKeyNeeded(), P[2], "[" P[1] "]")
 	L.Reset(), T_Screen(L, "imx"), T_Equal(L.IsKeyNeeded(), 0), L.Backspace(), T_Equal(L.IsKeyNeeded(), 1, "after Backspace"), L.List[1].On := false, T_Equal(L.IsKeyNeeded(), 0, "layer is off")
+}
+
+Test_SameTriggerstringInTwoLibraries()	;request 43: LaTeX in a LaTeX editor, Unicode everywhere else
+{
+	local All := T_Make(), L := All.List[1], With := (Names*) => (L.Skip := Map(), T_ForEach(Names, (Name) => L.Skip[Name] := true), All.Screen := "", All.Reset(), T_Screen(All, "alpha/ "))
+	L.Set("*", "alpha/", "SI", "α", true, "mathematical"), L.Set("*", "alpha/", "SR", "\alpha", true, "latex"), L.Set("*", "beta/", "SI", "β", true, "mathematical")
+	T_Equal(With(), "\alpha ", "the last one, as in AutoHotkey"), T_Equal(With("latex"), "α "), T_Equal(With("mathematical"), "\alpha "), T_Equal(With("latex", "mathematical"), "alpha/ "), T_Equal(With("other"), "\alpha "), T_Equal(L.Count(), 2)
+	L.Set("*", "alpha/", "SR", "\alpha", false, "latex"), T_Equal(With(), "α ", "the other library stays when one of them is switched off"), L.Set("*", "alpha/", "SI", "α", false, "mathematical"), T_Equal(With(), "alpha/ "), T_Equal(L.Count(), 1)
+}
+T_ForEach(List, Fn)
+{
+	local Item
+	for Item in List
+		Fn(Item)
+}
+
+Test_SkippedLibraryDoesNotHideAnotherDefinition()	;with other options
+{
+	local All := T_Make(), L := All.List[1]
+	L.Set("*", "ab", "SI", "1", true, "one"), L.Set("", "xab", "SI", "2", true, "two"), T_Equal(T_Screen(All, "ab"), "1"), L.Skip := Map("one", true), All.Screen := "", All.Reset(), T_Equal(T_Screen(All, "ab xab "), "ab 2 ")
 }

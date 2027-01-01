@@ -51,6 +51,10 @@ T_Post(Type1, Hwnd, Type2, Message, Type3, New, Type4, Old)
 {
 	global T_Posted .= Chr(New) (Old ? Chr(Old) : "*") " "
 }
+T_SetSuspended(IsOn)
+{
+	global T_Suspended := IsOn
+}
 T_Exit(Code := 0) => T_Log("EXIT " Code)
 T_RunProgram(Target)
 {
@@ -114,7 +118,7 @@ def isolate_commands(text):
 
 
 def isolate_source(text):
-    text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("Suspend(false)", "Sleep(0)")
+    text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("Suspend(Reasons.Count > 0)", "T_SetSuspended(Reasons.Count > 0)")
     text = text.replace("ClipboardAll()", "T_Clipboard").replace("A_Clipboard", "T_Clipboard").replace("V1_ClipWait()", "Sleep(0)")
     text = text.replace('Hotstring(":" . HC2SubstOpt', 'T_Hotstring(":" . HC2SubstOpt').replace("A_EndChar", "T_EndChar").replace("A_ThisHotkey", "T_ThisHotkey")
     lines = text.split("\n")

@@ -128,41 +128,59 @@ class T_Layer
 	__New(Name)
 	{
 		this.Name := Name, this.On := true, this.Index := Map(), this.Lengths := Map(), this.Order := 0, this.Floor := 0	;Floor: triggerstring cannot begin before this position
+		this.Skip := Map()	;libraries which do not work in the active program (small letters, without .csv), see ExcludedPrograms.ahk
 	}
 
-	Set(Options, Trigger, Fun, Hotstring, IsOn := true)	;as the function Hotstring(): the same triggerstring, the same options C and ? = the same definition
+	Set(Options, Trigger, Fun, Hotstring, IsOn := true, Library := "")	;as the function Hotstring(): the same triggerstring, the same options C and ? = the same definition (group). If it comes from several libraries, the last one is used, as in AutoHotkey, but the other ones are remembered: they are used if this library is switched off or skipped
 	{
-		local O := T_Layer.ParseOptions(Options), Key := StrLower(Trigger), D
+		local O := T_Layer.ParseOptions(Options), Key := StrLower(Trigger), G := "", D := "", i := 0, Found := ""
 		if (this.Index.Has(Key))
-			for D in this.Index[Key]
-				if (D.Opt.Inside = O.Inside and (D.Opt.Case = "C") = (O.Case = "C") and (O.Case != "C" or D.Trigger == Trigger))
+			for G in this.Index[Key]
+				if (G.Inside = O.Inside and G.IsC = (O.Case = "C") and (!G.IsC or G.Trigger == Trigger))
 				{
-					if (D.IsOn := IsOn)
-						D.Opt := O, D.Fun := Fun, D.Hotstring := Hotstring, D.Options := Options
-					return
+					Found := G
+					break
+				}
+		if (Found)
+			for i, D in Found.List
+				if (D.Library = Library)
+				{
+					Found.List.RemoveAt(i)
+					break
 				}
 		if (!IsOn)
 			return
 		if (!this.Index.Has(Key))
 			this.Index[Key] := []
-		this.Index[Key].Push({Trigger: Trigger, Options: Options, Opt: O, Fun: Fun, Hotstring: Hotstring, Order: ++this.Order, IsOn: true})
-		this.Lengths[StrLen(Trigger)] := true
+		if (!Found)
+			this.Index[Key].Push(Found := {Trigger: Trigger, Inside: O.Inside, IsC: O.Case = "C", Order: ++this.Order, List: []}), this.Lengths[StrLen(Trigger)] := true
+		Found.List.Push({Trigger: Trigger, Options: Options, Opt: O, Fun: Fun, Hotstring: Hotstring, Order: Found.Order, Library: Library})
+	}
+
+	Used(G)	;the definition of the group which is used now, or ""
+	{
+		local i := G.List.Length
+		if (!this.Skip.Count)
+			return i ? G.List[i] : ""
+		while (i and this.Skip.Has(G.List[i].Library))
+			i--
+		return i ? G.List[i] : ""
 	}
 
 	Clear() => (this.Index := Map(), this.Lengths := Map(), this.Order := 0)
 
 	Count()	;definitions which are on
 	{
-		local List, D, n := 0
+		local List, G, n := 0
 		for , List in this.Index
-			for D in List
-				n += D.IsOn
+			for G in List
+				n += G.List.Length > 0
 		return n
 	}
 
 	Match(Text, EndChars)	;definition which is completed by the last character of Text, or ""
 	{
-		local Total := StrLen(Text), Last := SubStr(Text, -1), IsEnd := InStr(EndChars, Last, true), Best := "", Len, Cut, Start, Typed, Key, D
+		local Total := StrLen(Text), Last := SubStr(Text, -1), IsEnd := InStr(EndChars, Last, true), Best := "", Len, Cut, Start, Typed, Key, G, D
 		for Len in this.Lengths
 			loop 2	;1: immediate definitions (*), 2: definitions which require EndChar
 			{
@@ -172,9 +190,9 @@ class T_Layer
 				Typed := SubStr(Text, Start + 1, Len), Key := StrLower(Typed)
 				if (!this.Index.Has(Key))
 					continue
-				for D in this.Index[Key]
+				for G in this.Index[Key]
 				{
-					if (!D.IsOn or D.Opt.Immediate = Cut)
+					if ((D := this.Used(G)) = "" or D.Opt.Immediate = Cut)
 						continue
 					if (D.Opt.Case = "C" and !(D.Trigger == Typed))
 						continue

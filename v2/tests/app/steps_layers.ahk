@@ -351,6 +351,41 @@ PictureWithManager()	;the menu reads its keys itself, so the manager has to be p
 	F_PictureKey("2"), Expect(Copied, File), Expect(o_Client.IsPaused, 0), F_ModifyHDef("zqlogo/", "*", File, "P", false, "AcademicDegrees.csv")
 }
 Step("picture", PictureWithManager)
+;Request 43: "I'd like to be able to exclude certain windows from executing specific libraries": LaTeX symbols in a LaTeX editor, Unicode symbols everywhere else
+T_Front := {Hwnd: 1, Exe: "winword.exe"}, T_ActiveWindow.DefineProp("Hwnd", {Call: (*) => T_Front.Hwnd}), T_ActiveWindow.DefineProp("Exe", {Call: (*) => T_Front.Exe}), T_ActiveWindow.DefineProp("Title", {Call: (*) => "x"}), T_ActiveWindow.DefineProp("IsOwn", {Call: (*) => false})
+InProgram(Exe, Text)	;the user activates a window and types at once: the message of Windows may come later
+{
+	static n := 100
+	Set("Screen", ""), F_ForgetText(), T_Front.Hwnd := ++n, T_Front.Exe := Exe
+	return Type(Text)
+}
+TipsNow()
+{
+	local Text := "", Tip
+	for Tip in a_TipsHS
+		Text .= Tip "|"
+	return Text
+}
+TwoLibraries()
+{
+	global
+	local Rules := T_ExcludedPrograms, Name, n := 0
+	for Name in ["AcademicDegrees", "CircledNumbers"]	;they stand for the libraries with Unicode and LaTeX symbols
+		F_ModifyHDef("zqalpha/", "*", n ? "\alpha" : "α", "SR", true, Name ".csv"), F_AddToTables(9000000 + ++n, Name, "*", "zqalpha/", "SR", "En", n = 2 ? "\alpha" : "α", "")
+	F_RefreshTips(), Expect(InProgram("winword.exe", "zqalpha/"), "\alpha", "no rules: the last one")
+	o_Excluded.Rules := [Rules.Rule("texstudio.exe", , "Only", ["CircledNumbers"]), Rules.Rule("texstudio.exe", , "Not", ["AcademicDegrees"])], F_RefreshTips(), F_StartExcluded()
+	Expect(InProgram("winword.exe", "zqalpha/"), "α", "Unicode in Word"), Expect(InProgram("texstudio.exe", "zqalpha/"), "\alpha", "LaTeX in TeXstudio"), Expect(InProgram("notepad.exe", "zqalpha/"), "α", "and back")
+	InProgram("winword.exe", "zqalph"), Expect(TipsNow(), "α|", "tips in Word"), InProgram("texstudio.exe", "zqalph"), Expect(TipsNow(), "\alpha|", "tips in TeXstudio")
+	o_Excluded.Rules := [Rules.Rule("game.exe")], F_RefreshTips(), F_StartExcluded(), Expect(InProgram("game.exe", "zqalpha/"), "zqalpha/", "nothing in a game"), Expect(T_Suspended, 1), Expect(InProgram("winword.exe", "zqalpha/"), "\alpha", "after the game")
+	F_GuiExcluded(), Press(o_ExcludedWindow.Add.Hwnd), Expect(o_ExcludedWindow.Editor.Kinds["Only"].Enabled, 1, "with the manager libraries can be chosen"), Expect(o_ExcludedWindow.Editor.List.Enabled, 0), Press(o_ExcludedWindow.Editor.Kinds["Only"].Hwnd), Expect(o_ExcludedWindow.Editor.List.Enabled, 1)
+	o_ExcludedWindow.Editor.Exe.Text := "texstudio.exe", Told("at least one library", () => Press(o_ExcludedWindow.Editor.Ok.Hwnd)), o_ExcludedWindow.Editor.List.Modify(1, "Check"), Name := o_ExcludedWindow.Editor.List.GetText(1), Press(o_ExcludedWindow.Editor.Ok.Hwnd), Expect(o_ExcludedWindow.List.GetText(2, 3), "these libraries work only there: " Name)
+	Press(o_ExcludedWindow.Apply.Hwnd), Expect(Saved("ExcludedPrograms", "Libraries2"), Name), Expect(Saved("ExcludedPrograms", "Kind2"), "Only"), Press(o_ExcludedWindow.Close.Hwnd)
+	o_Excluded.Rules := [], F_StartExcluded()
+	for Name in ["AcademicDegrees", "CircledNumbers"]
+		F_ModifyHDef("zqalpha/", "*", "", "SR", false, Name ".csv")
+	a_Id.Length -= 2, a_Options.Length -= 2, a_Triggerstring.Length -= 2, a_OutputFunction.Length -= 2, a_EnableDisable.Length -= 2, a_Hotstring.Length -= 2, a_Comment.Length -= 2, a_Library.Length -= 2, F_RefreshTips(), Expect(InProgram("winword.exe", "zqalpha/"), "zqalpha/")
+}
+Step("single libraries in chosen programs", TwoLibraries)
 SwitchLayer()
 {
 	F_GuiLayers(), Press(o_LayersWindow.On[2].Hwnd), Press(o_LayersWindow.Apply.Hwnd), Expect(o_LayersWindow.Apply.Enabled, 0), Types("api. cat", "Application Programming Interface. cat"), Expect(Saved("Layers", "Active2"), 0)

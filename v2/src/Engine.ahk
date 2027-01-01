@@ -537,6 +537,16 @@ F_OneCharPressed(ih, Char)
 		; . "f_EC:" . f_EndCharDetected . A_Space 
 		; . "Char:" . Char . "|" 
 		; . "`n"
+	if (o_Excluded.Rules.Length)	;excluded programs
+	{
+		F_CheckActiveWindow()	;this character may come before the message about another window
+		if (o_ActiveProgram.IsAll)
+		{
+			v_InputString := "", v_Qinput := ""
+			Critical("Off")
+			return
+		}
+	}
 	if (f_EndChar) and (Char != A_Space)	;the space made by the trigger key did not trigger anything, so it concerns only the previous word
 		f_EndChar := false
 	if (WinActive("ahk_id" TT_C4Hwnd)) or (WinExist("ahk_id" HMenuCLIHwnd)) or (WinExist("ahk_id" HMenuAHKHwnd))	;to quickly exit default / higher priority part of script processing next pressed character. just after that part the hotkeys are processed.
@@ -1020,7 +1030,7 @@ F_PTTTQ(string) ;Function_ Prepare Triggerstring Tips Tables Question mark (rela
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_CollectTips(string, a_List)	;fills in tables of tips with definitions which begin with string; returns their number
 {
-	global	a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS
+	global	a_Tips, a_TipsOpt, a_TipsEnDis, a_TipsHS, a_SkippedLibraries
 	local	Item := "", Part := [], Length := StrLen(string)
 
 	a_Tips 		:= []	;triggerstrings
@@ -1028,7 +1038,7 @@ F_CollectTips(string, a_List)	;fills in tables of tips with definitions which be
 ,	a_TipsEnDis	:= []
 ,	a_TipsHS		:= []	;HS = Hotstrings
 	for Item in a_List
-		if (InStr(SubStr(Item, 1, Length), string))	;This comparison cannot be case sensitive.
+		if (InStr(SubStr(Item, 1, Length), string)) and (!a_SkippedLibraries.Count or !F_IsTipSkipped(Item))	;This comparison cannot be case sensitive.
 		{
 			Part := StrSplit(Item, c_TextDelimiter, , 4)
 		,	a_Tips.Push(Part[1]), a_TipsOpt.Push(Part[2]), a_TipsEnDis.Push(Part[3]), a_TipsHS.Push(Part[4])
@@ -1100,7 +1110,7 @@ F_ModifyHDef(Triggerstring, Options, HotstringText, OutFun, DefOnOff, Library)
 	HotIf()	;definitions are valid in all windows. Thread of a hotkey limited to a window (F9, F10) passes its limit to Hotstring(): existing definitions would not be found.
 	if (ini_UseManager)	;own recognition, AutoHotkey does not know this definition
 	{
-		o_Layers.List[F_LayerOf(Library)].Set(RegExReplace(Options, "[^\x21-\x7E]"), F_ConvertEscapeSequences(Triggerstring), OutFun, HotstringText, DefOnOff ? true : false)
+		o_Layers.List[F_LayerOf(Library)].Set(RegExReplace(Options, "[^\x21-\x7E]"), F_ConvertEscapeSequences(Triggerstring), OutFun, HotstringText, DefOnOff ? true : false, StrLower(RegExReplace(Library, "i)\.csv\b.*$")))
 		return
 	}
 	DefOnOff := DefOnOff and !f_HotstringsSuspended	;F10
@@ -2300,12 +2310,12 @@ HK66_Alt_UP() {
 	Sleep(100)	;100 ms = default value of SetWinDelay; for some reasons SetWinDelay isn't set for WinActive command. A window sometimes needs a period of "rest" after being activated (description copied from SetWinDelay).
 	if (WinActive("ahk_id" HS3SearchHwnd))
 	{
-		Suspend(true)
+		F_Suspend("search", true)
 		; OutputDebug, % "S On" . "`n"
 	}	
 	else
 	{
-		Suspend(false)
+		F_Suspend("search", false)
 		; OutputDebug, % "S Off" . "`n"
 	}	
 return

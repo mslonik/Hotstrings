@@ -85,6 +85,7 @@ global AppVersion		:= "4.3.0"	;AutoHotkey 2, definitions in a database
 #Include lib\ConvertToExe.ahk
 #Include lib\ClipboardPicture.ahk
 #Include lib\Updater.ahk
+#Include lib\ExcludedPrograms.ahk
 #Include InputHookManager\InputHookClient.ahk
 ;@Ahk2Exe-AddResource InputHookManager\InputHookManager.ahk, INPUTHOOKMANAGER.AHK
 #Include src\Globals.ahk
@@ -220,6 +221,7 @@ F_LoadHTStyling()
 F_LoadUHStyling()
 F_LoadConfiguration()
 F_LoadLayers()					;InputHookManager
+F_LoadExcluded()				;excluded programs
 F_CreateAppHotstrings()			;hshelp/ etc.
 F_LoadEndChars() ; Read from Config.ini values of EndChars. Modifies the set of characters used as ending characters by the hotstring recognizer.
 
@@ -342,6 +344,7 @@ F_EventsStyling(true)	;prepare the window
 V1_Menu("Configuration", "Add", TransA["Graphical User Interface"], ":ConfGUI")
 V1_Menu("Configuration", "Add")
 V1_Menu("Configuration", "Add", TransA["Toggle trigger characters (↓ or EndChars)"], ":SubmenuEndChars")
+V1_Menu("Configuration", "Add", F_Text("Excluded programs") . "…", "F_GuiExcluded")
 V1_Menu("Configuration", "Add")
 V1_Menu("Configuration", "Add", TransA["Restore default configuration"], "F_RestoreDefaultConfig")
 V1_Menu("Configuration", "Add", TransA["Open Config.ini folder in Windows Explorer"], "F_OpenConfigIniLocation")
@@ -487,6 +490,7 @@ F_EvAT_R1R2()
 
 AppStartTime := A_Now	;Date and time math can be performed with EnvAdd and EnvSub. Also, FormatTime can format the date and/or time according to your locale or preferences.
 Critical("Off")
+F_StartExcluded()
 F_ConnectManager()
 F_CheckShiftFunctions()	;at the end, when hotstrings are already active
 f_IsLoaded := true
@@ -500,5 +504,6 @@ f_IsLoaded := true
 #Include src\AppHot.ahk
 #Include src\Shortcuts.ahk
 #Include src\Picture.ahk
+#Include src\Excluded.ahk
 #Include src\Data.ahk
 #Include src\Gui.ahk
