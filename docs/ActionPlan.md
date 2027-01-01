@@ -1,6 +1,6 @@
 # Action plan: Hotstrings for AutoHotkey 2.x
 
-State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
+State on 2027-01-01, version 4.1.1, branches `master` and `v2-upgrade`.
 
 ## 1. Status
 
@@ -37,6 +37,13 @@ State on 2026-12-30, version 4.1.0, branches `master` and `v2-upgrade`.
 | 29 | Menu *Application*: windows *Application hotstrings* and *Application hotkeys*, both lists saved to a .txt file (*AppHot.ahk*); *Application statistics* with aligned columns and number of hotstrings; tick at *Log triggered hotstrings* | done on 2027-01-01, waits for the manual test |
 | 30 | Shortcuts: *Key to trigger a definition* can be nearly any key and moved to *Shortcut (hotkey) definitions*, *Toggle triggerstring tips* removed from there (*Shortcuts.ahk*) | done on 2027-01-01, waits for the manual test |
 | 31 | Main window: 7 fields for hotstrings show two lines each and do not overlap, 3 units between them; the window is higher and always fits the screen | done on 2027-01-01, waits for the manual test |
+| 32 | Menus: *Hotstrings active*, *Triggerstring tips active*, *Log triggered hotstrings* and *Use InputHookManager and layers* have positions *enable* and *disable* with ticks; choosing the present state changes nothing | done, 4.1.1 |
+| 33 | *Output (SendLevel) value* and *Input (MinSendLevel) value* under *Layers configuration*, dimmed and not used (always 1) if *InputHookManager* is used | done, 4.1.1 |
+| 34 | ⓘ: the first click displays the description, the next one hides it; it disappears also with its window and never covers its ⓘ | done, 4.1.1 |
+| 35 | *Shortcut (hotkey) definition*: field in its own row, *Left* and *Right Windows key modifier*; the same key for two functions is refused also if its modifiers were given in another order | done, 4.1.1 |
+| 36 | Silent mode works again: since February 2023 (version 1) the parameter `l` was not read | done, 4.1.1 |
+| 37 | Content of the repository *Hotstrings-Help* checked, updated and moved to the *ReadMe* | done on 2027-01-01 |
+| 38 | Release 4.1.1 | 2027-01-01 |
 
 ## 2. Repositories
 
@@ -222,7 +229,7 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 
 ## 8. Next steps
 
-1. Everyday work with 4.1.0, also after sleep of the computer.
+1. Everyday work with 4.1.1, also after sleep of the computer.
 2. *KeyboardAndMouseStats* connected with *InputHookManager* as a watching program (not decided yet).
 
 Ideas, not decided yet:
@@ -236,7 +243,7 @@ Ideas, not decided yet:
 ## 9. Tests
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: libraries, database, import and export of .ahk, pipeline, order of programs.
-- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk`, `steps_styling.ahk`, `steps_colors.ahk`, `steps_close.ahk`, `steps_close_styling.ahk` and `steps_apphot.ahk` it presses all buttons and keys, with `-Steps steps_main.ahk` it checks that no controls of the main window overlap, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
+- `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1`: the whole application in an isolated copy (Python 3 is necessary). With `-Steps steps_pictures.ahk` it creates pictures of windows, with `-Steps steps_windows.ahk`, `steps_styling.ahk`, `steps_colors.ahk`, `steps_close.ahk`, `steps_close_styling.ahk`, `steps_apphot.ahk` and `steps_menus.ahk` it presses all buttons and keys, with `-Steps steps_main.ahk` it checks that no controls of the main window overlap, with `-Steps steps_silent.ahk` it starts the application in silent mode, with `-Steps steps_speed.ahk` it measures time, with `-Steps steps_net.ahk` it tests downloads.
 
 They do not use the keyboard and only read the libraries.
 

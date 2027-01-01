@@ -47,7 +47,7 @@ F_LoadTriggerKey()
 F_IsTriggerKey(Vk)	;e.g. Insert is the key which triggers a definition: then it does nothing else, so the cursor is not moved
 {
 	global	ini_HK_TriggerDef
-	return ini_HK_TriggerDef != "none" and !InStr(ini_HK_TriggerDef, "~") and GetKeyVK(RegExReplace(ini_HK_TriggerDef, "^[#!+]+(?=.)")) = Vk
+	return ini_HK_TriggerDef != "none" and !InStr(ini_HK_TriggerDef, "~") and GetKeyVK(RegExReplace(ini_HK_TriggerDef, "^[#!+<>]+(?=.)")) = Vk
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_SwitchShortcut(Which, Key, IsOn)
@@ -100,6 +100,18 @@ F_ShortcutEvents()	;only one key can be used: a new choice cancels the previous 
 	GuiCtrlFromHwnd(IdShortDefH1).OnEvent("Change", (*) => F_ShortcutChosen(IdShortDefH1))
 	for Box in [IdShortDefCB3, IdShortDefCB4, IdShortDefCB5, IdShortDefCB6]
 		GuiCtrlFromHwnd(Box).OnEvent("Click", (Ctrl, *) => F_ShortcutChosen(Ctrl.Hwnd))
+	for Box in [IdShortDefCB1, IdShortDefCB7, IdShortDefCB8]
+		GuiCtrlFromHwnd(Box).OnEvent("Click", (Ctrl, *) => F_WinModifierChosen(Ctrl.Hwnd))
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_WinModifierChosen(Hwnd)	;any Windows key, only the left one or only the right one: a new choice cancels the previous one
+{
+	global	;assume-global mode of operation
+	local	Box := 0
+	if (V1_GuiControlGet("", Hwnd))
+		for Box in [IdShortDefCB1, IdShortDefCB7, IdShortDefCB8]
+			if (Box != Hwnd)
+				V1_GuiControl("", Box, "0")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ShortcutChosen(Hwnd)	;the field for hotkeys or one of the boxes
@@ -133,11 +145,19 @@ F_ReadShortcut(Which)	;from the window. "none" = nothing was entered, "" = it ca
 		return "none"
 	if (Which = "TriggerDef") and (InStr(Key, "^"))
 		return F_ShortcutProblem(F_Text("Ctrl cannot be used here, because the typed text is forgotten when Ctrl is pressed."))
-	New := Key = "RWin" ? "~RWin" : (V1_GuiControlGet("", IdShortDefCB2) ? "~" : "") . (V1_GuiControlGet("", IdShortDefCB1) ? "#" : "") . Key	;the right Windows key still opens the menu Start
+	New := Key = "RWin" ? "~RWin" : (V1_GuiControlGet("", IdShortDefCB2) ? "~" : "") . (V1_GuiControlGet("", IdShortDefCB1) ? "#" : V1_GuiControlGet("", IdShortDefCB7) ? "<#" : V1_GuiControlGet("", IdShortDefCB8) ? ">#" : "") . Key	;the right Windows key still opens the menu Start
 	for Other in F_ShortcutList()
-		if (Other != Which) and (StrReplace(ini_HK_%Other%, "~") = StrReplace(New, "~"))
+		if (Other != Which) and (F_SameShortcut(ini_HK_%Other%, New))
 			return F_ShortcutProblem(F_Text("This shortcut is already used:") . A_Space . TransA[F_ShortcutList()[Other].Text] . ".")
 	return New
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_SameShortcut(A, B)	;would both react to the same keys? Order of modifiers does not matter; # is any Windows key, so it includes <# and >#
+{
+	local	Parts := [], Key := "", M := ""
+	for Key in [A, B]
+		RegExMatch(StrReplace(Key, "~"), "^([<>#^!+]*)(.+)$", &M), Parts.Push({Key: M[2], Side: InStr(M[1], "<") ? "<" : InStr(M[1], ">") ? ">" : "", Mod: (InStr(M[1], "#") ? "#" : "") . (InStr(M[1], "^") ? "^" : "") . (InStr(M[1], "!") ? "!" : "") . (InStr(M[1], "+") ? "+" : "")})
+	return Parts[1].Key = Parts[2].Key and Parts[1].Mod = Parts[2].Mod and (Parts[1].Side = Parts[2].Side or Parts[1].Side = "" or Parts[2].Side = "")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ShortcutProblem(Text)

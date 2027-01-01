@@ -609,7 +609,7 @@ Language()	;translated copy of English.txt
 Step("change of language", Language)
 Step("output: Run", () => Told("RUN C:\Windows\notepad.exe", () => F_RunApplication("C:\Windows\notepad.exe", false, "R")))
 Step("help of AutoHotkey 2", () => Told("https://www.autohotkey.com/docs/v2/Hotstrings.htm", F_GuiAboutLink2))
-Step("log", () => (Set("V1_A_ThisMenuItem", TransA["enable"]), F_MenuLogEnDis(), Fire(":*Z:akpia/", "tekst", "SI", "akpia/"), F_ViewCurrentLog()))
+Step("log", () => (F_MenuLog("enable"), Expect(ini_THLog, 1), Fire(":*Z:akpia/", "tekst", "SI", "akpia/"), F_ViewCurrentLog()))
 ExportImport(Fn, First)	;export to .ahk and import back
 {
 	local File := ini_HADL "\ExportedLibraries\AcademicDegrees.ahk", Script, Item, Old := "", New := ""

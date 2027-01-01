@@ -17,7 +17,7 @@ F_LoadLayers()
 	F_ReadLayersOfLibraries()
 	if (ini_UseManager)
 	{
-		o_Client := T_InputHookClient("Hotstrings", 2, {Char: F_OnManagerChar, KeyDown: F_OnManagerKeyDown, KeyUp: (Vk, Sc) => F_BackspaceProcessing("", Vk, Sc), Forget: F_ForgetText, Lost: F_OnManagerLost, HookChanged: F_OnManagerHook, Problem: F_OnManagerProblem}, ini_MinSendLevel)
+		o_Client := T_InputHookClient("Hotstrings", 2, {Char: F_OnManagerChar, KeyDown: F_OnManagerKeyDown, KeyUp: (Vk, Sc) => F_BackspaceProcessing("", Vk, Sc), Forget: F_ForgetText, Lost: F_OnManagerLost, HookChanged: F_OnManagerHook, Problem: F_OnManagerProblem}, F_InputLevel())
 		o_Client.Prepare(), OnExit((*) => (o_Client.Close(), 0))
 	}
 }
@@ -293,6 +293,12 @@ F_OutputLevel()	;SendLevel of special functions S1, S2: next layers are informed
 {
 	global	ini_UseManager, ini_SendLevel
 	return ini_UseManager ? 0 : ini_SendLevel
+}
+
+F_InputLevel()	;MinSendLevel: with InputHookManager always 1, the setting from the menu is not used (and cannot be chosen) then
+{
+	global	ini_UseManager, ini_MinSendLevel
+	return ini_UseManager ? 1 : ini_MinSendLevel
 }
 
 F_ForgetText()	;mouse click, change of the window, arrows...

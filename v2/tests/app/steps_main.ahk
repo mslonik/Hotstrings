@@ -1,17 +1,5 @@
-;Main window, large (HS3) and small (HS4). Words of the user: "Make the main GUI bigger. Each field for entering hotstring should be separated by at least 2 pixels from the next one. Align accordingly all other controls."
+﻿;Main window, large (HS3) and small (HS4). Words of the user: "Make the main GUI bigger. Each field for entering hotstring should be separated by at least 2 pixels from the next one. Align accordingly all other controls."
 SetControlDelay(-1), Step("main window", F_GUIInit)
-Box(Hwnd)
-{
-	local X, Y, W, H
-	WinGetPos(&X, &Y, &W, &H, Hwnd)
-	return {L: X, T: Y, R: X + W, B: Y + H, W: W, H: H}
-}
-Build(Font, Size)	;both windows from the beginning, as after a start with another font
-{
-	global
-	c_FontType := Font, c_FontSize := Size, F_GuiHS3_Create(), F_HS3_DefineConstants(), F_GuiHS3_DetermineConstraints(), F_GuiHS4_Create(), F_GuiHS4_DetermineConstraints(), V1_Gui("HS3: Menu", "HSMenu"), V1_Gui("HS4: Menu", "HSMenu")
-	V1_Gui("HS3: +MinSize" HS3MinWidth "x" HS3MinHeight), V1_Gui("HS3: Show", "AutoSize"), Sleep(100), F_KeepOnScreen(HS3GuiHwnd), ini_WhichGui := "HS3", F_UpdateSelHotLibDDL()
-}
 Fields(Suffix, What)
 {
 	global
@@ -26,30 +14,11 @@ Fields(Suffix, What)
 	A := Box(IdText5%Suffix%), Expect(A.T - Bottom >= 2, 1, What ": comment is under the fields"), Two := SendMessage(0xBA, 0, 0, IdEdit2%Suffix%)	;EM_GETLINECOUNT: only to be sure that it is an edit field
 	return B.H
 }
-Overlaps(Hwnd, What)	;no visible control covers another one
-{
-	local List := [], c, a, b, A1, B1, n
-	for c in WinGetControlsHwnd(Hwnd)
-		if (IsShown(c) and !(WinGetClass(c) = "Button" and (WinGetStyle(c) & 0xF) = 7) and WinGetClass(c) != "SysHeader32" and WinGetClass(c) != "Edit" or IsShown(c) and WinGetClass(c) = "Edit" and DllCall("GetParent", "Ptr", c, "Ptr") = Hwnd)	;7 = frame around the options
-			A1 := Box(c), A1.Name := WinGetClass(c) " [" SubStr(ControlGetText(c), 1, 25) "]", List.Push(A1)
-	for n, a in List
-		loop List.Length - n
-			if (b := List[n + A_Index], !(InStr(a.Name b.Name, "ⓘ") and Min(a.B, b.B) - Max(a.T, b.T) <= 9))	;empty space around the sign ⓘ, which is higher than the text
-				Expect(Min(a.R, b.R) - Max(a.L, b.L) > 1 and Min(a.B, b.B) - Max(a.T, b.T) > 1, 0, What ": " a.Name " and " b.Name " overlap by " Min(a.R, b.R) - Max(a.L, b.L) " x " Min(a.B, b.B) - Max(a.T, b.T))
-	return List.Length
-}
-Inside(Hwnd, What)	;nothing is cut by the edge of the window
-{
-	local c, P := Buffer(8, 0), R := Buffer(16, 0), X, Y, A
-	DllCall("ClientToScreen", "Ptr", Hwnd, "Ptr", P), DllCall("GetClientRect", "Ptr", Hwnd, "Ptr", R), X := NumGet(P, 0, "Int") + NumGet(R, 8, "Int"), Y := NumGet(P, 4, "Int") + NumGet(R, 12, "Int")
-	for c in WinGetControlsHwnd(Hwnd)
-		if (IsShown(c))
-			A := Box(c), Expect(A.B <= Y and A.R <= X, 1, What ": " WinGetClass(c) " [" SubStr(ControlGetText(c), 1, 25) "] ends at " A.R " x " A.B ", window at " X " x " Y)
-}
 OnScreen(Hwnd, What)
 {
-	local L, T, R, B, A := Box(Hwnd)
-	MonitorGetWorkArea(1, &L, &T, &R, &B), Expect(A.T >= T and A.B <= B + 12 and A.L >= L - 12 and A.R <= R + 12, 1, What ": window " A.L "," A.T " - " A.R "," A.B ", screen " L "," T " - " R "," B)	;12: invisible frame of windows
+	local L, T, R, B, A := Box(Hwnd), Info := Buffer(40, 0)
+	NumPut("UInt", 40, Info), DllCall("GetMonitorInfoW", "Ptr", DllCall("MonitorFromWindow", "Ptr", Hwnd, "UInt", 2, "Ptr"), "Ptr", Info), L := NumGet(Info, 20, "Int"), T := NumGet(Info, 24, "Int"), R := NumGet(Info, 28, "Int"), B := NumGet(Info, 32, "Int")	;the screen where the window is
+	Expect(A.T >= T and A.B <= B + 12 and A.L >= L - 12 and A.R <= R + 12, 1, What ": window " A.L "," A.T " - " A.R "," A.B ", screen " L "," T " - " R "," B)	;12: invisible frame of windows
 }
 BothWindows(Font, Size)
 {

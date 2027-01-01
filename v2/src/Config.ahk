@@ -382,6 +382,10 @@ F_ParseHotkey(WhichItem, space*)
 			{
 				Case "~":	;the shortcut works also in other programs; it is not displayed
 					Continue
+				Case "<":	;only the left Windows key
+					ShortcutLong .= "Left "
+				Case ">":
+					ShortcutLong .= "Right "
 				Case "^":	
 					Mini := true
 ,					ShortcutLong .= "Ctrl"
@@ -1295,6 +1299,7 @@ Layer	= Layer
 Layer {1}	= Layer {1}
 Layer is active	= Layer is active
 Layers configuration	= Layers configuration
+Left Windows key modifier								= Left Windows key modifier
 Libraries which are not selected in Layer 2 or Layer 3 belong to Layer 1. You can switch them and their triggerstring tips on and off in the menu Libraries.	= Libraries which are not selected in Layer 2 or Layer 3 belong to Layer 1. You can switch them and their triggerstring tips on and off in the menu Libraries.
 Keyboard or mouse scrolling								= Keyboard or mouse scrolling
 Keyboard or mouse selection								= Keyboard or mouse selection
@@ -1387,6 +1392,7 @@ Reload in default mode									= Reload in default mode
 Reload in silent mode									= Reload in silent mode
 Rename selected library filename						= Rename the selected library file
 Right Windows Key										= Right Windows Key
+Right Windows key modifier								= Right Windows key modifier
 Hotstring text is blank. Do you want to proceed?		= The hotstring is empty. Do you want to proceed?
 Repository version										= Repository version
 Required content is copied to the Clipboard				= The path has been copied to the clipboard.
@@ -1601,7 +1607,7 @@ TI_LibraryContent										= Press F2 to go to the table, then press ↑ or ↓ 
 TI_Sandbox												= The sandbox is an edit field in which you can try out your definitions. `nIt can be switched on and off (Ctrl + F6), and it moves when you resize the main window.
 TI_LibStats												= Three numbers: `n`n1) definitions in the selected library, `n2) all loaded definitions, `n3) all loaded definitions together with all positions of hotstring menus. `n`nFor example, if one of 7701 definitions is a menu with 5 positions, and no library is selected: 0 / 7701 / 7706.
 F_HK_CallGUIInfo										= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one.`n`nIt opens the main window of Hotstrings, even if the window is minimized or hidden.
-F_HK_GeneralInfo										= You can enter any combination of Shift, Ctrl and Alt with another key. `nTo add the Windows key, use the separate checkbox.
+F_HK_GeneralInfo										= You can enter any combination of Shift, Ctrl and Alt with another key. `nTo add the Windows key, use one of the separate checkboxes:`nWindows key modifier: any of both Windows keys,`nLeft or Right Windows key modifier: only this one.
 F_HK_ClipCopyInfo										= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one. `n`nIf the main window of Hotstrings exists (it may be minimized), this shortcut copies the content of the clipboard to the field "Enter hotstring". `nIn this way you can prepare a new definition much faster.
 F_HK_TriggerDefInfo										= If you press this key after a triggerstring, the definition is triggered, as if you had typed a trigger character, e.g. a space. The character itself is not written.`n`nExample: definition btw → by the way. Type btw and press this key: you get by the way, without a space after it.`n`nTo switch it off, clear the field (Backspace), leave all boxes empty and press "Apply new hotkey".
 F_HK_UndoInfo											= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one.`n`nIt undoes the last hotstring. The result depends on the position of the caret.

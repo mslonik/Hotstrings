@@ -365,6 +365,8 @@ V1_Label(Obj, Ctrl, Label)	;gLabel
 	{
 		case "Button", "CheckBox", "Radio", "Text", "Pic", "Link", "GroupBox":
 			Ctrl.OnEvent("Click", V1_Clicked.Bind(Obj, "Normal"))
+			if (Ctrl.Type = "Text" or Ctrl.Type = "Pic")	;the second of two quick clicks is another event, otherwise it would be lost
+				Ctrl.OnEvent("DoubleClick", V1_Clicked.Bind(Obj, "DoubleClick"))
 		case "ListView":
 			for Name in ["Click", "DoubleClick", "ItemFocus", "ItemSelect", "ColClick"]
 				Ctrl.OnEvent(Name, V1_ListViewEvent.Bind(Obj, Name))

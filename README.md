@@ -45,7 +45,8 @@ What people use it for:
 - phrases which are repeated every day: greetings, signatures, addresses, answers to customers,
 - names and terms which are long or easy to misspell,
 - correction of typing mistakes: `teh` → `the`,
-- characters which are not on the keyboard: `→`, `°`, `≥`, emoji, letters of other languages,
+- characters which are not on the keyboard: `→`, `°`, `≥`, letters of other languages, emoji: `elephant/` → 🐘,
+- your own data: `fs@` → `firstname.secondname@example.com`,
 - pieces of code, HTML and Markdown,
 - current date and time,
 - starting of programs.
@@ -82,6 +83,80 @@ Three rules apply if you do not choose any options:
 Each of these rules can be changed with [options](#triggerstring-options).
 
 **Why so many triggerstrings end with `/`.** Nobody writes `api/` by accident, so with the option *Immediate Execute (\*)* the text appears as soon as you press `/`, and the ordinary word `api` stays as it is. That is why `/` is not an EndChar by default. The set of EndChars can be changed in the menu *Configuration*.
+
+<details>
+<summary>What happens inside of the computer?</summary>
+
+```
+ keyboard --1--> Windows --2--> Hotstrings: is there a triggerstring?
+                    |                |
+                    |                3  yes: erase btw, write "by the way"
+                    |                |
+                    +-------4--------+--> your program, e.g. Word --5--> screen
+```
+
+1. You press a key.
+2. *Hotstrings* gets the same key as your program and adds it to the text which you have typed recently.
+3. If the end of this text is a triggerstring and its [options](#triggerstring-options) are fulfilled, *Hotstrings* "presses" *Backspace* as many times as necessary and "types" the hotstring.
+4. Your program receives it in the same way as from the keyboard. That is why it works in any program.
+5. The program displays the text.
+
+</details>
+
+---
+
+<details>
+<summary>When does the application forget what I typed?</summary>
+
+The recognition starts from the beginning after:
+
+- an arrow, *Home*, *End*, *PgUp* or *PgDn*: the cursor is in another place now,
+- any click of the mouse,
+- going to another window,
+- *Ctrl* with another key, e.g. *Ctrl + V*.
+
+So if you correct something in the middle of a word, the triggerstring is not recognized. Type it again from its first character.
+
+</details>
+
+---
+
+<details>
+<summary>EndChars: which characters end a word?</summary>
+
+EndChars have two functions: they show where a triggerstring begins (directly after an EndChar) and where it ends. By default:
+
+`space` `Tab` `Enter` `.` `,` `:` `;` `!` `?` `'` `"` `-` `_` `(` `)` `[` `]` `{` `}` `\`
+
+Only `/` is switched off. Each of them can be switched in the menu *Configuration* → *Toggle trigger characters (↓ or EndChars)*.
+
+</details>
+
+---
+
+<details>
+<summary>Triggerstrings which begin in the same way</summary>
+
+After a replacement the recognition starts from the beginning. So if both definitions have the option *Immediate Execute (\*)*, the longer triggerstring can never be reached:
+
+| Option | Triggerstring | Hotstring | |
+| :---: | :--- | :--- | :--- |
+| `*` | `btw` | by the way | |
+| `*` | `btw2` | back to work | **never**: `btw` was already replaced |
+
+Solutions:
+
+| | Definitions | Comment |
+| :--- | :--- | :--- |
+| Different last character | `btw1` → by the way, `btw2` → back to work, both `*` | You have to remember which number is which. |
+| Menu | `btw/` → by the way ¦ back to work, `*`, output function *MSI* | One triggerstring, you choose the text. |
+| **Short and full form (recommended)** | `api` without options → API, `api/` with `*` → Application Programming Interface | `api` and a space gives the abbreviation in capital letters, `api/` its full text. |
+
+The last one is used in the public libraries: *Something (api/)* → *Something (Application Programming Interface)*.
+
+</details>
+
+---
 
 <details>
 <summary>What is different from hotstrings written directly in AutoHotkey?</summary>
@@ -155,7 +230,7 @@ Open the folder *v2* and double-click *HotstringsV2.ahk*. The application create
 | *There is no Libraries folder…* | *OK*. Libraries are downloaded in the next step. |
 | *Log does not exist. Where would you like to create it?* | The same number as before. |
 
-Then the window *Introduction* appears. Close it with *OK*. The icon of *Hotstrings* (a flame) next to the clock shows that the application is running.
+Then the window *Introduction* appears. Close it with *OK*. The icon of *Hotstrings* (a flame) next to the clock shows that the application is running. (With the keyboard: *Win + B*, then arrows and *Enter*.) From now on all definitions work in all programs, and you do not need the main window for that.
 
 ## 4. Download libraries
 
@@ -175,6 +250,28 @@ Choose the menu *Application* → *Add to Autostart* → *Default mode*.
 
 After the next start *Hotstrings* does not ask any questions.
 
+<details>
+<summary>Silent mode</summary>
+
+In silent mode the definitions work as usual, but the main window and its shortcut are not available, so nobody can change anything by accident. It is useful for example if you prepare libraries for other people. Three ways to start it:
+
+- menu *Application* → *Reload* → *Reload in silent mode*,
+- menu *Application* → *Add to Autostart* → *Silent mode*,
+- with the parameter `l` (small letter L): `HotstringsV2.ahk l`.
+
+To leave it, click the icon next to the clock with the right mouse button and choose *Reload in default mode*.
+
+</details>
+
+---
+
+<details>
+<summary>Order of programs in Autostart</summary>
+
+Press *Win + R* and type `shell:startup`. Windows usually starts the files from this folder in alphabetical order, so you can change the order with numbers at the beginning of their names, e.g. *1_HotstringsV2_DM*.
+
+</details>
+
 <br />
 
 # Your first definition
@@ -189,13 +286,42 @@ After the next start *Hotstrings* does not ask any questions.
 
 To change a definition, click on it in the table, correct it on the left side and press *F9* again. *F8* or *Del* deletes it.
 
-The sign ⓘ next to each field displays a detailed description.
+The sign ⓘ next to each field displays a detailed description. Click it once more to hide it.
+
+<details>
+<summary>Advice</summary>
+
+- The shorter the triggerstring, the better. It can have up to 40 characters.
+- Press *F3* before you add a definition: maybe it already exists. If the same triggerstring is in another library, *Hotstrings* asks what to do.
+- The comment is optional. It is a good place for the source of the text, e.g. a link to Wikipedia.
+- For characters like 🐘 write the character in the hotstring and its code in the comment (`U+1F418`), or the other way round. Then you can always check which one it is.
+
+</details>
 
 <br />
 
 # Triggerstring options
 
 They decide when a triggerstring is recognized and what happens with it. Letters in brackets are the same as in [AutoHotkey](https://www.autohotkey.com/docs/v2/Hotstrings.htm#Options). They are displayed in the column *Trigg Opt* and saved in library files. Options can be combined, e.g. `*Z`.
+
+<details>
+<summary>All options in one table</summary>
+
+| Option | EndChar before the triggerstring? | Triggerstring erased? | EndChar after it? | This EndChar stays? |
+| :--- | :---: | :---: | :---: | :---: |
+| No options | necessary | yes | necessary | yes |
+| Immediate Execute (*) | necessary | yes | **not necessary** | – |
+| Inside Word (?) | **not necessary** | yes | necessary | yes |
+| No Backspace (B0) | necessary | **no** | necessary | yes |
+| No EndChar (O) | necessary | yes | necessary | **no** |
+
+*C*, *C1* and *C2* concern only the size of letters, and *Z* only what happens after the replacement.
+
+AutoHotkey has also options which are not used here: *X* (run code) is replaced by the output function *Run (R)*; *SI*, *SP*, *SE* and *R* are [output functions](#output-functions); *K* and *P* are not available.
+
+</details>
+
+---
 
 <details>
 <summary><b>Immediate Execute (*)</b>: no EndChar is necessary</summary>
@@ -276,6 +402,15 @@ One of four possibilities. Example: `btw/` → *by the way*.
 
 </details>
 
+---
+
+<details>
+<summary><b>Enabled or disabled (En, Dis)</b>: a definition can be switched off without deleting it</summary>
+
+Click the definition in the table with the right mouse button and choose *Enable/disable selected definition*. It stays in the library with the mark *Dis* and is not recognized until you enable it again.
+
+</details>
+
 <br />
 
 # Output functions
@@ -294,7 +429,13 @@ The text is "typed" very quickly.
 <details>
 <summary><b>Clipboard (CL)</b>: for long texts</summary>
 
-The text is pasted with *Ctrl + V*, so even long texts appear at once. The previous content of the clipboard is restored afterwards. If a slow program pastes a wrong text, increase the delay: menu *Clipboard Delay (F7)*.
+The text is pasted with *Ctrl + V*, so even long texts appear at once. The previous content of the clipboard is restored afterwards. If a slow program pastes a wrong text (usually the previous content of the clipboard), increase the delay: menu *Clipboard Delay (F7)*, 300 ms by default, from 100 to 1000 ms.
+
+When another function is better:
+
+- Some forms, especially of banks, do not accept pasting. Choose *SendInput (SI)* for such definitions.
+- Names of keys in brackets, e.g. `{Enter}` or `{Left 5}`, are pasted as ordinary text. Use *SI* for them.
+- If you use a clipboard manager, e.g. [CopyQ](https://hluk.github.io/CopyQ/), each hotstring written in this way is added to its list.
 
 </details>
 
@@ -303,12 +444,16 @@ The text is pasted with *Ctrl + V*, so even long texts appear at once. The previ
 <details>
 <summary><b>Menu & SendInput (MSI), Menu & Clipboard (MCL)</b>: one triggerstring, up to 7 texts</summary>
 
-After typing of the triggerstring a small menu appears next to the cursor:
+After typing of the triggerstring a small menu appears next to the cursor, e.g. after `bom/`:
+
+![Hotstring menu](docs/pictures/menu.png)
 
 - keys *1* to *7* choose a position at once,
 - arrows or *Tab* change the position, *Enter* confirms it, a mouse click works as well,
 - *Esc* closes the menu and leaves the triggerstring,
 - *?* displays this list.
+
+Put the text which you need most often in the first field: it is selected at the beginning, so *Enter* is enough. Menus are useful also in languages in which words have many forms: one triggerstring can contain all forms of a name.
 
 A sound informs that a menu is waiting. It is played in the background, so you can choose and type at once. It can be changed or switched off in the menu *Configuration* → *Events: signaling*, see [the picture](#pictures-of-other-windows).
 
@@ -356,10 +501,13 @@ Normally the replaced text cannot trigger other hotstrings. With *S2* the whole 
 | `{Left 5}`, `{Up}`, `{Home}` | Moves the cursor, e.g. between two tags. |
 | `{BackSpace 3}` | Deletes 3 characters. |
 | `{+} {!} {^} {#} {{} {}}` | Characters `+ ! ^ # { }`. Without brackets they mean *Shift*, *Alt*, *Ctrl* and *Win*. |
+| `{U+1F418}` | Any Unicode character, here 🐘. You can also paste the character itself. |
 | `` `n `` and `` `t `` | New line and tabulator. |
 | `A_YYYY-A_MM-A_DD` | Current date, e.g. 2026-12-29. |
 | `A_Hour:A_Min` | Current time. |
 | `A_DDDD`, `A_DDD`, `A_MMMM`, `A_MMM` | Name of the day and of the month, full and short. |
+
+Names of keys in brackets work only with functions which type the text (*SI*, *MSI*, *SE*, *SP*), not with the clipboard (*CL*, *MCL*).
 
 Spaces at the end of a hotstring are removed. To keep them, write `{Space}` or end the text with the character `` ` ``.
 
@@ -383,11 +531,15 @@ They can be changed in the menu *Configuration* → *Shortcut (hotkey) definitio
 
 **Key to trigger a definition.** Most definitions wait for a trigger character: space, comma, full stop and so on. If you do not want any character after the hotstring, you can use a separate key instead. Choose it in *Shortcut (hotkey) definitions* → *Key to trigger definition*. It can be nearly any key, e.g. *F8*, *Insert*, *Pause* or *Shift + F8*:
 
-- The right Windows key has its own checkbox, because it cannot be typed into the field. Use either the box or the field.
+- The right Windows key alone has its own checkbox, because it cannot be typed into the field. Use either the box or the field.
 - Combinations with *Ctrl* are not possible: *Ctrl* makes the application forget the typed text.
 - A key which already has another function in this list is refused.
 
 The whole list of hotkeys of the application: menu *Application* → *Application hotkeys*.
+
+**Windows keys.** A combination with a Windows key is chosen with one of three checkboxes: *Windows key modifier* (any of both keys), *Left Windows key modifier* or *Right Windows key modifier* (only this one). So *Left Win + Z* and *Right Win + Z* can have different functions.
+
+![Shortcut definition](docs/pictures/shortcut.png)
 
 </details>
 
@@ -433,12 +585,25 @@ The same list is available in the menu *Application* → *Application hotstrings
 ---
 
 <details>
+<summary>Undo of the last hotstring (Win + Z)</summary>
+
+Press *Win + Z* directly after a replacement: the hotstring disappears and your triggerstring comes back. It is useful if an abbreviation is the same as an ordinary word, e.g. *can* and *CAN* (Controller Area Network).
+
+*Hotstrings* does not use *Ctrl + Z* for it, so undo of your program works as usual.
+
+</details>
+
+---
+
+<details>
 <summary>Triggerstring tips</summary>
 
 While you are typing, a small window lists triggerstrings which begin with the same characters. You can learn new abbreviations in this way.
 
-- *F11* in the main window switches them off and on. The menu of the icon next to the clock shows the state: a tick at *Triggerstring tips active* means that they are on.
-- *Libraries* → *Enable/disable triggerstring tips* switches them for single libraries.
+![Triggerstring tips](docs/pictures/tips.png)
+
+- *F11* in the main window switches them off and on, as well as the menu *Application* → *Triggerstring tips active*. A tick shows the present state, also in the menu of the icon next to the clock.
+- *Libraries* → *Enable/disable triggerstring tips* switches them for single libraries. It is a good idea to switch them off for *AutoCorrect*: it contains thousands of misspelled words, which would take the place of useful tips.
 - *Configuration* → *Events: signaling* and *Events: styling* change their place, time, order, number, colours and font.
 
 </details>
@@ -459,6 +624,47 @@ A library can be also exchanged with scripts of AutoHotkey (menu *Libraries*):
 
 - *Export from .csv to .ahk* creates a script for AutoHotkey 2 with static (`:*:btw/::by the way`) or dynamic (`Hotstring(":*:btw/", "by the way")`) hotstrings. Exceptions with empty text, date and time and running of applications are exported as functions. Only the first position of a menu is active, the other ones are commented out.
 - *Import from .ahk to .csv* reads static and dynamic hotstrings from scripts for AutoHotkey 2, and also 1.1 if they are written in the same way. Hotstrings which run their own code are omitted and listed.
+
+<details>
+<summary>Libraries worth knowing</summary>
+
+| Library | Example | Remarks |
+| :--- | :--- | :--- |
+| *AbbreviationsEnglish* | `ascii` and a space → ASCII, `ascii/` → American Standard Code for Information Interchange | You do not have to press *Shift* for abbreviations. |
+| *CapitalLetters*, *BrandAndProperNames* | `denmark` → Denmark | Names which always begin with a capital letter. If your company has its own names of products, make a separate library for them. |
+| *AutoCorrect* | `acn` → can | Over 4800 corrections of typing mistakes, from the well-known script [AutoCorrect.ahk](https://www.autohotkey.com/download/AutoCorrect.ahk). Whether it is good to have mistakes corrected without noticing them is for you to decide. |
+| *DiacriticsHotstrings* | `r^` → ř, `c^` → menu: č, ć | Letters of other languages: the letter and `^`. For Polish letters see also [ShiftFunctions](https://github.com/mslonik/ShiftFunctions). |
+| *EmojiHotstrings* | `flowers/` → 💐: 🌹🍀🌻🌺🌸 | Windows has its own list of emoji too: *Win + .* |
+| *PhysicsHotstrings*, *Mathematical* | `arrows/` → menu with arrows | Symbols of units and mathematics. |
+| *TimeHotstrings* | `d[` → 20270101_ | Dates and times. A date at the beginning of names of files keeps them in order. |
+
+All libraries with their authors and licenses: [Hotstrings-Libraries](https://github.com/mslonik/Hotstrings-Libraries).
+
+</details>
+
+---
+
+<details>
+<summary>Advice: how to keep your libraries in order</summary>
+
+- Group definitions by subject in several libraries instead of one large library. You can switch off a whole library when you do not need it.
+- Keep your own definitions in your own libraries, so the public ones can be replaced with newer versions.
+- To move a definition, click it in the table with the right mouse button and choose *Move definition to another library*.
+- To find the same triggerstring in several libraries, press *F3* and search for it.
+
+</details>
+
+---
+
+<details>
+<summary>Where can I find more definitions?</summary>
+
+- Scripts for AutoHotkey with hotstrings: menu *Libraries* → *Import from .ahk to .csv*.
+- Office programs contain large lists of automatic corrections for many languages, e.g. [dictionaries of LibreOffice](https://github.com/LibreOffice/dictionaries). After conversion to the format below they can be used as a library.
+
+</details>
+
+---
 
 <details>
 <summary>Format of library files</summary>
@@ -508,7 +714,7 @@ Without layers the dot was already used to finish the word `api`, so nobody noti
 
 ## How to use them
 
-1. Menu *Configuration* → *Use InputHookManager and layers*, answer *Yes*. The application is reloaded. You can switch it off in the same place at any time.
+1. Menu *Configuration* → *Use InputHookManager and layers* → *enable*, answer *Yes*. The application is reloaded. *disable* in the same place switches it off at any time.
 2. Menu *Configuration* → *Layers configuration*, tab *Layer 2*: click the libraries which belong to this layer. The same for *Layer 3*. Press *Apply*, then *Close*.
 
 ![Layers configuration](docs/pictures/layers.png)
@@ -523,6 +729,8 @@ Without layers the dot was already used to finish the word `api`, so nobody noti
 - *Apply* saves the changes. *Close* asks if changes which were not applied should be saved. *Cancel* closes the window without saving.
 
 </details>
+
+*Output (SendLevel) value* and *Input (MinSendLevel) value* in the same part of the menu concern exchange of texts with other scripts of AutoHotkey. With *InputHookManager* they are dimmed, because this program does it, and their values are not used.
 
 ## How the keyboard is read
 
@@ -689,6 +897,8 @@ Click with the right mouse button on the table:
 
 <details>
 <summary>Search (F3)</summary>
+
+It searches all libraries while you are typing: by triggerstring, hotstring or name of the library. Click the name of a column to sort by it. *Enter* or a click opens the definition in the main window, *Esc* or *F3* closes the search.
 
 ![Search window](docs/pictures/search.png)
 </details>
@@ -937,7 +1147,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 90` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 90` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ, shortcut window), `steps_silent.ahk` (silent mode), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 
@@ -985,5 +1195,8 @@ Library files .csv are the same in both versions. To move to version 2, install 
 | Libraries | [Hotstrings-Libraries](https://github.com/mslonik/Hotstrings-Libraries) |
 | Films | [YouTube](https://youtu.be/O5TihlOUaAE?si=Hiq7GF3JXmVvEfa-) (they show version 1) |
 | Reviews | [SourceForge](https://sourceforge.net/projects/hotstrings/) |
+| Help of version 3 | [Hotstrings-Help](https://github.com/mslonik/Hotstrings-Help/tree/6c2616b), state of 2022, with pictures of the old windows. Its content was updated and moved to this page. |
+
+**Credits:** Jack Dunning, who created *Instant Hotstring*, the very first version of this application; Jakub Masiak, co-author of the 3rd edition (2020); the people from the [AutoHotkey forum](https://www.autohotkey.com/boards/) who help others.
 
 If you like *Hotstrings*, please tell others about it, write a review or [support the author ☕](https://www.patreon.com/user?u=18185391).

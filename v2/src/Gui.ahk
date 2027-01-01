@@ -4125,22 +4125,19 @@ F_GuiShortDef_DetermineConstraints()
 	V1_GuiControl("Move", IdShortDefT6, "x" . v_xNext . "y" . v_yNext)	;ⓘ
 	v_xNext := c_xmarg
 ,	v_yNext += 2 * c_HofText
+	V1_GuiControl("Move", IdShortDefH1, "x" . v_xNext . "y" . v_yNext)	;field for the new shortcut: in its own row, so it does not cover anything
+	V1_P := V1_ControlPos("Pos", IdShortDefH1), v_wNext := V1_P.W, v_yNext += V1_P.H + c_ymarg
+	V1_GuiControl("Move", IdShortDefT3, "w" . v_wNext)	;reserve more space for text string
 	V1_GuiControl("Move", IdShortDefCB1, "x" . v_xNext . "y" . v_yNext)	;Windows key modifier
-	V1_P := V1_ControlPos("Pos", IdShortDefCB1), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
-	v_xNext := v_OutVarTempX + v_OutVarTempW + c_xmarg
-	V1_GuiControl("Move", IdShortDefH1, "x" . v_xNext . "y" . v_yNext)	;HotkeyVar
-	v_xNext := c_xmarg
-,	v_yNext := v_OutVarTempY + v_OutVarTempH
+	V1_P := V1_ControlPos("Pos", IdShortDefCB1), v_yNext += V1_P.H
+	V1_GuiControl("Move", IdShortDefCB7, "x" . v_xNext . "y" . v_yNext)	;Left Windows key modifier
+	V1_P := V1_ControlPos("Pos", IdShortDefCB7)
+	V1_GuiControl("Move", IdShortDefCB8, "x" . V1_P.X + V1_P.W + 2 * c_xmarg . "y" . v_yNext)	;Right Windows key modifier
+	v_yNext += V1_P.H
 	V1_GuiControl("Move", IdShortDefCB2, "x" . v_xNext . "y" . v_yNext)	;Tilde (~) key modifier
-	V1_P := V1_ControlPos("Pos", IdShortDefH1), v_OutVarTemp1X := V1_P.X, v_OutVarTemp1Y := V1_P.Y, v_OutVarTemp1W := V1_P.W, v_OutVarTemp1H := V1_P.H	;reserve more space for text string
-	v_wNext := v_OutVarTemp1W
-	V1_GuiControl("Move", IdShortDefT3, "w" . v_wNext)
-	V1_P := V1_ControlPos("Pos", IdShortDefCB2), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
-	v_xNext := v_OutVarTempX + v_OutVarTempW 
-,	v_yNext := v_OutVarTempY 
-	V1_GuiControl("Move", IdShortDefT7, "x" . v_xNext . "y" . v_yNext)
-	v_xNext := c_xmarg
-,	v_yNext := v_OutVarTempY + v_OutVarTempH + c_HofText
+	V1_P := V1_ControlPos("Pos", IdShortDefCB2)
+	V1_GuiControl("Move", IdShortDefT7, "x" . V1_P.X + V1_P.W . "y" . v_yNext)	;ⓘ
+	v_yNext += V1_P.H + c_HofText
 
 	V1_GuiControl("Move", IdShortDefCB3, "x" . v_xNext . "y" . v_yNext)	;ScrollLock
 	V1_P := V1_ControlPos("Pos", IdShortDefCB3), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
@@ -4163,7 +4160,7 @@ F_GuiShortDef_DetermineConstraints()
 F_GuiShortDef_CreateObjects(ItemName)	;see Shortcuts.ahk
 {
 	global	;assume-global mode of operation
-	local	Which := F_ShortcutOf(ItemName), Item := F_ShortcutList()[Which], Key := ini_HK_%Which%, Name := RegExReplace(Key, "[~#]")
+	local	Which := F_ShortcutOf(ItemName), Item := F_ShortcutList()[Which], Key := ini_HK_%Which%, Name := RegExReplace(Key, "[~#<>]")
 ,			IfWinModifier := false, IfTildeModifier := false, HotkeyVar := "", IfScrollLock := false, IfCapsLock := false, IfNumLock := false
 	
 	;1. Prepare Gui
@@ -4185,7 +4182,7 @@ F_GuiShortDef_CreateObjects(ItemName)	;see Shortcuts.ahk
 	V1_Gui("ShortDef: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	
 	V1_GuiControl("+g", IdShortDefT4, F_ShowLongTooltip.Bind(TransA[Item.Info]))
-	IfWinModifier 	 := InStr(Key, "#") > 0
+	IfWinModifier 	 := RegExMatch(Key, "(?<![<>])#") > 0	;<# and ># have their own boxes
 , 	IfTildeModifier := InStr(Key, "~") > 0 and Name != "RWin"
 , 	IfCapsLock 	 := Name = "CapsLock"
 , 	IfScrollLock 	 := Name = "ScrollLock"
@@ -4199,6 +4196,8 @@ F_GuiShortDef_CreateObjects(ItemName)	;see Shortcuts.ahk
 	F_HK_GeneralInfo := F_ShowLongTooltip.bind(TransA["F_HK_GeneralInfo"])
 	V1_GuiControl("+g", IdShortDefT6, F_HK_GeneralInfo)
 	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB1 Checked" . IfWinModifier, TransA["Windows key modifier"])
+	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB7 Checked" . (InStr(Key, "<#") > 0), F_Text("Left Windows key modifier"))
+	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB8 Checked" . (InStr(Key, ">#") > 0), F_Text("Right Windows key modifier"))
 	V1_Gui("ShortDef: Add", "Hotkey", "x0 y0 HwndIdShortDefH1", HotkeyVar)
 	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB2 Checked" . IfTildeModifier, TransA["Tilde (~) key modifier"])
 	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB3 Checked" . IfScrollLock, "Scroll Lock")
@@ -4330,9 +4329,48 @@ F_ShowIntroCheckbox()
 	V1_IniWrite(ini_ShowIntro, ini_HADConfig, "Configuration", "ShowIntro")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ShowLongTooltip(string, *)
+F_ShowLongTooltip(Text, Sign, *)	;ⓘ was clicked: its description is displayed, the next click hides it. Sign: control with ⓘ
 {
-	ToolTip(StrReplace(string, "``n", "`n"))
+	static	Tip := {Hwnd: 0, Sign: 0}, Watch := F_WatchLongTooltip.Bind(Tip)
+	local	Place := "", W := 0, H := 0
+
+	if (Tip.Sign = Sign) and (Tip.Hwnd) and (DllCall("IsWindowVisible", "Ptr", Tip.Hwnd))
+	{
+		ToolTip(), Tip.Hwnd := 0, SetTimer(Watch, 0)
+		return
+	}
+	Text := StrReplace(Text, "``n", "`n"), Place := F_TipPlace(Sign, 0, 0)
+,	Tip.Hwnd := ToolTip(Text, Place.X, Place.Y), Tip.Sign := Sign
+	WinGetPos(, , &W, &H, Tip.Hwnd), Place := F_TipPlace(Sign, W, H)
+	ToolTip(Text, Place.X, Place.Y), SetTimer(Watch, 200)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_WatchLongTooltip(Tip)	;without its ⓘ (window closed, another tab) the description could not be hidden any more
+{
+	if (Tip.Hwnd) and (DllCall("IsWindowVisible", "Ptr", Tip.Hwnd))
+	{
+		if (DllCall("IsWindowVisible", "Ptr", Tip.Sign)) and (!DllCall("IsIconic", "Ptr", DllCall("GetAncestor", "Ptr", Tip.Sign, "UInt", 2, "Ptr")))
+			return
+		ToolTip()
+	}
+	Tip.Hwnd := 0, SetTimer(, 0)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_TipPlace(Sign, W, H)	;place for a description with the size W x H: near to ⓘ, on the same screen, but never over ⓘ, because it has to be clicked again
+{
+	local	Left := 0, Top := 0, Right := 0, Bottom := 0, Info := Buffer(40, 0), L := 0, T := 0, R := 0, B := 0, X := 0, Y := 0, Gap := 6
+
+	WinGetPos(&Left, &Top, &Right, &Bottom, Sign), Right += Left, Bottom += Top, NumPut("UInt", 40, Info)
+	DllCall("GetMonitorInfoW", "Ptr", DllCall("MonitorFromWindow", "Ptr", Sign, "UInt", 2, "Ptr"), "Ptr", Info)	;the nearest screen
+,	L := NumGet(Info, 20, "Int"), T := NumGet(Info, 24, "Int"), R := NumGet(Info, 28, "Int"), B := NumGet(Info, 32, "Int")
+,	X := Max(L, Min(Right, R - W - 1)), Y := Max(T, Min(Bottom + Gap, B - H - 1))
+	if (Bottom + Gap + H < B)	;under ⓘ
+		return {X: X, Y: Bottom + Gap}
+	if (Top - Gap - H >= T)	;over it
+		return {X: X, Y: Top - Gap - H}
+	if (Right + Gap + W < R) or (Left - Gap - W < L)	;on the right side
+		return {X: Right + Gap, Y: Y}
+	return {X: Left - Gap - W, Y: Y}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 UpdateLibraryCounter(v_LibHotstringCnt, v_TotalHotstringCnt)	;definitions in the selected library / all definitions / all definitions together with positions of hotstring menus

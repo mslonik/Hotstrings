@@ -9,8 +9,6 @@
 			V1_Menu("MinSendLevelSubm", "Check", A_Index - 1)
 			ini_MinSendLevel 		:= A_Index - 1
 		,	v_InputH.MinSendLevel 	:= ini_MinSendLevel
-			if (ini_UseManager)
-				o_Client.SetLevel(ini_MinSendLevel)
 			V1_IniWrite(ini_MinSendLevel, ini_HADConfig, "Configuration", "MinSendLevel")
 		}
 		else
@@ -224,12 +222,10 @@ F_ResumeTips()	;called after tips were switched in another way (shortcut, hstogg
 F_ShowTicks()	;F10 and F11 in both menus, a tick means: it works
 {
 	global	;assume global mode
-	local	Name := ""
-	for Name in ["Tray", "AppSubmenu"]
-	{
-		V1_Menu(Name, f_HotstringsSuspended ? "UnCheck" : "Check", TransA["Hotstrings active"] . "`tF10")
-		V1_Menu(Name, ini_TTTtEn ? "Check" : "UnCheck", TransA["Triggerstring tips active"] . "`tF11")
-	}
+	V1_Menu("Tray", f_HotstringsSuspended ? "UnCheck" : "Check", TransA["Hotstrings active"] . "`tF10")
+	V1_Menu("Tray", ini_TTTtEn ? "Check" : "UnCheck", TransA["Triggerstring tips active"] . "`tF11")
+	F_ShowEnDis("AppSubmenu", TransA["Hotstrings active"] . "`tF10", "SubmenuHotstrings", !f_HotstringsSuspended)
+	F_ShowEnDis("AppSubmenu", TransA["Triggerstring tips active"] . "`tF11", "SubmenuTips", ini_TTTtEn)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_InitiateTrayMenus(v_SilentMode)
@@ -339,41 +335,79 @@ F_ChangeLanguage()
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_MenuLogEnDis()
+F_StartLog()	;if logging is enabled: new file, or new lines in the file of this day
 {
 	global	;assume-global mode
-	static OneTimeMemory := true
-	
-	if (OneTimeMemory)
+	F_ShowEnDis("AppSubmenu", TransA["Log triggered hotstrings"], "SubmenuLog", ini_THLog)
+	if (ini_THLog)
 	{
-		if (ini_THLog)
-			V1_Menu("SubmenuLog", "Check", TransA["enable"])
-		else
-			V1_Menu("SubmenuLog", "Check", TransA["disable"])
-		OneTimeMemory := false
-	}
-	else
-	{
-		ini_THLog := !(ini_THLog)
-		if (ini_THLog)
-		{
-			V1_Menu("SubmenuLog", "Check", TransA["enable"])
-			V1_Menu("SubmenuLog", "UnCheck", TransA["disable"])
-		}
-		else
-		{
-			V1_Menu("SubmenuLog", "Check", TransA["disable"])
-			V1_Menu("SubmenuLog", "UnCheck", TransA["enable"])
-		}
-		V1_IniWrite(ini_THLog, ini_HADConfig, "Configuration", "THLog")
-	}
-	V1_Menu("AppSubmenu", ini_THLog ? "Check" : "UnCheck", TransA["Log triggered hotstrings"])
-	if (ini_THLog) ;If logging is enabled, prepare new folder and create file named as specified in the following pattern.
-	{	
 		v_LogFileName := v_ScriptDir . "\" . "Log" . "\" . A_YYYY . A_MM . A_DD . "_" . "HotstringsLog" . ".txt"
 		V1_FileAppend("--------------------------------------------------------------------------------------------------------------" . "`n" . "hh:mm:ss" . "|" . "hotstring counter" . "|" . "entered triggerstring" . "|" . "trigger" . "|" . "triggerstring options" . "|" . "hotstring" . "|" . "gain" . "|" . "cumulative gain" . "|" . "`n", v_LogFileName, "UTF-8")	; amount of "-" characters as for mono typeface (Courier)
 		V1_FileAppend(A_Hour . ":" . A_Min . ":" . A_Sec . "|" . A_Space . SubStr(A_ScriptName, 1, -4) . A_Space . TransA["started"] . "." . "`n", v_LogFileName)
 	}
+}
+; - - - - - - - - - - - - - - positions of menus with "enable" and "disable" - - - - - - - - - - - - - -
+F_AddEnDis(Parent, Text, Submenu, Fn)
+{
+	global	TransA
+	V1_Menu(Submenu, "Add", TransA["enable"], Fn)
+	V1_Menu(Submenu, "Add", TransA["disable"], Fn)
+	V1_Menu(Parent, "Add", Text, ":" . Submenu)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ShowEnDis(Parent, Text, Submenu, IsOn)	;three ticks: at the position itself, at "enable" and at "disable"
+{
+	global	TransA
+	V1_Menu(Parent, IsOn ? "Check" : "UnCheck", Text)
+	V1_Menu(Submenu, IsOn ? "Check" : "UnCheck", TransA["enable"])
+	V1_Menu(Submenu, IsOn ? "UnCheck" : "Check", TransA["disable"])
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_IsNewState(Item, IsOn)	;false if the user has chosen the state which is already set
+{
+	global	TransA
+	return (Item = TransA["enable"]) != (IsOn ? true : false)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_MenuHotstrings(Item, *)	;menu Application, Hotstrings active
+{
+	global	f_HotstringsSuspended
+	if (F_IsNewState(Item, !f_HotstringsSuspended))
+		F_SuspendTipsAndHotkeys(f_HotstringsSuspended ? "enable" : "disable")
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_MenuTips(Item, *)	;menu Application, Triggerstring tips active
+{
+	global	ini_TTTtEn
+	if (F_IsNewState(Item, ini_TTTtEn))
+		F_SuspendAllTips("toggle", true)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_MenuLog(Item, *)	;menu Application, Log triggered hotstrings
+{
+	global	ini_THLog, ini_HADConfig
+	if (!F_IsNewState(Item, ini_THLog))
+		return
+	ini_THLog := !ini_THLog
+	V1_IniWrite(ini_THLog, ini_HADConfig, "Configuration", "THLog")
+	F_StartLog()
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_MenuManager(Item, *)	;menu Configuration, Use InputHookManager and layers
+{
+	global	ini_UseManager
+	if (F_IsNewState(Item, ini_UseManager))
+		F_ToggleManager()
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_ShowManagerInMenu()	;if InputHookManager is used, both levels are constant, see F_InputLevel
+{
+	global	TransA, ini_UseManager
+	local	Text := ""
+	F_ShowEnDis("Configuration", F_Text("Use InputHookManager and layers"), "SubmenuManager", ini_UseManager)
+	V1_Menu("Configuration", ini_UseManager ? "Enable" : "Disable", F_Text("Layers configuration"))
+	for Text in ["Output (SendLevel) value", "Input (MinSendLevel) value"]
+		V1_Menu("Configuration", ini_UseManager ? "Disable" : "Enable", TransA[Text])
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_MenuShowIntro()
@@ -466,7 +500,7 @@ F_AddToAutostart()
 			Try
 			{
 				if (A_IsCompiled)
-					V1_FileCreateShortcut(Target, LinkFile_SM, WorkingDir, Args_SM, Description, "A_ScriptFullPath", "h", "", "7")	;h = shortcut: Ctrl + Shift + h, 7 = Minimized
+					V1_FileCreateShortcut(Target, LinkFile_DM, WorkingDir, Args_DM, Description, "A_ScriptFullPath", "h", "", "7")	;h = shortcut: Ctrl + Shift + h, 7 = Minimized
 				else 
 					V1_FileCreateShortcut(Target, LinkFile_DM, WorkingDir, Args_DM, Description, IconFile, "h", "", "7")	;h = shortcut: Ctrl + Shift + h, 7 = Minimized
 			}

@@ -305,8 +305,9 @@ State(Menu, Item)	;1 = ticked, 2 = not available
 }
 LayersMenu()
 {
-	Expect(State("Configuration", "Use InputHookManager and layers"), 1), Expect(State("Configuration", "Layers configuration"), 0), Expect(State("Configuration", "Sequences"), "no such position")
+	Expect(State("Configuration", "Use InputHookManager and layers"), 1), Expect(State("Configuration", "Layers configuration"), 0), Expect(State("Configuration", "Output (SendLevel) value"), 2), Expect(State("Configuration", "Input (MinSendLevel) value"), 2), Expect(State("Configuration", "Sequences"), "no such position")
 	IniWrite("UseInputHookManager=1`nActive3=0", ini_HADConfig, "OldName"), F_RenameIniSection("OldName", "NewName"), Expect(Saved("NewName", "Active3"), 0), Expect(IniRead(ini_HADConfig, "OldName", , ""), "")
+	Expect(o_Client.Level, 1), Set("ini_MinSendLevel", 3), Expect(F_InputLevel(), 1, "the setting which is not available is not used"), Set("ini_MinSendLevel", 1)
 	Told("Layers will not be used", F_ToggleManager), V1_IniWrite(1, ini_HADConfig, "Layers", "UseInputHookManager")
 }
 Step("menu Configuration", LayersMenu)

@@ -196,6 +196,6 @@ LogTick()
 {
 	global
 	local Tick := () => Items("AppSubmenu")[Place("AppSubmenu", "Log triggered hotstrings")].Ticked, Old := ini_THLog
-	Expect(Tick(), ini_THLog ? 1 : 0, "after start"), F_MenuLogEnDis(), Expect(ini_THLog, !Old), Expect(Tick(), ini_THLog ? 1 : 0, "switched"), F_MenuLogEnDis(), Expect(Tick(), Old ? 1 : 0, "switched back")
+	Expect(Tick(), ini_THLog ? 1 : 0, "after start"), F_MenuLog(Old ? "disable" : "enable"), Expect(ini_THLog, !Old), Expect(Tick(), ini_THLog ? 1 : 0, "switched"), F_MenuLog(Old ? "enable" : "disable"), Expect(Tick(), Old ? 1 : 0, "switched back")
 }
 Step("Log triggered hotstrings: tick", LogTick)

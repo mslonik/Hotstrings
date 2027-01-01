@@ -114,7 +114,7 @@ def isolate_commands(text):
 
 
 def isolate_source(text):
-    text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("ToolTip(StrReplace", "StrLen(StrReplace").replace("Suspend(false)", "Sleep(0)")
+    text = text.replace("v_InputH.Start()", ";v_InputH.Start()").replace("Suspend(false)", "Sleep(0)")
     text = text.replace("ClipboardAll()", "T_Clipboard").replace("A_Clipboard", "T_Clipboard").replace("V1_ClipWait()", "Sleep(0)")
     text = text.replace('Hotstring(":" . HC2SubstOpt', 'T_Hotstring(":" . HC2SubstOpt').replace("A_EndChar", "T_EndChar").replace("A_ThisHotkey", "T_ThisHotkey")
     lines = text.split("\n")

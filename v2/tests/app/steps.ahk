@@ -82,6 +82,38 @@ InfoWindow(Title, Fn)	;runs Fn, returns texts of the window "HotstringsV2: Title
 		}
 	throw Error("there is no window " Title, -1)
 }
+Box(Hwnd)
+{
+	local X, Y, W, H
+	WinGetPos(&X, &Y, &W, &H, Hwnd)
+	return {L: X, T: Y, R: X + W, B: Y + H, W: W, H: H}
+}
+Overlaps(Hwnd, What, Tolerance := 9)	;no visible control covers another one
+{
+	local List := [], c, a, b, A1, B1, n
+	for c in WinGetControlsHwnd(Hwnd)
+		if (IsShown(c) and !(WinGetClass(c) = "Button" and (WinGetStyle(c) & 0xF) = 7) and WinGetClass(c) != "SysHeader32" and WinGetClass(c) != "Edit" or IsShown(c) and WinGetClass(c) = "Edit" and DllCall("GetParent", "Ptr", c, "Ptr") = Hwnd)	;7 = frame around the options
+			A1 := Box(c), A1.Name := WinGetClass(c) " [" SubStr(ControlGetText(c), 1, 25) "]", List.Push(A1)
+	for n, a in List
+		loop List.Length - n
+			if (b := List[n + A_Index], !(InStr(a.Name b.Name, "ⓘ") and Min(a.B, b.B) - Max(a.T, b.T) <= Tolerance))	;empty space around the sign ⓘ, which is higher than the text
+				Expect(Min(a.R, b.R) - Max(a.L, b.L) > 1 and Min(a.B, b.B) - Max(a.T, b.T) > 1, 0, What ": " a.Name " and " b.Name " overlap by " Min(a.R, b.R) - Max(a.L, b.L) " x " Min(a.B, b.B) - Max(a.T, b.T))
+	return List.Length
+}
+Inside(Hwnd, What)	;nothing is cut by the edge of the window
+{
+	local c, P := Buffer(8, 0), R := Buffer(16, 0), X, Y, A
+	DllCall("ClientToScreen", "Ptr", Hwnd, "Ptr", P), DllCall("GetClientRect", "Ptr", Hwnd, "Ptr", R), X := NumGet(P, 0, "Int") + NumGet(R, 8, "Int"), Y := NumGet(P, 4, "Int") + NumGet(R, 12, "Int")
+	for c in WinGetControlsHwnd(Hwnd)
+		if (IsShown(c))
+			A := Box(c), Expect(A.B <= Y and A.R <= X, 1, What ": " WinGetClass(c) " [" SubStr(ControlGetText(c), 1, 25) "] ends at " A.R " x " A.B ", window at " X " x " Y)
+}
+Build(Font, Size)	;both windows from the beginning, as after a start with another font
+{
+	global
+	c_FontType := Font, c_FontSize := Size, F_GuiHS3_Create(), F_HS3_DefineConstants(), F_GuiHS3_DetermineConstraints(), F_GuiHS4_Create(), F_GuiHS4_DetermineConstraints(), V1_Gui("HS3: Menu", "HSMenu"), V1_Gui("HS4: Menu", "HSMenu")
+	V1_Gui("HS3: +MinSize" HS3MinWidth "x" HS3MinHeight), V1_Gui("HS3: Show", "AutoSize"), Sleep(100), F_KeepOnScreen(HS3GuiHwnd), ini_WhichGui := "HS3", F_UpdateSelHotLibDDL()
+}
 Saved(Section, Key) => V1_IniRead(ini_HADConfig, Section, Key)
 global T_Steps := 0, T_Always := ""
 T_Log("started, definitions: " v_TotalHotstringCnt)

@@ -5,7 +5,7 @@ param([string]$Steps = 'steps_full.ahk', [string]$Libraries = "$env:LOCALAPPDATA
 $Out = "$env:TEMP\hotstrings_apptest_$PID"
 python -I "$PSScriptRoot\build_test.py" (Resolve-Path "$PSScriptRoot\..\..").Path $Libraries $Out "$PSScriptRoot\$Steps"
 if ($LASTEXITCODE) { exit 2 }
-$Info = New-Object Diagnostics.ProcessStartInfo "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey64.exe", "/ErrorStdOut=utf-8 `"$PSScriptRoot\..\OnOwnDesktop.ahk`" $TimeLimit `"$Out\HotstringsV2.ahk`""
+$Info = New-Object Diagnostics.ProcessStartInfo "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey64.exe", "/ErrorStdOut=utf-8 `"$PSScriptRoot\..\OnOwnDesktop.ahk`" $TimeLimit `"$Out\HotstringsV2.ahk`"$(if ($Steps -like '*silent*') { ' l' })"
 $Info.UseShellExecute = $false
 $Info.RedirectStandardOutput = $true
 $Info.RedirectStandardError = $true

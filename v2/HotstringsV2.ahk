@@ -26,7 +26,7 @@ CoordMode("Mouse", "Screen")		; Only Screen makes sense for functions prepared i
 global AppIcon			:= "hotstrings.ico" ; Imagemagick: convert hotstrings.svg -alpha off -resize 96x96 -define icon:auto-resize="96,64,48,32,16" hotstrings.ico
 ;@Ahk2Exe-Let 			U_AppIcon=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% 	; Keep this line and the previous one together
 ;@Ahk2Exe-SetMainIcon  	%U_AppIcon%
-global AppVersion		:= "4.1.0"	;AutoHotkey 2, definitions in a database
+global AppVersion		:= "4.1.1"	;AutoHotkey 2, definitions in a database
 ;@Ahk2Exe-Let 			U_AppVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% ; Keep this line and the previous one together
 
 ;The compiler will be run at least once for each Base directive line. Only for .exe  Base it is possible to encrypt content!
@@ -86,7 +86,7 @@ global AppVersion		:= "4.1.0"	;AutoHotkey 2, definitions in a database
 ;@Ahk2Exe-AddResource InputHookManager\InputHookManager.ahk, INPUTHOOKMANAGER.AHK
 #Include src\Globals.ahk
 ; - - - - - - - - - - - - - - - - - - - - - - - S E C T I O N    O F    G L O B A L     V A R I A B L E S - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
-global	v_SilentMode 			:= ""	 	; the only one parameter of Hotstrings app available to user: l like "siLent mode"
+global	v_SilentMode 			:= A_Args.Length ? A_Args[1] : ""	; the only one parameter of Hotstrings app available to user: l like "siLent mode"
 ,		v_LogCounter 			:= 0
 ,		v_CntCumGain			:= 0			;for logging, Counter Cumulative Gain
 ,		f_MainGUIresizing 		:= true 		;when Hotstrings Gui is displayed for the very first time; f_ stands for "flag"
@@ -349,19 +349,17 @@ V1_Menu("SendLevelSumbmenu", "Add", "0", "F_SetSendLevel")
 V1_Menu("SendLevelSumbmenu", "Add", "1", "F_SetSendLevel")
 V1_Menu("SendLevelSumbmenu", "Add", "2", "F_SetSendLevel")
 V1_Menu("SendLevelSumbmenu", "Add", "3", "F_SetSendLevel")
-V1_Menu("Configuration", "Add", TransA["Output (SendLevel) value"], ":SendLevelSumbmenu")
 V1_Menu("SendLevelSumbmenu", "Check", ini_SendLevel)
 V1_Menu("MinSendLevelSubm", "Add", "0", "F_SetMinSendLevel")
 V1_Menu("MinSendLevelSubm", "Add", "1", "F_SetMinSendLevel")
 V1_Menu("MinSendLevelSubm", "Add", "2", "F_SetMinSendLevel")
 V1_Menu("MinSendLevelSubm", "Add", "3", "F_SetMinSendLevel")
-V1_Menu("Configuration", "Add", TransA["Input (MinSendLevel) value"], ":MinSendLevelSubm")
 V1_Menu("MinSendLevelSubm", "Check", ini_MinSendLevel)
-V1_Menu("Configuration", "Add")	;line separator
-V1_Menu("Configuration", "Add", F_Text("Use InputHookManager and layers"), "F_ToggleManager")
+F_AddEnDis("Configuration", F_Text("Use InputHookManager and layers"), "SubmenuManager", "F_MenuManager")
 V1_Menu("Configuration", "Add", F_Text("Layers configuration"), "F_GuiLayers")
-V1_Menu("Configuration", ini_UseManager ? "Check" : "UnCheck", F_Text("Use InputHookManager and layers"))
-V1_Menu("Configuration", ini_UseManager ? "Enable" : "Disable", F_Text("Layers configuration"))
+V1_Menu("Configuration", "Add", TransA["Output (SendLevel) value"], ":SendLevelSumbmenu")
+V1_Menu("Configuration", "Add", TransA["Input (MinSendLevel) value"], ":MinSendLevelSubm")
+F_ShowManagerInMenu()
 V1_Menu("HSMenu", "Add", TransA["Configuration"], ":Configuration")
 V1_Menu("HSMenu", "Add", TransA["Search (F3)"], "F_Searching")
 V1_Menu("LibrariesSubmenu", "Add", TransA["Enable/disable libraries"], "F_RefreshListOfLibraries")
@@ -395,8 +393,8 @@ V1_Menu("SubmenuReload", "Add", TransA["Reload in default mode"] . "`tShift + Ct
 V1_Menu("SubmenuReload", "Add", TransA["Reload in silent mode"], "F_ReloadApplication")
 V1_Menu("AppSubmenu", "Add", TransA["Reload"], ":SubmenuReload")
 
-V1_Menu("AppSubmenu", "Add", TransA["Hotstrings active"] . "`tF10", "F_SuspendTipsAndHotkeys")
-V1_Menu("AppSubmenu", "Add", TransA["Triggerstring tips active"] . "`tF11", "F_SuspendAllTips")
+F_AddEnDis("AppSubmenu", TransA["Hotstrings active"] . "`tF10", "SubmenuHotstrings", "F_MenuHotstrings")
+F_AddEnDis("AppSubmenu", TransA["Triggerstring tips active"] . "`tF11", "SubmenuTips", "F_MenuTips")
 F_ShowTicks()
 V1_Menu("AppSubmenu", "Add", TransA["Exit"], "F_Exit")
 V1_Menu("AppSubmenu", "Add")	;To add a menu separator line, omit all three parameters.
@@ -411,9 +409,7 @@ V1_Menu("AppSubmenu", "Add", TransA["Add to Autostart"], ":AutoStartSub")
 ; F_CompileSubmenu()	;no longer used
 V1_Menu("AppSubmenu", "Add", TransA["Version / Update"], "F_GuiVersionUpdate")
 V1_Menu("AppSubmenu", "Add")
-V1_Menu("SubmenuLog", "Add", TransA["enable"], "F_MenuLogEnDis")
-V1_Menu("SubmenuLog", "Add", TransA["disable"], "F_MenuLogEnDis")
-V1_Menu("AppSubmenu", "Add", TransA["Log triggered hotstrings"], ":SubmenuLog")
+F_AddEnDis("AppSubmenu", TransA["Log triggered hotstrings"], "SubmenuLog", "F_MenuLog")
 V1_Menu("AppSubmenu", "Add", TransA["Open log folder in Windows Explorer"], "F_OpenLogFolder")
 V1_Menu("AppSubmenu", "Add", TransA["Open current log (view only)"], "F_ViewCurrentLog")
 V1_Menu("AppSubmenu", "Add", TransA["Copy Log folder path to Clipboard"], "F_PathtoClipboard")
@@ -442,7 +438,7 @@ V1_Menu("ListView1_ContextMenu", "Add", TransA["Enable/disable selected definiti
 if (ini_RWin_EndChar)
 	F_SwitchShortcut("TriggerDef", ini_HK_TriggerDef, true)
 
-F_MenuLogEnDis()	;Position in Menu about loging
+F_StartLog()
 F_GuiAbout_CreateObjects()
 F_GuiAbout_DetermineConstraints()
 F_GuiVersionUpdate_CreateObjects()
