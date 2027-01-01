@@ -351,6 +351,19 @@ PictureWithManager()	;the menu reads its keys itself, so the manager has to be p
 	F_PictureKey("2"), Expect(Copied, File), Expect(o_Client.IsPaused, 0), F_ModifyHDef("zqlogo/", "*", File, "P", false, "AcademicDegrees.csv")
 }
 Step("picture", PictureWithManager)
+;Requests 20 and 14 together with the manager
+SortedMenu()
+{
+	Set("ini_MenuByUsage", true), Types("deg.", ""), F_HMenu_Keyboard("MSI", "2"), Expect(Screen, "Master of Science."), Types("deg.", ""), F_HMenu_Keyboard("MSI", "1"), Expect(Screen, "Master of Science.", "the chosen one is the first now"), Set("ini_MenuByUsage", false)
+	Types("deg.", ""), F_HMenu_Keyboard("MSI", "2"), Expect(Screen, "Master of Science.", "order of the definition")
+}
+Step("menu sorted by usage", SortedMenu)
+Temporary()
+{
+	T_OneDayOnly.DefineProp("Recycle", {Call: (This, File) => FileDelete(File)}), o_Store.CreateLibrary("OneDayOnly"), F_ModifyHDef("zqtmp/", "*", "temporary", "SI", true, "OneDayOnly.csv"), F_AddToTables(o_Store.Add("OneDayOnly", "*", "zqtmp/", "SI", "temporary"), "OneDayOnly", "*", "zqtmp/", "SI", "En", "temporary", "")
+	Types("zqtmp/", "temporary"), Expect(F_EmptyOneDayOnly(true), 1), Types("zqtmp/", "zqtmp/")
+}
+Step("library OneDayOnly is emptied", Temporary)
 ;Request 43: "I'd like to be able to exclude certain windows from executing specific libraries": LaTeX symbols in a LaTeX editor, Unicode symbols everywhere else
 T_Front := {Hwnd: 1, Exe: "winword.exe"}, T_ActiveWindow.DefineProp("Hwnd", {Call: (*) => T_Front.Hwnd}), T_ActiveWindow.DefineProp("Exe", {Call: (*) => T_Front.Exe}), T_ActiveWindow.DefineProp("Title", {Call: (*) => "x"}), T_ActiveWindow.DefineProp("IsOwn", {Call: (*) => false})
 InProgram(Exe, Text)	;the user activates a window and types at once: the message of Windows may come later

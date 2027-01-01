@@ -150,6 +150,14 @@ class T_HotstringStore
 		this.Db.Run("UPDATE library SET name=? WHERE id=?", String(NewName), this.LibraryId(Name))
 	}
 
+	Empty(Name)	;deletes all definitions, the library and its header stay; returns number of deleted definitions
+	{
+		local LibId := this.LibraryId(Name), Number := this.Db.Scalar("SELECT COUNT(*) FROM definition WHERE library_id=?", LibId)
+		if (Number)
+			this.Db.Transaction(() => (this.Db.Run("DELETE FROM definition WHERE library_id=?", LibId), this.Touch(LibId)))
+		return Number
+	}
+
 	DeleteLibrary(Name) => this.Db.Run("DELETE FROM library WHERE id=?", this.LibraryId(Name))
 
 	Preamble(Name) => this.Db.Scalar("SELECT preamble FROM library WHERE id=?", this.LibraryId(Name))	;everything before the first definition

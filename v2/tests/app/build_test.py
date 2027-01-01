@@ -149,8 +149,10 @@ for name in glob.glob(os.path.join(OUT, "src", "*.ahk")):
     write(name, isolate_source(read(name)))
 connection = os.path.join(OUT, "src", "Manager.ahk")  # InputHookManager is not started, see T_Client in steps_layers.ahk
 write(connection, replace(replace(replace(read(connection), "A_IsSuspended", "T_Suspended"), 'DllCall("PostMessage", ', "T_Post("), 'GetKeyState("Shift")', "false"))  # messages for ShiftFunctions are only recorded, Shift of the user does not matter
-if STEPS.endswith("steps_layers.ahk"):  # the switch in the menu Configuration, Layers
-    write(connection, replace(replace(read(connection), '"UseInputHookManager", "0"', '"UseInputHookManager", "1"'), "T_InputHookClient(", "T_Client("))
+if STEPS.endswith("steps_layers.ahk"):  # switched on by the new Config.ini, but the manager is simulated
+    write(connection, replace(read(connection), "T_InputHookClient(", "T_Client("))
+else:  # the new Config.ini switches it on, and a test must never connect to the InputHookManager of the user
+    write(connection, replace(read(connection), 'ini_UseManager := V1_IniRead(ini_HADConfig, "Layers", "UseInputHookManager", "0") = "1"', "ini_UseManager := false"))
 window = os.path.join(OUT, "src", "LayersGui.ahk")
 write(window, replace(read(window), 'W.Gui.Show("AutoSize"', 'T_Show(W, "AutoSize"'))
 sounds = os.path.join(OUT, "lib", "Sounds.ahk")  # nothing is played, only the length of each sound is recorded

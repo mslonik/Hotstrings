@@ -1,6 +1,6 @@
 ; Connection of Hotstrings with InputHookManager; Layer 1 -> Layer 2 -> Layer 3. Their window: LayersGui.ahk. Design: docs\InputHookManager.md
 ; InputHookManager is a separate program: it reads the keyboard, holds keys back and writes. This application only decides what has to be written.
-; If ini_UseManager = false (default), triggerstrings are recognized by AutoHotkey, and nothing from this file is used except of the menu.
+; A new Config.ini switches it on. If ini_UseManager = false (also if Config.ini from an older version has no such setting), triggerstrings are recognized by AutoHotkey, and nothing from this file is used except of the menu.
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_LoadLayers()
 {
@@ -250,6 +250,7 @@ F_MenuWritten(Text, SendFun)	;position of the menu was chosen and written
 {
 	global	;assume-global mode of operation
 	local	Out := ""
+	F_CountMenuUse(v_UndoHotstring)
 	if (!ini_UseManager) or (!o_Layers.IsWaiting())
 	{
 		F_EndWriting()

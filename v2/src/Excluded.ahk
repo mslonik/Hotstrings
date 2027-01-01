@@ -1,42 +1,6 @@
-﻿; Excluded programs: in chosen programs everything is paused, or single libraries do not work. Menu Configuration, Excluded programs. Rules: lib\ExcludedPrograms.ahk, design: docs\ExcludedPrograms.md.
+﻿; Excluded programs: in chosen programs everything is paused, or single libraries do not work. Menu Configuration, Excluded programs. Rules and the active window: lib\ExcludedPrograms.ahk, design: docs\ExcludedPrograms.md.
 ; Single libraries need InputHookManager: then triggerstrings are recognized by this application (Layers.ahk), which can skip some of them. AutoHotkey itself erases a triggerstring before it asks anybody.
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-class T_ActiveWindow	;replaced in tests
-{
-	static Hwnd() => DllCall("GetForegroundWindow", "Ptr")
-	static Title(Hwnd) => this.Safe(() => WinGetTitle(Hwnd), "")
-	static IsOwn(Hwnd) => this.Safe(() => WinGetPID(Hwnd), 0) = DllCall("GetCurrentProcessId")
-
-	static Process(Hwnd) => this.Safe(() => WinGetProcessName(Hwnd), "")	;a method: an arrow function does not see a variable of the loop "for"
-
-	static Safe(Fn, OnFail)	;the window may be closed in the meantime
-	{
-		try
-			return Fn()
-		return OnFail
-	}
-
-	static Exe(Hwnd)
-	{
-		local Exe := this.Process(Hwnd), Child := 0, Name := ""
-		if (Exe = "ApplicationFrameHost.exe")	;common frame of programs from Microsoft Store: the real program is inside
-			for Child in this.Safe(() => WinGetControlsHwnd(Hwnd), [])
-				if ((Name := this.Process(Child)) != "" and Name != Exe)
-					return Name
-		return Exe
-	}
-
-	static Programs()	;which have a window now
-	{
-		local Hwnd := 0, Exe := "", Names := Map(), List := []
-		for Hwnd in WinGetList()
-			if (this.Title(Hwnd) != "") and ((Exe := this.Exe(Hwnd)) != "") and (!this.IsOwn(Hwnd))
-				Names[StrLower(Exe)] := Exe
-		for , Exe in Names
-			List.Push(Exe)
-		return List
-	}
-}
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_Suspend(Reason, IsOn)	;"search": the window Search is active, "program": an excluded program is active. Hotstrings and hotkeys work again when there is no reason any more
 {

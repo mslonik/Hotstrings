@@ -159,7 +159,7 @@ License: MIT allows the use in *Hotstrings* (MIT) and in *ShiftFunctions* (GPL).
 | Icons next to the clock | one *Hotstrings* instead of three |
 | Settings *SendLevel* and *MinSendLevel* | remain for other scripts, not necessary for own layers |
 
-**Switch.** The menu *Configuration* contains *Use InputHookManager and layers*. It is off at first, and then everything works as in 4.0.1. It can be switched back at any time.
+**Switch.** The menu *Configuration* contains *Use InputHookManager and layers*. It is off at first, and then everything works as in 4.0.1. It can be switched back at any time. Since 4.3.0 it is on in a new *Config.ini*.
 
 ## 9. Order of work
 
@@ -362,4 +362,4 @@ To go back: the same positions of both menus once more.
 - *InputHookManager* 1.1.1: a message is displayed also if the manager runs as administrator and *Hotstrings* does not. Before, only the opposite case was noticed. Both are tested by starting one of the programs with lower rights.
 - *ShiftFunctions* 2.2.0 is on the branch *master*.
 - The start-up script of the author starts version 2 and *ShiftFunctions*.
-- *Use InputHookManager and layers* stays off by default, as confirmed in section 11. *KeyboardAndMouseStats* as a watching program is a possible next step.
+- *Use InputHookManager and layers* stays off by default, as confirmed in section 11. (Changed by the author on 2027-01-01: on by default since 4.3.0.) *KeyboardAndMouseStats* as a watching program is a possible next step.

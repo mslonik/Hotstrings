@@ -52,14 +52,14 @@ New position *Configuration* → *Excluded programs…*, a window with a list of
 
 - Keys still go through the keyboard hook, they are only not used. A game which forbids such programs at all needs *Hotstrings* to be closed.
 - Programs from Microsoft Store have a common name, *ApplicationFrameHost.exe*. The real name has to be read from a window inside.
-- *ShiftFunctions* and *KeyboardAndMouseStats* do not know these rules.
+- *ShiftFunctions* has its own list since version 2.3.0. *KeyboardAndMouseStats* only counts keys and does not need one.
 
 ## 5. Decisions of the author (2027-01-01)
 
 1. Commands like `hssuspend/` do not work in an excluded program. It is described in the *ReadMe*.
 2. Single libraries can be chosen only if *InputHookManager* is used.
 3. There is also the opposite rule: a library works only in chosen programs.
-4. *ShiftFunctions* does not know these rules. Later, maybe, in *InputHookManager*, so one list would be valid for all connected programs.
+4. *ShiftFunctions* does not know these rules. Done later: since version 2.3.0 it has its own list, in its configuration file. The code of the rules is common (*ExcludedPrograms.ahk*).
 
 ## 6. Tests
 

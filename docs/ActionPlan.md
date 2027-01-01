@@ -1,6 +1,6 @@
 # Action plan: Hotstrings for AutoHotkey 2.x
 
-State on 2027-01-01, version 4.2.0 (the last release: 4.1.1), branches `master` and `v2-upgrade`.
+State on 2027-01-01, version 4.3.0 (the last release: 4.2.0), branches `master` and `v2-upgrade`.
 
 ## 1. Status
 
@@ -50,7 +50,13 @@ State on 2027-01-01, version 4.2.0 (the last release: 4.1.1), branches `master` 
 | 42 | Excluded programs (issues 43 and 44): pause in chosen programs, single libraries with *InputHookManager*: *docs/ExcludedPrograms.md* | done, 4.2.0, accepted |
 | 43 | Automatic update from the last published release: check, *Previous version*, return if something goes wrong (*Updater.ahk*) | done, 4.2.0, waits for the manual test |
 | 44 | *Picture (P)*: copying to the clipboard works again, also in Paint; menu with all keys and mouse; undo after a picture does not erase text any more | done, 4.2.0, accepted |
-| 45 | *Shortcut (hotkey) definition*: two boxes, *Left Win key modifier* and *Right Win key modifier*, instead of four; both = any Windows key; one of them with an empty field = this key alone | done, 4.2.0, waits for the manual test |
+| 45 | *Shortcut (hotkey) definition*: two boxes, *Left Win key modifier* and *Right Win key modifier*, instead of four; both = any Windows key; one of them with an empty field = this key alone | done, 4.2.0, released |
+| 46 | *InputHookManager* is switched on in the new *Config.ini*. An existing *Config.ini* does not change. A faster *F10* without it is not necessary any more (decision of the author) | done, 4.3.0, waits for the manual test |
+| 47 | Issue 20: menu *Configuration* → *Sort menu hotstrings by usage*, off by default. Choices are counted in the database, definitions do not change | done, 4.3.0, waits for the manual test |
+| 48 | Issue 14: temporary library *OneDayOnly*, emptied each day, at each start or on request, off by default. A copy goes to the Recycle Bin first | done, 4.3.0, waits for the manual test |
+| 49 | *ShiftFunctions*: excluded programs, *Exit* at the bottom of the menu, new pictures of both menus (also *KeyboardAndMouseStats*) | done, waits for the manual test |
+| 50 | One autostart script of the author: *Hotstrings*, *ShiftFunctions*, *KeyboardAndMouseStats*, one after another | done, waits for the next start of Windows |
+| 51 | Issue 7 (static window always on top): the function *Always on top* of *VariousFunctions* is used instead. Issue 28 (width of its columns): not planned | closed by decision of the author |
 
 ## 2. Repositories
 
@@ -236,14 +242,11 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 
 ## 8. Next steps
 
-1. Everyday work with 4.2.0, also after sleep of the computer.
-2. Release 4.2.0.
+1. Everyday work with 4.3.0, also after sleep of the computer.
+2. Release 4.3.0, then issues 14 and 20 can be closed.
+3. Release of *ShiftFunctions* 2.3.0.
 
-Ideas, not decided yet:
-
-- Faster *F10*: now 3 to 5 s with 10 000 definitions.
-- Issues 20, 14, 7 and 28: menu sorted by use, temporary library, static window.
-- Excluded programs also for *ShiftFunctions*.
+All requests from GitHub are done or closed. There are no open ideas.
 
 ## 9. Tests
 

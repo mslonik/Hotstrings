@@ -26,7 +26,7 @@ CoordMode("Mouse", "Screen")		; Only Screen makes sense for functions prepared i
 global AppIcon			:= "hotstrings.ico" ; Imagemagick: convert hotstrings.svg -alpha off -resize 96x96 -define icon:auto-resize="96,64,48,32,16" hotstrings.ico
 ;@Ahk2Exe-Let 			U_AppIcon=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% 	; Keep this line and the previous one together
 ;@Ahk2Exe-SetMainIcon  	%U_AppIcon%
-global AppVersion		:= "4.2.0"	;AutoHotkey 2, definitions in a database
+global AppVersion		:= "4.3.0"	;AutoHotkey 2, definitions in a database
 ;@Ahk2Exe-Let 			U_AppVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% ; Keep this line and the previous one together
 
 ;The compiler will be run at least once for each Base directive line. Only for .exe  Base it is possible to encrypt content!
@@ -77,6 +77,8 @@ global AppVersion		:= "4.2.0"	;AutoHotkey 2, definitions in a database
 #Include lib\CmdV1.ahk
 #Include lib\Processes.ahk
 #Include lib\HotstringStore.ahk
+#Include lib\MenuUse.ahk
+#Include lib\OneDayOnly.ahk
 #Include lib\AhkScript.ahk
 #Include lib\Layers.ahk
 #Include lib\WAVlib.ahk
@@ -201,6 +203,8 @@ F_Validate_IniParam(&ini_HADL, ini_HADConfig, "Configuration", "HADL")
 F_Validate_IniParam(&ini_RWin_EndChar, ini_HADConfig, "Configuration", "RWin_EndChar")
 F_CheckCreateLibraryFolder()
 F_OpenStore()						;database with definitions; new and changed .csv files are imported
+F_LoadMenuOrder()					;order of positions in menus with hotstrings
+F_LoadOneDayOnly()					;temporary library
 F_ValidateIniLibSections() 			;fills in ini_LoadLib[] and ini_ShowTipsLib[]
 F_CheckCreateLogFolder()
 F_TellAboutFolder()
@@ -260,7 +264,7 @@ F_LoadHotstringsFromLibraries()	;→ F_LoadDefinitionsFromFile() -> F_CreateHots
 F_RefreshTips()
 F_InitiateInputHook()
 
-V1_TrayTip(A_ScriptName, TransA["Hotstrings have been loaded"], "", "1")	;1 = Info icon
+V1_TrayTip(A_ScriptName, TransA["Hotstrings have been loaded"] . v_OneDayOnlyInfo, "", "1")	;1 = Info icon
 SetTimer(HideTrayTip,-5000)				;more general approach; for details see https://www.autohotkey.com/docs/commands/TrayTip.htm#Remarks
 
 Loop Files, v_ScriptDir . "\Languages\*.txt"
@@ -345,6 +349,8 @@ V1_Menu("Configuration", "Add", TransA["Graphical User Interface"], ":ConfGUI")
 V1_Menu("Configuration", "Add")
 V1_Menu("Configuration", "Add", TransA["Toggle trigger characters (↓ or EndChars)"], ":SubmenuEndChars")
 V1_Menu("Configuration", "Add", F_Text("Excluded programs") . "…", "F_GuiExcluded")
+F_AddEnDis("Configuration", F_Text("Sort menu hotstrings by usage"), "SubmenuMenuOrder", "F_MenuSortByUsage"), F_ShowMenuOrder()
+F_AddOneDayOnly()
 V1_Menu("Configuration", "Add")
 V1_Menu("Configuration", "Add", TransA["Restore default configuration"], "F_RestoreDefaultConfig")
 V1_Menu("Configuration", "Add", TransA["Open Config.ini folder in Windows Explorer"], "F_OpenConfigIniLocation")
@@ -505,5 +511,7 @@ f_IsLoaded := true
 #Include src\Shortcuts.ahk
 #Include src\Picture.ahk
 #Include src\Excluded.ahk
+#Include src\MenuOrder.ahk
+#Include src\OneDayOnly.ahk
 #Include src\Data.ahk
 #Include src\Gui.ahk

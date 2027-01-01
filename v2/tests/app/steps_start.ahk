@@ -9,6 +9,7 @@ Files(Folder)
 		Expect(FileExist(Folder "\" Name) != "", 1, Name)
 	Expect(v_ScriptDir, Folder), Expect(ini_HADConfig, Folder "\Config.ini"), Expect(ini_HADL, Folder "\Libraries"), Expect(Saved("Configuration", "HADL"), Folder "\Libraries")
 }
+Step("InputHookManager is switched on by default", () => Expect(Saved("Layers", "UseInputHookManager"), "1"))	;"The InputHookManager should be a default option, enabled in the default Config.ini delivered with Hotstrings." That it really works then: steps_layers.ahk
 Step("all files are in one place", () => Files(A_ScriptDir "\AppData\HotstringsV2"))
 Later(Name, Fn)	;something was deleted later: no question, it is created again in the same place
 {

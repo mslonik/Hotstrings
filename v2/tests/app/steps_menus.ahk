@@ -33,6 +33,7 @@ Manager()	;it works only after the application was reloaded
 {
 	global
 	local Text := "Use InputHookManager and layers"
+	V1_IniWrite(ini_UseManager ? 1 : 0, ini_HADConfig, "Layers", "UseInputHookManager")	;the copy for tests never uses the manager, although the new Config.ini switches it on
 	Expect(Ticks("Configuration", Text), ini_UseManager ? "1 1 0" : "0 0 1"), T_Messages := "", Pick("Configuration", Text, ini_UseManager ? "enable" : "disable"), Expect(T_Messages, "", "nothing has to be changed")
 	T_Answer := "No", Pick("Configuration", Text, ini_UseManager ? "disable" : "enable"), T_Answer := "Yes", Expect(InStr(T_Messages, "has to be reloaded") > 0, 1, "question: " T_Messages), Expect(V1_IniRead(ini_HADConfig, "Layers", "UseInputHookManager", 0), ini_UseManager ? 1 : 0, "answer No"), Expect(Ticks("Configuration", Text), ini_UseManager ? "1 1 0" : "0 0 1", "answer No")
 	Pick("Configuration", Text, ini_UseManager ? "disable" : "enable"), Expect(Saved("Layers", "UseInputHookManager"), ini_UseManager ? 0 : 1, "answer Yes"), V1_IniWrite(ini_UseManager ? 1 : 0, ini_HADConfig, "Layers", "UseInputHookManager")
@@ -50,9 +51,9 @@ Levels()	;"the same menu section ... but below", "grayed out" if InputHookManage
 Step("menu: SendLevel and MinSendLevel", Levels)
 AboutVersion()
 {
-	F_GuiAbout(), Expect(InStr(WinGetText(MyAboutGuiHwnd), "4.2.0") > 0, 1, WinGetText(MyAboutGuiHwnd)), MyAboutGuiClose()
+	F_GuiAbout(), Expect(InStr(WinGetText(MyAboutGuiHwnd), "4.3.0") > 0, 1, WinGetText(MyAboutGuiHwnd)), MyAboutGuiClose()
 }
-Step("About: version 4.2.0", AboutVersion)
+Step("About: version 4.3.0", AboutVersion)
 Convert()	;'Bring back Convert to executable (.exe) in the menu of Hotstrings'. The conversion itself: Test_ConvertToExe.ahk
 {
 	global

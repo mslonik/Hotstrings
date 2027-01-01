@@ -753,8 +753,8 @@ F_ReloadApplication(params*)	;ItemName, ItemPos, MenuName
 				Case TransA["Reload in silent mode"]:
 				Switch A_IsCompiled, false
 				{
-					Case true:	V1_Run(A_ScriptFullPath . A_Space . "l")
-					Case false: 		V1_Run(A_AhkPath . A_Space . "`"" . A_ScriptFullPath . "`"" . A_Space . "l")	;double quotes ("") are necessary to escape " and to run script if its path contains space.
+					Case true:	V1_Run(A_ScriptFullPath . A_Space . "/restart l")
+					Case false: 		V1_Run(A_AhkPath . " /restart " . "`"" . A_ScriptFullPath . "`"" . A_Space . "l")	;double quotes ("") are necessary to escape " and to run script if its path contains space.
 				}
 				Default:	;when button was pressed "Download repository version"
 				Switch A_IsCompiled, false
@@ -776,8 +776,8 @@ F_ReloadApplication(params*)	;ItemName, ItemPos, MenuName
 			Case TransA["Reload in silent mode"]:
 				Switch A_IsCompiled, false
 				{
-					Case true:	V1_Run(A_ScriptFullPath . A_Space . "l")
-					Case false: 		V1_Run(A_AhkPath . A_Space . "`"" . A_ScriptFullPath . "`"" . A_Space . "l")	;double quotes ("") are necessary to escape " and to run script if its path contains space.
+					Case true:	V1_Run(A_ScriptFullPath . A_Space . "/restart l")
+					Case false: 		V1_Run(A_AhkPath . " /restart " . "`"" . A_ScriptFullPath . "`"" . A_Space . "l")	;double quotes ("") are necessary to escape " and to run script if its path contains space.
 				}
 			Default:	;if params[1] = ""
 				Switch A_IsCompiled, false

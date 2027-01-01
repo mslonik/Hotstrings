@@ -63,6 +63,26 @@ Test_CorrectRule()
 	T_Equal(R.Problem(R.Rule("my program.exe")), ""), T_Equal(R.Problem(R.Rule("a.exe", , "Not", [])), "Libraries"), T_Equal(R.Problem(R.Rule("a.exe", , "Only", ["X"])), "")
 }
 
+Test_AnyEncodingOfTheFile()	;configuration files of ShiftFunctions are UTF-8 without BOM, where Windows would write Polish letters in another encoding
+{
+	local Rules := [R.Rule("żółw.exe", "Mój Bank 🐘 — x", "Only", ["Zażółć"])], Encoding
+	for Encoding in ["UTF-8-RAW", "UTF-8", "UTF-16", "CP1250"]
+	{
+		FileAppend("; ąć`r`n[Other]`r`nx=1`r`n", T_File, Encoding), R.Save(Rules, T_File, "ExcludedPrograms"), T_Equal(R.Text(R.Load(T_File, "ExcludedPrograms")), R.Text(Rules), Encoding), T_Equal(InStr(FileRead(T_File, Encoding = "UTF-8-RAW" ? "UTF-8" : Encoding), "; ąć") > 0, 1, "the rest of the file, " Encoding), FileDelete(T_File)
+	}
+}
+
+Test_CopyInShiftFunctionsIsTheSame()
+{
+	local Path := A_ScriptDir "\..\..\..\ShiftFunctions\ExcludedPrograms.ahk", Source := StrReplace(FileRead(A_ScriptDir "\..\lib\ExcludedPrograms.ahk", "UTF-8"), "`r")
+	T_Equal(FileExist(Path) ? StrReplace(FileRead(Path, "UTF-8"), "`r") == Source : 1, 1, Path), T_Out("      compared copies: " (FileExist(Path) ? 1 : 0))
+}
+
+Test_OldFile()	;rules saved by version 4.2.0
+{
+	FileAppend("[X]`r`nOn1=1`r`nProgram1=chrome.exe`r`nTitle1=`"Mój Bank {U} {U+12`"`r`nKind1=All`r`nLibraries1=`r`n", T_File, "UTF-16"), T_Equal(R.Load(T_File, "X")[1].Title, "Mój Bank {U} {U+12"), FileDelete(T_File)
+}
+
 Test_SaveAndLoad()
 {
 	local Rules := [R.Rule("game.exe"), R.Rule("chrome.exe", ' "Mój Bank" | ‖ ', "All", [], false), R.Rule("texstudio.exe", , "Only", ["LaTeX", "Zażółć gęślą"])], Again

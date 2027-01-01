@@ -1,6 +1,7 @@
 ﻿/*
 	Purpose:	Rules for chosen programs: everything is paused there, or single libraries do not work there, or they work only there. Design: docs\ExcludedPrograms.md.
-	Notes:	Pure logic, without windows, so it can be tested alone. The active window and the pause: src\Excluded.ahk. Save this file as UTF-8 with BOM.
+	Notes:	T_ExcludedPrograms: pure logic, so it can be tested alone. T_ActiveWindow: what the user works with now. The pause and windows: src\Excluded.ahk. Save this file as UTF-8 with BOM.
+			This file belongs to Hotstrings (folder v2\lib). ShiftFunctions uses a copy of it, only with the kind All.
 			Rule: {On, Exe, Title, Kind, Libraries}. Exe: name of the .exe file. Title: a part of the title of the window, "" = any. Kind: All, Not (libraries do not work there), Only (they work only there).
 */
 #Requires AutoHotkey v2.0
@@ -87,16 +88,32 @@ class T_ExcludedPrograms
 	static Load(File, Section)
 	{
 		local Rules := [], n := 1, Exe := "", Libraries := [], Kind := ""
-		while ((Exe := IniRead(File, Section, "Program" n, "")) != "")
+		while ((Exe := this.Decode(IniRead(File, Section, "Program" n, ""))) != "")
 		{
 			Libraries := []
-			loop parse, IniRead(File, Section, "Libraries" n, ""), "|"
+			loop parse, this.Decode(IniRead(File, Section, "Libraries" n, "")), "|"
 				if (A_LoopField != "")
 					Libraries.Push(A_LoopField)
 			Kind := IniRead(File, Section, "Kind" n, "All")
-			Rules.Push(T_ExcludedPrograms.Rule(Exe, IniRead(File, Section, "Title" n, ""), Kind = "Not" or Kind = "Only" ? Kind : "All", Libraries, IniRead(File, Section, "On" n, "1") = "1")), n++
+			Rules.Push(T_ExcludedPrograms.Rule(Exe, this.Decode(IniRead(File, Section, "Title" n, "")), Kind = "Not" or Kind = "Only" ? Kind : "All", Libraries, IniRead(File, Section, "On" n, "1") = "1")), n++
 		}
 		return Rules
+	}
+
+	static Encode(Text)	;"ą" -> "{U+0105}": then it does not matter in which encoding the file is saved
+	{
+		local Out := "", Char := ""
+		loop parse, Text
+			Out .= Ord(A_LoopField) > 126 ? Format("{{}U+{:04X}{}}", Ord(A_LoopField)) : A_LoopField
+		return Out
+	}
+
+	static Decode(Text)	;text without codes, e.g. from an older version, does not change
+	{
+		local M := "", Pos := 1
+		while (Pos := RegExMatch(Text, "i)\{U\+([0-9A-F]{4,6})\}", &M, Pos))
+			Text := SubStr(Text, 1, Pos - 1) Chr("0x" M[1]) SubStr(Text, Pos + M.Len[0]), Pos += StrLen(Chr("0x" M[1]))
+		return Text
 	}
 
 	static Save(Rules, File, Section)
@@ -108,7 +125,44 @@ class T_ExcludedPrograms
 			Names := ""
 			for Library in Rule.Libraries
 				Names .= (Names = "" ? "" : "|") Library
-			IniWrite(Rule.On ? 1 : 0, File, Section, "On" n), IniWrite(Rule.Exe, File, Section, "Program" n), IniWrite('"' Rule.Title '"', File, Section, "Title" n), IniWrite(Rule.Kind, File, Section, "Kind" n), IniWrite(Names, File, Section, "Libraries" n)	;quotation marks keep spaces at the ends
+			IniWrite(Rule.On ? 1 : 0, File, Section, "On" n), IniWrite(this.Encode(Rule.Exe), File, Section, "Program" n), IniWrite('"' this.Encode(Rule.Title) '"', File, Section, "Title" n), IniWrite(Rule.Kind, File, Section, "Kind" n), IniWrite(this.Encode(Names), File, Section, "Libraries" n)	;quotation marks keep spaces at the ends
 		}
+	}
+}
+
+class T_ActiveWindow	;replaced in tests
+{
+	static Hwnd() => DllCall("GetForegroundWindow", "Ptr")
+	static Title(Hwnd) => this.Safe(() => WinGetTitle(Hwnd), "")
+	static IsOwn(Hwnd) => this.Safe(() => WinGetPID(Hwnd), 0) = DllCall("GetCurrentProcessId")
+
+	static Process(Hwnd) => this.Safe(() => WinGetProcessName(Hwnd), "")	;a method: an arrow function does not see a variable of the loop "for"
+
+	static Safe(Fn, OnFail)	;the window may be closed in the meantime
+	{
+		try
+			return Fn()
+		return OnFail
+	}
+
+	static Exe(Hwnd)
+	{
+		local Exe := this.Process(Hwnd), Child := 0, Name := ""
+		if (Exe = "ApplicationFrameHost.exe")	;common frame of programs from Microsoft Store: the real program is inside
+			for Child in this.Safe(() => WinGetControlsHwnd(Hwnd), [])
+				if ((Name := this.Process(Child)) != "" and Name != Exe)
+					return Name
+		return Exe
+	}
+
+	static Programs()	;which have a window now
+	{
+		local Hwnd := 0, Exe := "", Names := Map(), List := []
+		for Hwnd in WinGetList()
+			if (this.Title(Hwnd) != "") and ((Exe := this.Exe(Hwnd)) != "") and (!this.IsOwn(Hwnd))
+				Names[StrLower(Exe)] := Exe
+		for , Exe in Names
+			List.Push(Exe)
+		return List
 	}
 }

@@ -453,6 +453,8 @@ After typing of the triggerstring a small menu appears next to the cursor, e.g. 
 
 Put the text which you need most often in the first field: it is selected at the beginning, so *Enter* is enough. Menus are useful also in languages in which words have many forms: one triggerstring can contain all forms of a name.
 
+**Order of positions.** It is constant, as in the definition, so you can remember which number to press. If you prefer to have the most often used texts at the top, choose the menu *Configuration* → *Sort menu hotstrings by usage* → *enable*. From then on each choice is counted, and the next time the menu is sorted: the most often chosen text has the number 1. Texts which were chosen the same number of times keep the order of the definition. The definition itself and library files do not change, and *disable* brings the constant order back.
+
 A sound informs that a menu is waiting. It is played in the background, so you can choose and type at once. It can be changed or switched off in the menu *Configuration* → *Events: signaling*, see [the picture](#pictures-of-other-windows).
 
 </details>
@@ -651,7 +653,7 @@ Sometimes nothing should be replaced: in games, in remote desktops with their ow
 - If the same triggerstring is in two libraries, e.g. `alpha/` → `α` and `alpha/` → `\alpha`, rules decide which one is used in which program.
 - A rule without a tick is kept, but not used.
 - *Hotstrings* still reads the keyboard, it only does nothing. If a game does not allow such programs at all, exit *Hotstrings*.
-- *ShiftFunctions* and *KeyboardAndMouseStats* do not know these rules.
+- [ShiftFunctions](https://github.com/mslonik/ShiftFunctions) has its own list of excluded programs: click its icon next to the clock with the right mouse button and choose *Excluded programs…*. *KeyboardAndMouseStats* only counts keys, so it does not need one.
 
 </details>
 
@@ -671,6 +673,22 @@ A library can be also exchanged with scripts of AutoHotkey (menu *Libraries*):
 
 - *Export from .csv to .ahk* creates a script for AutoHotkey 2 with static (`:*:btw/::by the way`) or dynamic (`Hotstring(":*:btw/", "by the way")`) hotstrings. Exceptions with empty text, date and time and running of applications are exported as functions. Only the first position of a menu is active, the other ones are commented out.
 - *Import from .ahk to .csv* reads static and dynamic hotstrings from scripts for AutoHotkey 2, and also 1.1 if they are written in the same way. Hotstrings which run their own code are omitted and listed.
+
+## Temporary library: OneDayOnly
+
+Some definitions are necessary only for one task, e.g. names from the project on which you are working today. You do not have to delete them one by one. Choose the menu *Configuration* → *Library OneDayOnly*:
+
+| Position | When the definitions are deleted |
+| :--- | :--- |
+| *disable* | Never. This is the default setting. If you return to it later, the library stays as an ordinary one. |
+| *Empty it each day* | After midnight, or at the first start on the next day. |
+| *Empty it at each start* | At each start of *Hotstrings*. Reloading, e.g. after a change of settings, does not count. |
+| *Empty it only on request* | Only if you choose the next position. |
+| *Empty it now…* | At once, after a question. |
+
+The library *OneDayOnly* appears on the list of libraries. Add to it only what may disappear: **all its definitions are deleted, the other libraries are never touched.** If you work in the main window at midnight, it is emptied when you leave this window.
+
+Before that, a copy of the library goes to the Recycle Bin of Windows, e.g. *OneDayOnly 2027-01-31 00-00-20.csv*. To get the definitions back, restore this file and choose the menu *Libraries* → *Load new and changed .csv files*: it is an ordinary library then. (If your libraries are on a pendrive, which has no Recycle Bin, the file returns to the temporary folder of Windows: `%TEMP%`.) If the copy cannot be made, nothing is deleted and you see a message.
 
 <details>
 <summary>Libraries worth knowing</summary>
@@ -739,7 +757,7 @@ For example: `*Z‖btw/‖SI‖En‖by the way‖`. Positions of a menu are sepa
 
 # Layers and InputHookManager
 
-*Optional: switched off by default. Without it Hotstrings works as described above.*
+*[InputHookManager](#how-the-keyboard-is-read) is switched on by default since version 4.3.0. If you update from an older version, your present setting stays as it is. Layers are optional: as long as you do not choose any library for Layer 2 or Layer 3, everything works as described above.*
 
 ## What are layers for?
 
@@ -761,7 +779,7 @@ Without layers the dot was already used to finish the word `api`, so nobody noti
 
 ## How to use them
 
-1. Menu *Configuration* → *Use InputHookManager and layers* → *enable*, answer *Yes*. The application is reloaded. *disable* in the same place switches it off at any time.
+1. Menu *Configuration* → *Use InputHookManager and layers* has to be ticked. If it is not, choose *enable* and answer *Yes*. The application is reloaded. *disable* in the same place switches it off at any time.
 2. Menu *Configuration* → *Layers configuration*, tab *Layer 2*: click the libraries which belong to this layer. The same for *Layer 3*. Press *Apply*, then *Close*.
 
 ![Layers configuration](docs/pictures/layers.png)
@@ -1201,7 +1219,9 @@ From command line, in the folder *v2*:
 | *v2/src/Manager.ahk*, *LayersGui.ahk* | Connection with *InputHookManager*; window *Layers configuration*. |
 | *v2/src/ApplyClose.ahk* | Buttons *Apply*, *Close* and *Cancel*: the same rules for all windows with settings. |
 | *v2/lib/Updater.ahk* | Automatic update: download, check, replacement of files, return if something goes wrong. |
-| *v2/lib/ExcludedPrograms.ahk*, *v2/src/Excluded.ahk* | Excluded programs: rules; active window and windows with the rules. |
+| *v2/lib/ExcludedPrograms.ahk*, *v2/src/Excluded.ahk* | Excluded programs: rules and the active window (*ShiftFunctions* has a copy); pause and windows with the rules. |
+| *v2/lib/MenuUse.ahk*, *v2/src/MenuOrder.ahk* | Menus with hotstrings sorted by usage. |
+| *v2/lib/OneDayOnly.ahk*, *v2/src/OneDayOnly.ahk* | Temporary library. |
 | *v2/lib/ClipboardPicture.ahk*, *v2/src/Picture.ahk* | Output function *Picture (P)*. |
 | *v2/lib/ConvertToExe.ahk* | Menu position *Convert to executable (.exe)*. *ShiftFunctions* and *KeyboardAndMouseStats* have copies. |
 | *v2/src/AppHot.ahk* | Lists of hotstrings and hotkeys which control the application, their windows and the .txt file; statistics. |
@@ -1221,7 +1241,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 180` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ), `steps_shortcuts.ahk` with `-TimeLimit 90` (window *Shortcut (hotkey) definition*), `steps_silent.ahk` (silent mode), `steps_start.ahk` and `steps_start_app.ahk` (the first start, both answers), `steps_picture.ahk` (pictures), `steps_excluded.ahk` (excluded programs), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 180` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ), `steps_shortcuts.ahk` with `-TimeLimit 90` (window *Shortcut (hotkey) definition*), `steps_silent.ahk` (silent mode), `steps_start.ahk` and `steps_start_app.ahk` (the first start, both answers), `steps_picture.ahk` (pictures), `steps_excluded.ahk` (excluded programs), `steps_usage.ahk` (menus sorted by usage, library *OneDayOnly*), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 

@@ -1507,6 +1507,7 @@ F_HMenu_Output(ReplacementString, Oflag, SendFun, *)
 	v_UndoTriggerstring 	:= F_CheckNonAlpha(ThisHotkey)		;important for F_Undo
 ,	v_SendFun				:= SendFun			;important for F_Undo
 ,	v_MenuMax				:= 0	;global variable used in F_HMenuAHK
+,	ReplacementString		:= F_MenuInOrder(Triggerstring, ReplacementString)
 
 	F_DestroyTriggerstringTips(ini_TTCn)
 	if (ini_MHSEn)		;Second beep will be produced on purpose by main loop 

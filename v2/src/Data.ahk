@@ -155,6 +155,7 @@ F_RefreshLibraries()	;after any change of the list of libraries
 	F_RefreshListOfLibraries()	; this function calls F_RefreshListOfLibraryTips() as both options are interrelated
 	F_UpdateSelHotLibDDL()
 	F_RefreshTips()
+	F_ShowOneDayOnly()	;it could be deleted or renamed
 }
 ; - - - - - - - - - - - - - - database and library files - - - - - - - - - - - - - -
 F_OpenStore()	;definitions are kept in the database Hotstrings.db; .csv files are used only for import and export
