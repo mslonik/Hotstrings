@@ -64,8 +64,8 @@ Events(Tab, Prefix, On, Off, Tests, First, Section, Key, SavedOn := 1, SavedOff 
 	loop Tests
 		Press(%Id "B" A_Index%)
 	Press(%Id On%), Press(%Id "B" First%), Expect(Saved(Section, Key), SavedOn, "Apply, on")
-	Press(%Id Off%), ChooseTab("GuiEvents", "EvTab3", Other), Expect(Saved(Section, Key), SavedOn, "not applied")
-	ChooseTab("GuiEvents", "EvTab3", Tab), Press(%Id "B" (First + 1)%), Expect(Saved(Section, Key), SavedOff, "Close"), Expect(IsShown(GuiEventsHwnd), 0, "Close")
+	Press(%Id Off%), T_Answer := "No", ChooseTab("GuiEvents", "EvTab3", Other), T_Answer := "Yes", Expect(Saved(Section, Key), SavedOn, "another tab, rejected")
+	ChooseTab("GuiEvents", "EvTab3", Tab), Press(%Id Off%), Press(%Id "B" (First + 1)%), Expect(Saved(Section, Key), SavedOff, "Close"), Expect(IsShown(GuiEventsHwnd), 0, "Close")
 	F_GuiEvents(), Expect(IsShown(GuiEventsHwnd), 1), Press(%Id On%), Press(%Id "B" First%), Press(%Id "B" (First + 2)%), Expect(IsShown(GuiEventsHwnd), 0, "Cancel"), Expect(Saved(Section, Key), SavedOn, "Cancel")
 	Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1, "main window")
 }
@@ -127,10 +127,15 @@ Step("text next to each slider", MovedSliders)
 SliderTip(Hwnd)	;the mouse is over the slider: tooltip with the value
 {
 	local T := 0, Text := ""
-	PostMessage(0x200, 0, 5 << 16 | 20, Hwnd), Sleep(30)
-	for T in WinGetList("ahk_class tooltips_class32 ahk_pid " DllCall("GetCurrentProcessId"))
-		if (IsShown(T))
-			Text .= ControlGetText(T)
+	loop 5	;a real mouse sends many of these messages; the tooltip disappears after 0.1 s, because the mouse is not really here
+	{
+		PostMessage(0x200, 0, 5 << 16 | 20, Hwnd), Sleep(20)
+		for T in WinGetList("ahk_class tooltips_class32 ahk_pid " DllCall("GetCurrentProcessId"))
+			if (IsShown(T))
+				Text .= ControlGetText(T)
+		if (Text != "")
+			break
+	}
 	return Text
 }
 TipsOfSliders()
@@ -150,7 +155,7 @@ DimmedApply(Tab, P, Apply, First, Second)	;words of the user: after pressing App
 	global
 	local Id := "IdEv" P "_", B := %Id Apply%, Start := V1_GuiControlGet("", %Id First%), IsOn := () => V1_GuiControlGet("Enabled", B)
 	F_GuiEvents(), ChooseTab("GuiEvents", "EvTab3", Tab), Expect(IsOn(), 0, "nothing was changed yet")
-	Press(%Id (Start ? Second : First)%), Expect(IsOn(), 1, "something was changed"), Press(B), Expect(IsOn(), 0, "after Apply"), Expect(DllCall("GetFocus", "Ptr") = B, 0, "keyboard is not on the dimmed button")
+	Press(%Id (Start ? Second : First)%), Expect(IsOn(), 1, "something was changed, state " F_State(F_EvIds(P)) " applied " a_EvApplied[P] " radio active " V1_GuiControlGet("Enabled", %Id First%)), Press(B), Expect(IsOn(), 0, "after Apply"), Expect(DllCall("GetFocus", "Ptr") = B, 0, "keyboard is not on the dimmed button")
 	Press(%Id (Start ? First : Second)%), Expect(IsOn(), 1, "changed again"), Press(%Id (Start ? Second : First)%), Expect(IsOn(), 0, "changed back: nothing to apply"), Press(%Id (Start ? First : Second)%), Press(B), Expect(IsOn(), 0, "after the second Apply"), Expect(V1_GuiControlGet("", %Id First%), Start)
 	Press(%Id (Start ? Second : First)%), T_Answer := "No", ChooseTab("GuiEvents", "EvTab3", Tab = 1 ? 2 : 1), ChooseTab("GuiEvents", "EvTab3", Tab), T_Answer := "Yes", Expect(IsOn(), V1_GuiControlGet("", %Id First%) != Start, "after other tabs"), Press(%Id (Start ? First : Second)%), Press(B), GuiEventsGuiClose(), F_GuiEvents(), Expect(IsOn(), 0, "opened again"), GuiEventsGuiClose()
 }

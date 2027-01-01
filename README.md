@@ -498,7 +498,7 @@ Without layers the dot was already used to finish the word `api`, so nobody noti
 ## How to use them
 
 1. Menu *Configuration* → *Use InputHookManager and layers*, answer *Yes*. The application is reloaded. You can switch it off in the same place at any time.
-2. Menu *Configuration* → *Layers configuration*, tab *Layer 2*: click the libraries which belong to this layer. The same for *Layer 3*. Press *Close*.
+2. Menu *Configuration* → *Layers configuration*, tab *Layer 2*: click the libraries which belong to this layer. The same for *Layer 3*. Press *Apply*, then *Close*.
 
 ![Layers configuration](docs/pictures/layers.png)
 
@@ -509,7 +509,7 @@ Without layers the dot was already used to finish the word `api`, so nobody noti
 - *Triggerstring tips active*: tips are displayed also for this layer. Tips of *Layer 1* are set in the menu *Libraries*.
 - List of libraries: click a library to select it, click it again to cancel the selection. With the keyboard: arrows and *Space*. The second column shows the layer of each library.
 - Each library belongs to one layer. If you select it in *Layer 3*, it disappears from *Layer 2*. Libraries which are not selected in *Layer 2* or *Layer 3* belong to *Layer 1*.
-- *Apply* saves the changes, *Close* saves them and closes the window, *Cancel* closes the window without saving.
+- *Apply* saves the changes. *Close* asks if changes which were not applied should be saved. *Cancel* closes the window without saving.
 
 </details>
 
@@ -687,9 +687,15 @@ Click with the right mouse button on the table:
 <details>
 <summary>Events: signaling</summary>
 
+The buttons work in the same way in all tabs, also in the window *Events: styling*:
+
+- *Apply* saves the changes. It is dimmed if there is nothing to apply.
+- *Close* closes the window. If you have changed something and did not apply it, you are asked whether to save or to reject it. The same happens if you choose another tab.
+- *Cancel* rejects the changes and closes the window.
+
 ![Events window](docs/pictures/events.png)
 
-Three events can have a sound: a hotstring was written, a menu is waiting, the last hotstring was undone. A sound is one of 88 notes of a piano: number of the key from left to right, name of the note, frequency. It is played as soon as you choose it, so you can go through the list with the keys ↑ and ↓. *Apply* is dimmed as long as there is nothing to apply. The slider sets the duration; its value is displayed next to it and when the mouse pointer is over the slider. Choose *Apply* or *Close* to keep the changes. If the list is still open, the first click outside only closes it, so click *Apply* once more.
+Three events can have a sound: a hotstring was written, a menu is waiting, the last hotstring was undone. A sound is one of 88 notes of a piano: number of the key from left to right, name of the note, frequency. It is played as soon as you choose it, so you can go through the list with the keys ↑ and ↓. The slider sets the duration; its value is displayed next to it and when the mouse pointer is over the slider. Choose *Apply* to keep the changes. If the list is still open, the first click outside only closes it, so click *Apply* once more.
 
 ![Sound of a menu](docs/pictures/sounds.png)
 </details>
@@ -699,7 +705,7 @@ Three events can have a sound: a hotstring was written, a menu is waiting, the l
 <details>
 <summary>Events: styling</summary>
 
-Choose a color in the list: the field next to it shows its RGB value. To use any other color, click the field and type the value, e.g. *FFE4B5* or *#FFE4B5*; the list then shows *custom*. The button *Test styling* displays a preview, *Apply* saves the settings.
+Choose a color in the list: the field next to it shows its RGB value. To use any other color, click the field and type the value, e.g. *FFE4B5* or *#FFE4B5*; the list then shows *custom*. The button *Test styling* displays a preview. *Apply*, *Close* and *Cancel* work as in the window *Events: signaling*.
 
 ![Styling window](docs/pictures/styling.png)
 </details>
@@ -885,6 +891,7 @@ The same from command line, in the folder *v2*:
 | *v2/lib/Sounds.ahk* | Sounds of events, played in the background. |
 | *v2/lib/WAVlib.ahk*, *PianoNotes.ahk* | Copies from [WAVgenerator](https://github.com/mslonik/WAVgenerator): files .wav and the list of 88 notes. |
 | *v2/src/Manager.ahk*, *LayersGui.ahk* | Connection with *InputHookManager*; window *Layers configuration*. |
+| *v2/src/ApplyClose.ahk* | Buttons *Apply*, *Close* and *Cancel*: the same rules for all windows with settings. |
 | *v2/InputHookManager/* | Copy of [InputHookManager](https://github.com/mslonik/InputHookManager): *InputHookManager.ahk* is the helper program which reads the keyboard, *InputHookClient.ahk* connects *Hotstrings* with it. |
 
 What is done and what is planned: [action plan](docs/ActionPlan.md).
@@ -900,7 +907,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 90` (buttons *Apply*, *Close*, *Cancel*), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 

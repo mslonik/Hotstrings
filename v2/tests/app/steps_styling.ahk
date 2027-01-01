@@ -39,7 +39,7 @@ Styling(Tab, P, Defaults*)
 	ChooseTab("EventsStyling", "EventsStylingTab3", Other)	;question, answer Yes
 	for i, Name in Names
 		Expect(Saved(Section, P Name), Defaults[i], "default " Name)
-	ChooseTab("EventsStyling", "EventsStylingTab3", Tab), Choose(%Id "DDL4"%, 7), Press(%Id "B7"%), Expect(Saved(Section, P "TypefaceSize"), V1_GuiControlGet("", %Id "DDL4"%), "Close"), Expect(IsShown(EvStylingHwnd), 0, "Close")
+	ChooseTab("EventsStyling", "EventsStylingTab3", Tab), Choose(%Id "DDL4"%, 7), Name := V1_GuiControlGet("", %Id "DDL4"%), Press(%Id "B7"%), Expect(Saved(Section, P "TypefaceSize"), Name, "Close"), Expect(IsShown(EvStylingHwnd), 0, "Close")
 	F_EventsStyling("x", 1, "Configuration"), ChooseTab("EventsStyling", "EventsStylingTab3", Tab), Press(%Id "B4"%), Press(%Id "B6"%), Press(%Id "B8"%), Expect(IsShown(EvStylingHwnd), 0, "Cancel"), Expect(Saved(Section, P "TypefaceSize"), Defaults[4])
 	Expect(DllCall("IsWindowEnabled", "Ptr", HS3GuiHwnd), 1, "main window")
 }

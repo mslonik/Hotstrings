@@ -544,28 +544,6 @@ F_TTMenu_Mouse()	;the priority of g F_TTMenuStatic_MouseMouse is lower than this
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-GuiEventsGuiClose()	;GUI event (close)
-{
-	global	;assume-global mode of operation
-	if (WinExist("ahk_id" HS3GuiHwnd))
-		V1_Gui("HS3: -Disabled")
-	if (WinExist("ahk_id" HS4GuiHwnd))
-		V1_Gui("HS4: -Disabled")
-	V1_Gui("TTDemo: 		Destroy")
-	V1_Gui("GuiEvents: 	Hide")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-GuiEventsGuiEscape()	;GUI event (close)	;this function is somehow blocked (dead code)
-{
-	global	;assume-global mode of operation
-	if (WinExist("ahk_id" HS3GuiHwnd))
-		V1_Gui("HS3: -Disabled")
-	if (WinExist("ahk_id" HS4GuiHwnd))
-		V1_Gui("HS4: -Disabled")
-	V1_Gui("TTDemo: 		Destroy")
-	V1_Gui("GuiEvents: 	Hide")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_WhereDisplayMenu(ini_TTTP)
 {
 	local MenuX := 0, MenuY := 0, MouseX := 0, MouseY := 0
@@ -1365,53 +1343,6 @@ F_GuiEvents()
 	OnMessage(0x200, F_SliderTip)	;WM_MOUSEMOVE
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvTabs()	;tabs of the window "Events: signaling": controls with values, button Apply, button Close
-{
-	static	Tabs := Map("BH", ["R1,R2,R3,R4,R5,R6,R7,R8,S1,DDL1,S3", "B3", "B4"], "MH", ["R1,R2,R3,R4,DDL1,S2", "B2", "B3"], "UH", ["R1,R2,R3,R4,R5,R6,R7,R8,S1,DDL1,S3", "B3", "B4"]
-		, "Tt", ["R1,R2,R3,R4,R5,R6,C1,C2,S1,S2,DDL1,DDL2", "B2", "B3"], "AT", ["R1,R2", "B2", "B3"], "SM", ["R1,R2", "B2", "B3"])
-	return Tabs
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvForEachTab(Fn)
-{
-	local	Tab := ""
-	for Tab in F_EvTabs()
-		Fn(Tab)
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvWatchChanges()
-{
-	global	;assume-global mode of operation
-	local	Tab := "", Item := [], Name := "", Ctrl := ""
-	for Tab, Item in F_EvTabs()
-		loop parse, Item[1], ","
-			Ctrl := GuiCtrlFromHwnd(IdEv%Tab%_%A_LoopField%), Ctrl.OnEvent(Ctrl.Type = "Radio" or Ctrl.Type = "CheckBox" ? "Click" : "Change", ((Name, *) => F_EvShowApply(Name)).Bind(Tab))
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvState(Tab)	;all values which are displayed in a tab
-{
-	global	;assume-global mode of operation
-	local	Text := ""
-	loop parse, F_EvTabs()[Tab][1], ","
-		Text .= V1_GuiControlGet("", IdEv%Tab%_%A_LoopField%) . "|"
-	return Text
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvApplied(Tab)	;values of the tab are in use now
-{
-	global	a_EvApplied
-	a_EvApplied[Tab] := F_EvState(Tab), F_EvShowApply(Tab)
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvShowApply(Tab)	;button Apply is dimmed if there is nothing to be applied
-{
-	global	;assume-global mode of operation
-	local	Apply := IdEv%Tab%_%F_EvTabs()[Tab][2]%, IsChanged := F_EvState(Tab) != (a_EvApplied.Has(Tab) ? a_EvApplied[Tab] : "")
-	if (!IsChanged) and (DllCall("GetFocus", "Ptr") = Apply)	;keys would not work if a dimmed button was active
-		V1_GuiControl("Focus", IdEv%Tab%_%F_EvTabs()[Tab][3]%)
-	V1_GuiControl(IsChanged ? "Enable" : "Disable", Apply)
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvNow(Name)	;value which is displayed now in the window "Events: signaling", e.g. "EvMH_S2". The variable of the same name gets it not before Submit, i.e. "Apply": thanks to that F_EvTab3 knows what was changed
 {
 	global	;assume-global mode of operation
@@ -1441,7 +1372,7 @@ F_SliderTipUpdate(Hwnd := 0)	;also called by timer: the value may be changed wit
 		SetTimer(, 0), ToolTip(, , , c_WhichToolTip), Previous := ""
 		return
 	}
-	if (!GetKeyState("LButton", "P"))	;when the slider is dragged, Windows displays the value itself
+	if (DllCall("GetCapture", "Ptr") != Slider)	;when the slider is dragged, Windows displays the value itself
 		Text := SendMessage(0x400, 0, 0, Slider)	;TBM_GETPOS
 	if (Text " " X " " Y != Previous)
 		ToolTip(Text, , , c_WhichToolTip), Previous := Text " " X " " Y
@@ -1527,8 +1458,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvBH_B1 gF_EvBH_B1", TransA["Tooltip test"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvBH_B2 gF_EvBH_B2", TransA["Sound test"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvBH_B3 gF_EvBH_B3 +Default", TransA["Apply"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvBH_B4 gF_EvBH_B4", TransA["Close"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvBH_B5 gF_EvBH_B5", TransA["Cancel"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvBH_B4 gF_EvButtonClose", TransA["Close"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvBH_B5 gF_EvButtonCancel", TransA["Cancel"])
 	
 	V1_Gui("GuiEvents: Tab", TransA["Menu hotstring is triggered"])
 	V1_Gui("GuiEvents: Font", "s" . c_FontSize . A_Space . "bold" . A_Space . "c" . c_FontColor, c_FontType)
@@ -1557,8 +1488,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvMH_T8", TransA["Sound duration [ms]"] . ":" . A_Space . "2000")
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvMH_B1 gF_EvMH_B1", TransA["Sound test"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvMH_B2 gF_EvMH_B2 +Default", TransA["Apply"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvMH_B3 gF_EvMH_B3", TransA["Close"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvMH_B4 gF_EvMH_B4", TransA["Cancel"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvMH_B3 gF_EvButtonClose", TransA["Close"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvMH_B4 gF_EvButtonCancel", TransA["Cancel"])
 	
 	V1_Gui("GuiEvents: Tab", TransA["Undid the last hotstring"])
 	V1_Gui("GuiEvents: Font", "s" . c_FontSize . A_Space . "bold" . A_Space . "c" . c_FontColor, c_FontType)
@@ -1612,8 +1543,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvUH_B1 gF_EvUH_B1", TransA["Tooltip test"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvUH_B2 gF_EvUH_B2", TransA["Sound test"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvUH_B3 gF_EvUH_B3 +Default", TransA["Apply"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvUH_B4 gF_EvUH_B4", TransA["Close"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvUH_B5 gF_EvUH_B5", TransA["Cancel"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvUH_B4 gF_EvButtonClose", TransA["Close"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvUH_B5 gF_EvButtonCancel", TransA["Cancel"])
 	
 	V1_Gui("GuiEvents: Tab", TransA["Triggerstring tips"])
 	V1_Gui("GuiEvents: Font", "s" . c_FontSize . A_Space . "bold" . A_Space . "c" . c_FontColor, c_FontType)
@@ -1689,8 +1620,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "DropDownList", "HwndIdEvTt_DDL2 vEvTt_DDL2 AltSubmit", TransA["Triggerstring tips"] . "|" . TransA["Triggerstring tips"] . A_Space . "+" . A_Space . TransA["Triggers"] . "|" . TransA["Triggerstring tips"] . A_Space . "+" . A_Space . TransA["Triggers"] . A_Space . "+" . A_Space . TransA["Hotstrings"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvTt_B1 gF_EvTt_B1", TransA["Tooltip test"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvTt_B2 gF_EvTt_B2 +Default", TransA["Apply"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvTt_B3 gF_EvTt_B3", TransA["Close"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvTt_B4 gF_EvTt_B4", TransA["Cancel"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvTt_B3 gF_EvButtonClose", TransA["Close"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvTt_B4 gF_EvButtonCancel", TransA["Cancel"])
 	
 	V1_Gui("GuiEvents: Add", "Text", "HwndIdEvTt_T25", TransA["Triggerstring tips"] . A_Space . "+" . A_Space . TransA["Triggers"] . A_Space . "+" . A_Space . TransA["Hotstrings"])	;fake text, just to measure its width, but unfortunately as it cannot be deleted, it has to be shifted somewhere
 
@@ -1706,8 +1637,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Radio", "HwndIdEvAT_R2 gF_EvAT_R1R2", TransA["disable"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvAT_B1 gF_EvAT_B1", TransA["Tooltip test"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvAT_B2 gF_EvAT_B2 +Default", TransA["Apply"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvAT_B3 gF_EvAT_B3", TransA["Close"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvAT_B4 gF_EvAT_B4", TransA["Cancel"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvAT_B3 gF_EvButtonClose", TransA["Close"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvAT_B4 gF_EvButtonCancel", TransA["Cancel"])
 	
 	V1_Gui("GuiEvents: Tab", TransA["Static triggerstring / hotstring menus"])
 	V1_Gui("GuiEvents: Font", "s" . c_FontSize . A_Space . "bold" . A_Space . "c" . c_FontColor, c_FontType)
@@ -1721,8 +1652,8 @@ F_GuiEvents_CreateObjects()
 	V1_Gui("GuiEvents: Add", "Radio", "HwndIdEvSM_R2 gF_EvSM_R1R2", TransA["disable"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B1 gF_EvSM_B1", TransA["Preview"])
 	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B2 gF_EvSM_B2 +Default", TransA["Apply"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B3 gF_EvSM_B3", TransA["Close"])
-	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B4 gF_EvSM_B4", TransA["Cancel"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B3 gF_EvButtonClose", TransA["Close"])
+	V1_Gui("GuiEvents: Add", "Button", "HwndIdEvSM_B4 gF_EvButtonCancel", TransA["Cancel"])
 	F_EvWatchChanges()
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1731,356 +1662,6 @@ F_DestroySubGui(WhatGuiToDestroy)
      global ;assume-global mode of operation
 	F_GuiMain("Enabled")	;Parameter := {"Enabled", "Disabled"}
 	V1_Gui(WhatGuiToDestroy . ":" . A_Space . "Destroy")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvTab3()
-{
-	global ;assume-global mode of operation
-	static PreviousEvTab3 	:= ""                            
-		, PreviousEvBH_R1R2 := ""
-		, PreviousEvBH_R3R4 := ""
-		, PreviousEvBH_R5R6 := ""
-		, PreviousEvBH_R7R8 := ""
-		, PreviousEvBH_S1 	:= ""
-		, PreviousEvBH_DDL1 	:= ""
-		, PreviousEvBH_S3 	:= ""
-		, PreviousEvMH_R1R2 := ""
-		, PreviousEvMH_R3R4 := ""
-		, PreviousEvMH_DDL1 	:= ""
-		, PreviousEvMH_S2 	:= ""
-		, PreviousEvUH_R1R2 := ""
-		, PreviousEvUH_R3R4 := ""
-		, PreviousEvUH_R5R6 := ""
-		, PreviousEvUH_R7R8 := ""
-		, PreviousEvUH_S1 	:= ""
-		, PreviousEvUH_DDL1 	:= ""
-		, PreviousEvUH_S3 	:= ""
-		, PreviousEvTt_R1R2 := ""
-		, PreviousEvTt_R3R4 := ""
-		, PreviousEvTt_R5R6 := ""
-		, PreviousEvTt_C1 	:= ""
-		, PreviousEvTt_C2 	:= ""
-		, PreviousEvTt_S1 	:= ""
-		, PreviousEvTt_S2 	:= ""
-		, PreviousEvTt_DDL1 := ""
-		, PreviousEvTt_DDL2 := ""
-		, PreviousEvAT_R1R2 := ""
-		, PreviousEvSM_R1R2 := ""	;SM = Static Menus (triggerstring and hotstring)
-
-	; Gui, GuiEvents: Submit, NoHide	;Loads EvTab3 with current value 
-	PreviousEvTab3 	:= EvTab3
-, 	PreviousEvBH_R1R2 	:= EvBH_R1R2
-, 	PreviousEvBH_R3R4 	:= EvBH_R3R4
-, 	PreviousEvBH_R5R6 	:= EvBH_R5R6
-, 	PreviousEvBH_R7R8 	:= EvBH_R7R8
-, 	PreviousEvBH_S1 	:= EvBH_S1
-, 	PreviousEvBH_DDL1 	:= EvBH_DDL1
-, 	PreviousEvBH_S3 	:= EvBH_S3
-, 	PreviousEvMH_R1R2 	:= EvMH_R1R2
-, 	PreviousEvMH_R3R4 	:= EvMH_R3R4
-, 	PreviousEvMH_DDL1 	:= EvMH_DDL1
-, 	PreviousEvMH_S2 	:= EvMH_S2
-, 	PreviousEvUH_R1R2 	:= EvUH_R1R2
-, 	PreviousEvUH_R3R4 	:= EvUH_R3R4
-, 	PreviousEvUH_R5R6 	:= EvUH_R5R6
-, 	PreviousEvUH_R7R8 	:= EvUH_R7R8
-, 	PreviousEvUH_S1 	:= EvUH_S1
-, 	PreviousEvUH_DDL1 	:= EvUH_DDL1
-, 	PreviousEvUH_S3 	:= EvUH_S3
-, 	PreviousEvTt_R1R2 	:= EvTt_R1R2
-, 	PreviousEvTt_R3R4 	:= EvTt_R3R4
-, 	PreviousEvTt_R5R6 	:= EvTt_R5R6
-, 	PreviousEvTt_C1 	:= EvTt_C1
-, 	PreviousEvTt_C2 	:= EvTt_C2
-, 	PreviousEvTt_S1 	:= EvTt_S1
-, 	PreviousEvTt_S2 	:= EvTt_S2
-, 	PreviousEvTt_DDL1 	:= EvTt_DDL1
-, 	PreviousEvTt_DDL2 	:= EvTt_DDL2
-, 	PreviousEvAT_R1R2 	:= EvAT_R1R2
-, 	PreviousEvSM_R1R2 	:= EvSM_R1R2	;SM = Static Menus (triggerstring and hotstring)
-	
-	; OutputDebug, % "EvTab3:" . EvTab3 . A_Space . "PreviousEvTab3:" . PreviousEvTab3 . "`n"
-	F_EvUpdateTab()
-	if (EvTab3 != PreviousEvTab3)
-	{
-		Switch PreviousEvTab3, false
-		{
-			Case TransA["Basic hotstring is triggered"]:
-				if (EvBH_R1R2 != PreviousEvBH_R1R2) or (EvBH_R3R4 != PreviousEvBH_R3R4) or (EvBH_R5R6 != PreviousEvBH_R5R6) or (EvBH_R7R8 != PreviousEvBH_R7R8) or (EvBH_S1 != PreviousEvBH_S1) or (EvBH_DDL1 != PreviousEvBH_DDL1) or (EvBH_S3 != PreviousEvBH_S3)
-				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
-					if (V1_MsgResult = "Yes")
-					{
-						F_EvBH_B3()	;Apply changes
-						F_EvUpdateTab()
-					}
-					if (V1_MsgResult = "No")	;restore previous values to each GuiControl
-					{
-						if (EvBH_R1R2 != PreviousEvBH_R1R2)
-						{
-							Switch PreviousEvBH_R1R2, false	
-							{
-								Case 1: V1_GuiControl("", IdEvBH_R1, "1")
-								Case 2: V1_GuiControl("", IdEvBH_R2, "1")
-							}
-						}
-						if (EvBH_R3R4 != PreviousEvBH_R3R4)
-						{
-							Switch PreviousEvBH_R3R4, false
-							{
-								Case 1: V1_GuiControl("", IdEvBH_R3, "1")
-								Case 2: V1_GuiControl("", IdEvBH_R4, "1")
-							}
-						}
-						if (EvBH_R5R6 != PreviousEvBH_R5R6)
-						{
-							Switch PreviousEvBH_R5R6, false
-							{
-								Case 1: V1_GuiControl("", IdEvBH_R5, "1")
-								Case 2: V1_GuiControl("", IdEvBH_R6, "1")
-							}
-						}
-						if (EvBH_R7R8 != PreviousEvBH_R7R8)
-						{
-							Switch PreviousEvBH_R7R8, false
-							{
-								Case 1: V1_GuiControl("", IdEvBH_R7, "1")
-								Case 2: V1_GuiControl("", IdEvBH_R8, "1")
-							}
-						}
-						if (EvBH_S1 != PreviousEvBH_S1)
-							V1_GuiControl("", IdEvBH_S1, PreviousEvBH_S1)
-						if (EvBH_DDL1 != PreviousEvBH_DDL1)
-							V1_GuiControl("Choose", IdEvBH_DDL1, PreviousEvBH_DDL1)
-						if (EvBH_S3 != PreviousEvBH_S3)
-							V1_GuiControl("", IdEvBH_S3, PreviousEvBH_S3)
-					}
-				}
-				else
-				{
-					F_EvUpdateTab()
-				}
-				PreviousEvTab3 := EvTab3
-			
-			Case TransA["Menu hotstring is triggered"]:
-				if (EvMH_R1R2 != PreviousEvMH_R1R2) or (EvMH_R3R4 != PreviousEvMH_R3R4) or (EvMH_DDL1 != PreviousEvMH_DDL1) or (EvMH_S2 != PreviousEvMH_S2)
-				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
-					if (V1_MsgResult = "Yes")
-					{
-						F_EvMH_B2()	;Apply changes
-						F_EvUpdateTab()
-					}
-					if (V1_MsgResult = "No")	;restore previous values to each GuiControl
-					{
-						if (EvMH_R1R2 != PreviousEvMH_R1R2)
-						{
-							Switch PreviousEvMH_R1R2, false
-							{
-								Case 1: V1_GuiControl("", IdEvMH_R1, "1")
-								Case 2: V1_GuiControl("", IdEvMH_R2, "1")
-							}
-						}
-						if (EvMH_R3R4 != PreviousEvMH_R3R4)
-						{
-							Switch PreviousEvMH_R3R4, false
-							{
-								Case 1: V1_GuiControl("", IdEvMH_R3, "1")
-								Case 2: V1_GuiControl("", IdEvMH_R4, "1")
-							}
-						}
-						if (EvMH_DDL1 != PreviousEvMH_DDL1)
-							V1_GuiControl("Choose", IdEvMH_DDL1, PreviousEvMH_DDL1)
-						if (EvMH_S2 != PreviousEvMH_S2)
-							V1_GuiControl("", IdEvMH_S2, PreviousEvMH_S2)
-					}			
-				}
-				else
-				{
-					F_EvUpdateTab()
-				}
-				PreviousEvTab3 := EvTab3
-			
-			Case TransA["Undid the last hotstring"]:
-				if (EvUH_R1R2 != PreviousEvUH_R1R2) or (EvUH_R3R4 != PreviousEvUH_R3R4) or (EvUH_R5R6 != PreviousEvUH_R5R6) or (EvUH_R7R8 != PreviousEvUH_R7R8) or (EvUH_S1 != PreviousEvUH_S1) or (EvUH_DDL1 != PreviousEvUH_DDL1) or (EvUH_S3 != PreviousEvUH_S3)
-				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
-					if (V1_MsgResult = "Yes")
-					{
-						F_EvUH_B3() ;Apply changes
-						F_EvUpdateTab()
-					}
-					if (V1_MsgResult = "No")	;restore previous values to each GuiControl
-					{
-						if (EvUH_R1R2 != PreviousEvUH_R1R2)
-						{
-							Switch PreviousEvUH_R1R2, false
-							{
-								Case 1: V1_GuiControl("", IdEvUH_R1, "1")
-								Case 2: V1_GuiControl("", IdEvUH_R2, "1")
-							}
-						}
-						if (EvUH_R3R4 != PreviousEvUH_R3R4)
-						{
-							Switch PreviousEvUH_R3R4, false
-							{
-								Case 1: V1_GuiControl("", IdEvUH_R3, "1")
-								Case 2: V1_GuiControl("", IdEvUH_R4, "1")
-							}
-						}
-						if (EvUH_R5R6 != PreviousEvUH_R5R6)
-						{
-							Switch PreviousEvUH_R5R6, false
-							{
-								Case 1: V1_GuiControl("", IdEvUH_R5, "1")
-								Case 2: V1_GuiControl("", IdEvUH_R6, "1")
-							}
-						}
-						if (EvUH_R7R8 != PreviousEvUH_R7R8)
-						{
-							Switch PreviousEvUH_R7R8, false
-							{
-								Case 1: V1_GuiControl("", IdEvUH_R7, "1")
-								Case 2: V1_GuiControl("", IdEvUH_R8, "1")
-							}
-						}
-						if (EvUH_S1 != PreviousEvUH_S1)
-							V1_GuiControl("", IdEvUH_S1, PreviousEvUH_S1)
-						if (EvUH_DDL1 != PreviousEvUH_DDL1)
-							V1_GuiControl("Choose", IdEvUH_DDL1, PreviousEvUH_DDL1)
-						if (EvUH_S3 != PreviousEvUH_S3)
-							V1_GuiControl("", IdEvUH_S3, PreviousEvUH_S3)
-					}			
-				}
-				else
-				{
-					F_EvUpdateTab()
-				}
-				PreviousEvTab3 := EvTab3
-			
-			Case TransA["Triggerstring tips"]:
-				if (EvTt_R1R2 != PreviousEvTt_R1R2) or (EvTt_R3R4 != PreviousEvTt_R3R4) or (EvTt_R5R6 != PreviousEvTt_R5R6) or (EvTt_C1 != PreviousEvTt_C1) or (EvTt_C2 != PreviousEvTt_C2) or (EvTt_S1 != PreviousEvTt_S1) or (EvTt_S2 != PreviousEvTt_S2) or (EvTt_DDL1 != PreviousEvTt_DDL1) or (EvTt_DDL2 != PreviousEvTt_DDL2)
-				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
-					if (V1_MsgResult = "Yes")
-					{
-						F_EvTt_B2() ;Apply changes
-						F_EvUpdateTab()
-					}
-					if (V1_MsgResult = "No")	;restore previous values to each GuiControl
-					{
-						if (EvTt_R1R2 != PreviousEvTt_R1R2)
-						{
-							Switch PreviousEvTt_R1R2, false
-							{
-								Case 1: V1_GuiControl("", IdEvTt_R1, "1")
-								Case 2: V1_GuiControl("", IdEvTt_R2, "1")
-							}
-						}
-						if (EvTt_R3R4 != PreviousEvTt_R3R4)
-						{
-							Switch PreviousEvTt_R3R4, false
-							{
-								Case 1: V1_GuiControl("", IdEvTt_R3, "1")
-								Case 2: V1_GuiControl("", IdEvTt_R4, "1")
-							}
-						}
-						if (EvTt_R5R6 != PreviousEvTt_R5R6)
-						{
-							Switch PreviousEvTt_R5R6, false
-							{
-								Case 1: V1_GuiControl("", IdEvTt_R5, "1")
-								Case 2: V1_GuiControl("", IdEvTt_R6, "1")
-							}
-						}
-						if (EvTt_C1 != PreviousEvTt_C1)
-						{
-							Switch PreviousEvTt_C1, false
-							{
-								Case 0: V1_GuiControl("", IdEvTt_C1, "0")
-								Case 1: V1_GuiControl("", IdEvTt_C1, "1")
-							}
-						}
-						if (EvTt_C2 != PreviousEvTt_C2)
-						{
-							Switch PreviousEvTt_C2, false
-							{
-								Case 0: V1_GuiControl("", IdEvTt_C2, "0")
-								Case 1: V1_GuiControl("", IdEvTt_C2, "1")
-							}
-						}
-						if (EvTt_S1 != PreviousEvTt_S1)
-							V1_GuiControl("", IdEvTt_S1, PreviousEvTt_S1)
-						if (EvTt_S2 != PreviousEvTt_S2)
-							V1_GuiControl("", IdEvTt_S2, PreviousEvTt_S2)
-						if (EvTt_DDL1 != PreviousEvTt_DDL1)
-							V1_GuiControl("ChooseString", IdEvTt_DDL1, PreviousEvTt_S2)
-						if (EvTt_DDL2 != PreviousEvTt_DDL2)
-							V1_GuiControl("ChooseString", IdEvTt_DDL2, PreviousEvTt_S2)
-					}			
-				}
-				else
-				{
-					F_EvUpdateTab()
-				}
-				PreviousEvTab3 := EvTab3
-			
-			Case TransA["Active triggerstring tips"]:
-				if (EvAT_R1R2 != PreviousEvAT_R1R2)
-				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
-					if (V1_MsgResult = "Yes")
-					{
-						F_EvAT_B2() ;Apply changes
-						F_EvUpdateTab()
-					}
-					if (V1_MsgResult = "No")	;restore previous values to each GuiControl
-					{ 
-						if (EvAT_R1R2 != PreviousEvAT_R1R2)
-						{
-							Switch PreviousEvAT_R1R2, false
-							{
-								Case 1: V1_GuiControl("", IdEvAT_R1, "1")
-								Case 2: V1_GuiControl("", IdEvAT_R2, "1")
-							}
-						}
-					}			
-				}
-				else
-				{
-					F_EvUpdateTab()
-				}
-				PreviousEvTab3 := EvTab3
-			
-			Case TransA["Static triggerstring / hotstring menus"]:
-				if (EvSM_R1R2 != PreviousEvSM_R1R2)
-				{
-					V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
-					if (V1_MsgResult = "Yes")
-					{
-						F_EvSM_B2() ;Apply changes
-						F_EvUpdateTab()
-					}
-					if (V1_MsgResult = "No")	;restore previous values to each GuiControl
-					{
-						if (EvSM_R1R2 != PreviousEvSM_R1R2)
-						{
-							Switch PreviousEvSM_R1R2, false
-							{
-								Case 1: V1_GuiControl("", IdEvSM_R1, "1")
-								Case 2: V1_GuiControl("", IdEvSM_R2, "1")
-							}
-						}
-					}			
-				}
-				else
-				{
-					F_EvUpdateTab()
-				}
-				PreviousEvTab3 := EvTab3
-		}
-	}
-	F_EvForEachTab(F_EvShowApply)	;values could be restored
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -2178,14 +1759,6 @@ F_EvUpdateTab()
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvSM_B4()	;static menus, button Cancel
-{
-	global ;assume-global mode
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-     V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvSM_B2()	;static menus, button Apply
 {
 	global ;assume-global mode
@@ -2207,32 +1780,6 @@ F_EvSM_B2()	;static menus, button Apply
 	}
 	V1_IniWrite(ini_TTCn, ini_HADConfig, "Event_TriggerstringTips", "TTCn")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	F_EvApplied("SM")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvSM_B3()	;static menus, button Close
-{
-	global ;assume-global mode
-	V1_Gui("GuiEvents: Submit")
-	Switch EvSM_R1R2, false	;static triggerstring / hostring menu enable / disable
-	{
-		Case 1:	;enable
-			Switch ini_TTCn, false	;previous value of ini_TTCn
-			{
-				Case 1: V1_Gui("TT_C1:		Destroy")
-				Case 2: V1_Gui("TT_C2:		Destroy")
-				Case 3: V1_Gui("TT_C3:		Destroy")
-			}
-			ini_TTCn := 4	;enable
-			F_GuiTrigTipsMenuDefC4()	
-		Case 2:	;disable: 
-			V1_Gui("TT_C4:		Destroy")
-			ini_TTCn := 2	; default value: Composition of triggerstring tips = Triggerstring tips + triggers
-	}
-	V1_IniWrite(ini_TTCn, ini_HADConfig, "Event_TriggerstringTips", "TTCn")
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
 	F_EvApplied("SM")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -2279,14 +1826,6 @@ F_EvSM_R1R2()
 	}
 }	
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvAT_B4()	;Event Active Triggerstring Tips Button Cancel
-{
-	global ;assume-global mode
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvAT_B2()	;Event Active Triggerstring Tips Button Apply
 {
 	global ;assume-global mode
@@ -2298,27 +1837,6 @@ F_EvAT_B2()	;Event Active Triggerstring Tips Button Apply
 	}
 	V1_IniWrite(ini_ATEn, ini_HADConfig, "Event_ActiveTriggerstringTips", "ATEn")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	if (ini_TTCn = 4)		;static triggerstring / hotstring GUI 
-	{
-		V1_Gui("TT_C4: Destroy")
-		F_GuiTrigTipsMenuDefC4()
-	}
-	F_EvApplied("AT")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvAT_B3()	;Event Active Triggerstring Tips Button Close
-{
-	global ;assume-global mode
-	V1_Gui("GuiEvents: Submit")
-	Switch EvAT_R1R2, false	;Tooltip enable
-	{
-		Case 1:	ini_ATEn := true
-		Case 2:	ini_ATEn := false
-	}
-	V1_IniWrite(ini_ATEn, ini_HADConfig, "Event_ActiveTriggerstringTips", "ATEn")
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-     V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
 	if (ini_TTCn = 4)		;static triggerstring / hotstring GUI 
 	{
 		V1_Gui("TT_C4: Destroy")
@@ -2425,50 +1943,6 @@ F_EvTt_B2()	;Event Tooltip (is triggered) Button Apply
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
 	F_UpdateStateOfLockKeys(ini_HK_ToggleTt, ini_TTTtEn)
 	F_EvApplied("Tt")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvTt_B3()	;Event Tooltip (is triggered) Button Close
-{
-	global ;assume-global mode
-	V1_Gui("GuiEvents: Submit")
-	Switch EvTt_R1R2, false	;Tooltip enable
-	{
-		Case 1:	ini_TTTtEn := true
-		Case 2:	ini_TTTtEn := false
-	}
-	F_ResumeTips()
-	Switch EvTt_R3R4, false	;Finite timeout
-	{
-		Case 1:	ini_TTTD := EvTt_S1
-		Case 2:	ini_TTTD := 0
-	}
-	Switch EvTt_R5R6, false	;Tooltip position
-	{
-		Case 1:	ini_TTTP := 1
-		Case 2:	ini_TTTP := 2
-	}
-	ini_TipsSortAlphabetically := EvTt_C1, ini_TipsSortByLength := EvTt_C2, ini_MNTT := EvTt_S2,	ini_TASAC := EvTt_DDL1,	ini_TTCn := EvTt_DDL2
-	V1_IniWrite(ini_TTTtEn, ini_HADConfig, "Event_TriggerstringTips", "TTTtEn")
-	V1_IniWrite(ini_TTTD, ini_HADConfig, "Event_TriggerstringTips", "TTTD")
-	V1_IniWrite(ini_TTTP, ini_HADConfig, "Event_TriggerstringTips", "TTTP")
-	V1_IniWrite(ini_TipsSortAlphabetically, ini_HADConfig, "Event_TriggerstringTips", "TipsSortAlphabetically")
-	V1_IniWrite(ini_TipsSortByLength, ini_HADConfig, "Event_TriggerstringTips", "TipsSortByLength")
-	V1_IniWrite(ini_MNTT, ini_HADConfig, "Event_TriggerstringTips", "MNTT")
-	V1_IniWrite(ini_TASAC, ini_HADConfig, "Event_TriggerstringTips", "TipsAreShownAfterNoOfCharacters")
-	V1_IniWrite(ini_TTCn, ini_HADConfig, "Event_TriggerstringTips", "TTCn")
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-     V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
-	F_UpdateStateOfLockKeys(ini_HK_ToggleTt, ini_TTTtEn)
-	F_EvApplied("Tt")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvTt_B4()	;Event Tooltip (is triggered) Button Cancel
-{
-	global ;assume-global mode
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvTt_S2()
@@ -2658,54 +2132,7 @@ F_EvUH_B3()	;Event Undo Hotstring (is triggered) Button Apply
 	F_EvApplied("UH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvUH_B4()	;Event Undo Hotstring (is triggered) Button Close
-{
-	global ;assume-global mode
-	V1_Gui("GuiEvents: Submit")
-	Switch EvUH_R1R2, false	;Tooltip enable
-	{
-		Case 1:	ini_UHTtEn := true
-		Case 2:	ini_UHTtEn := false
-	}
-	F_ResumeTips()
-	Switch EvUH_R3R4, false	;Finite timeout
-	{
-		Case 1:	ini_UHTD := EvUH_S1
-		Case 2:	ini_UHTD := 0
-	}
-	Switch EvUH_R5R6, false	;Tooltip position
-	{
-		Case 1:	ini_UHTP := 1
-		Case 2:	ini_UHTP := 2
-	}
-	Switch EvUH_R7R8, false	;Sound enable
-	{
-		Case 1:	ini_UHSEn := 1
-		Case 2:	ini_UHSEn := 0
-	}
-	ini_UHSF := T_Sounds.Frequency(EvUH_DDL1), ini_UHSD := EvUH_S3
-	F_PrepareSounds()
-	V1_IniWrite(ini_UHTtEn, ini_HADConfig, "Event_UndoHotstring", "UHTtEn")
-	V1_IniWrite(ini_UHTD, ini_HADConfig, "Event_UndoHotstring", "UHTD")
-	V1_IniWrite(ini_UHTP, ini_HADConfig, "Event_UndoHotstring", "UHTP")
-	V1_IniWrite(ini_UHSEn, ini_HADConfig, "Event_UndoHotstring", "UHSEn")
-	V1_IniWrite(ini_UHSF, ini_HADConfig, "Event_UndoHotstring", "UHSF")
-	V1_IniWrite(ini_UHSD, ini_HADConfig, "Event_UndoHotstring", "UHSD")
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-     V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
-	F_EvApplied("UH")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-F_EvUH_B5()	;Event Undo Hotstring (is triggered) Button Cancel
-{
-	global ;assume-global mode
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvUH_S3()
 {
 	global ;assume-global mode
@@ -2813,14 +2240,6 @@ F_EvUH_R1R2()
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvMH_B4()	;Menu Hotstring (is triggered) Button Cancel
-{
-	global ;assume-global mode
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvMH_B2()	;Apply Button
 {
 	global ;assume-global mode
@@ -2842,32 +2261,6 @@ F_EvMH_B2()	;Apply Button
 	V1_IniWrite(ini_MHSF, ini_HADConfig, "Event_MenuHotstring", "MHSF")
 	V1_IniWrite(ini_MHSD, ini_HADConfig, "Event_MenuHotstring", "MHSD")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	F_EvApplied("MH")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvMH_B3()	;Button Close	
-{
-	global ;assume-global mode
-	V1_Gui("GuiEvents: Submit")
-	Switch EvMH_R1R2, false	;Tooltip position
-	{
-		Case 1:	ini_MHMP := 1
-		Case 2:	ini_MHMP := 2
-	}
-	Switch EvMH_R3R4, false	;Sound enable
-	{
-		Case 1:	ini_MHSEn := 1
-		Case 2:	ini_MHSEn := 0
-	}
-	ini_MHSF := T_Sounds.Frequency(EvMH_DDL1), ini_MHSD := EvMH_S2
-	F_PrepareSounds()
-	V1_IniWrite(ini_MHMP, ini_HADConfig, "Event_MenuHotstring", "MHMP")
-	V1_IniWrite(ini_MHSEn, ini_HADConfig, "Event_MenuHotstring", "MHSEn")
-	V1_IniWrite(ini_MHSF, ini_HADConfig, "Event_MenuHotstring", "MHSF")
-	V1_IniWrite(ini_MHSD, ini_HADConfig, "Event_MenuHotstring", "MHSD")
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
 	F_EvApplied("MH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -3508,14 +2901,6 @@ F_EvBH_B2()	;Events Basic Hotstring (is triggered) Button Sound test
 	F_PlayTone(T_Sounds.Frequency(F_EvNow("EvBH_DDL1")), F_EvNow("EvBH_S3"))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvBH_B5()	;Events Basic Hotstring (is triggered) Button Cancel
-{
-	global ;assume-global mode
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EvBH_B3()	;Events Basic Hotstring (is triggered) Button Apply
 {
 	global ;assume-global mode
@@ -3550,45 +2935,6 @@ F_EvBH_B3()	;Events Basic Hotstring (is triggered) Button Apply
 	V1_IniWrite(ini_OHSF, ini_HADConfig, "Event_BasicHotstring", "OHSF")
 	V1_IniWrite(ini_OHSD, ini_HADConfig, "Event_BasicHotstring", "OHSD")
 	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-	F_EvApplied("BH")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EvBH_B4()	;Events Basic Hotstring (is triggered) Button Close
-{
-	global ;assume-global mode
-	V1_Gui("GuiEvents: Submit")
-	Switch EvBH_R1R2, false	;Tooltip enable
-	{
-		Case 1:	ini_OHTtEn := true
-		Case 2:	ini_OHTtEn := false
-	}
-	F_ResumeTips()
-	Switch EvBH_R3R4, false	;Finite timeout
-	{
-		Case 1:	ini_OHTD := EvBH_S1
-		Case 2:	ini_OHTD := 0
-	}
-	Switch EvBH_R5R6, false	;Tooltip position
-	{
-		Case 1:	ini_OHTP := 1
-		Case 2:	ini_OHTP := 2
-	}
-	Switch EvBH_R7R8, false	;Sound enable
-	{
-		Case 1:	ini_OHSEn := 1
-		Case 2:	ini_OHSEn := 0
-	}
-	ini_OHSF := T_Sounds.Frequency(EvBH_DDL1), ini_OHSD := EvBH_S3
-	F_PrepareSounds()
-	V1_IniWrite(ini_OHTtEn, ini_HADConfig, "Event_BasicHotstring", "OHTtEn")
-	V1_IniWrite(ini_OHTD, ini_HADConfig, "Event_BasicHotstring", "OHTD")
-	V1_IniWrite(ini_OHTP, ini_HADConfig, "Event_BasicHotstring", "OHTP")
-	V1_IniWrite(ini_OHSEn, ini_HADConfig, "Event_BasicHotstring", "OHSEn")
-	V1_IniWrite(ini_OHSF, ini_HADConfig, "Event_BasicHotstring", "OHSF")
-	V1_IniWrite(ini_OHSD, ini_HADConfig, "Event_BasicHotstring", "OHSD")
-	V1_Gui("Tt_HWT: Hide")	;Tooltip: Basic hotstring was triggered
-     V1_Gui("GuiEvents: Hide")
-	F_GuiMain("Enabled")
 	F_EvApplied("BH")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -3779,9 +3125,9 @@ F_GuiStyling_Section(TabId)
 	V1_Gui("EventsStyling: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	V1_Gui("EventsStyling: Add", "Listbox", "HwndId" . TabId . "styling_LB1" . A_Space . "r5", TransA["Row"] . " 1|" . TransA["Row"] . " 2|" . TransA["Row"] . " 3|" . TransA["Row"] . " 4|" . TransA["Row"] . " 5")
 	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B5" . A_Space . "g" . "F_EventsStyling_B5", TransA["Test styling"])
-	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B6" . A_Space . "g" . "F_EventsStyling_B6" . A_Space . "+Default", TransA["Apply"])
-	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B7" . A_Space . "g" . "F_EventsStyling_B7", TransA["Close"])
-	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B8" . A_Space . "g" . "F_EventsStyling_B8", TransA["Cancel"])
+	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B6" . A_Space . "g" . "F_StButtonApply" . A_Space . "+Default", TransA["Apply"])
+	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B7" . A_Space . "g" . "F_StButtonClose", TransA["Close"])
+	V1_Gui("EventsStyling: Add", "Button", "HwndId" . TabId . "styling_B8" . A_Space . "g" . "F_StButtonCancel", TransA["Cancel"])
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ColorCode(Name)	;RGB value of a color from the list; "" for "custom"
@@ -3882,28 +3228,24 @@ F_EventsStyling_B1()	;button: Restore default, background color
 	Switch EventsStylingTab3, false
 	{
 		Case TransA["Triggerstring tips styling"]:
-			ini_TTBgrCol := "white"
-			V1_GuiControl("ChooseString", IdTTstyling_DDL1, ini_TTBgrCol)
+			V1_GuiControl("ChooseString", IdTTstyling_DDL1, "white")
 			F_ColorField("TT", 1)
 
 		Case TransA["Hotstring menu styling"]:
-			ini_HMBgrCol := "white"
-			V1_GuiControl("ChooseString", IdHMstyling_DDL1, ini_HMBgrCol)
+			V1_GuiControl("ChooseString", IdHMstyling_DDL1, "white")
 			F_ColorField("HM", 1)
 		Case TransA["Active triggerstring tips styling"]:
-			ini_ATBgrCol := "green"
-			V1_GuiControl("ChooseString", IdATstyling_DDL1, ini_ATBgrCol)
+			V1_GuiControl("ChooseString", IdATstyling_DDL1, "green")
 			F_ColorField("AT", 1)
 		Case TransA["Tooltip: `"Hotstring was triggered`""]:
-			ini_HTBgrCol := "yellow"
-			V1_GuiControl("ChooseString", IdHTstyling_DDL1, ini_HTBgrCol)
+			V1_GuiControl("ChooseString", IdHTstyling_DDL1, "yellow")
 			F_ColorField("HT", 1)
 
 		Case TransA["Tooltip: `"Undid the last hotstring`""]:
-			ini_UHBgrCol := "yellow"
-			V1_GuiControl("ChooseString", IdUHstyling_DDL1, ini_UHBgrCol)
+			V1_GuiControl("ChooseString", IdUHstyling_DDL1, "yellow")
 			F_ColorField("UH", 1)
 	}
+	F_StShowApply(F_StTabOf(EventsStylingTab3))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EventsStyling_B2()	;button: Restore default, typeface color
@@ -3913,28 +3255,24 @@ F_EventsStyling_B2()	;button: Restore default, typeface color
 	Switch EventsStylingTab3, false
 	{
 		Case TransA["Triggerstring tips styling"]:
-			ini_TTTyFaceCol := "black"
-			V1_GuiControl("ChooseString", IdTTstyling_DDL2, ini_TTTyFaceCol)
+			V1_GuiControl("ChooseString", IdTTstyling_DDL2, "black")
 			F_ColorField("TT", 2)
 
 		Case TransA["Hotstring menu styling"]:
-			ini_HMTyFaceCol := "black"
-			V1_GuiControl("ChooseString", IdHMstyling_DDL2, ini_HMTyFaceCol)
+			V1_GuiControl("ChooseString", IdHMstyling_DDL2, "black")
 			F_ColorField("HM", 2)
 		Case TransA["Active triggerstring tips styling"]:
-			ini_ATTyFaceCol := "black"
-			V1_GuiControl("ChooseString", IdATstyling_DDL2, ini_ATTyFaceCol)
+			V1_GuiControl("ChooseString", IdATstyling_DDL2, "black")
 			F_ColorField("AT", 2)
 		Case TransA["Tooltip: `"Hotstring was triggered`""]:
-			ini_HTTyFaceCol := "black"
-			V1_GuiControl("ChooseString", IdHTstyling_DDL2, ini_HTTyFaceCol)
+			V1_GuiControl("ChooseString", IdHTstyling_DDL2, "black")
 			F_ColorField("HT", 2)
 
 		Case TransA["Tooltip: `"Undid the last hotstring`""]:
-			ini_UHTyFaceCol := "black"
-			V1_GuiControl("ChooseString", IdUHstyling_DDL2, ini_UHTyFaceCol)
+			V1_GuiControl("ChooseString", IdUHstyling_DDL2, "black")
 			F_ColorField("UH", 2)
 	}
+	F_StShowApply(F_StTabOf(EventsStylingTab3))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EventsStyling_B3()	;button: Restore default, typeface font
@@ -3944,23 +3282,19 @@ F_EventsStyling_B3()	;button: Restore default, typeface font
 	Switch EventsStylingTab3, false
 	{
 		Case TransA["Triggerstring tips styling"]:
-			ini_TTTyFaceFont := "Consolas"
-			V1_GuiControl("ChooseString", IdTTstyling_DDL3, ini_TTTyFaceFont)
+			V1_GuiControl("ChooseString", IdTTstyling_DDL3, "Consolas")
 
 		Case TransA["Hotstring menu styling"]:
-			ini_HMTyFaceFont := "Consolas"
-			V1_GuiControl("ChooseString", IdHMstyling_DDL3, ini_HMTyFaceFont)
+			V1_GuiControl("ChooseString", IdHMstyling_DDL3, "Consolas")
 		Case TransA["Active triggerstring tips styling"]:
-			ini_ATTyFaceFont := "Consolas"
-			V1_GuiControl("ChooseString", IdATstyling_DDL3, ini_ATTyFaceFont)
+			V1_GuiControl("ChooseString", IdATstyling_DDL3, "Consolas")
 		Case TransA["Tooltip: `"Hotstring was triggered`""]:
-			ini_HTTyFaceFont := "Courier"
-			V1_GuiControl("ChooseString", IdHTstyling_DDL3, ini_HTTyFaceFont)
+			V1_GuiControl("ChooseString", IdHTstyling_DDL3, "Courier")
 
 		Case TransA["Tooltip: `"Undid the last hotstring`""]:	
-			ini_UHTyFaceFont := "Courier"
-			V1_GuiControl("ChooseString", IdUHstyling_DDL3, ini_UHTyFaceFont)
+			V1_GuiControl("ChooseString", IdUHstyling_DDL3, "Courier")
 	}
+	F_StShowApply(F_StTabOf(EventsStylingTab3))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_EventsStyling_B4()	;button: Restore default, font size
@@ -3970,23 +3304,19 @@ F_EventsStyling_B4()	;button: Restore default, font size
 	Switch EventsStylingTab3, false
 	{
 		Case TransA["Triggerstring tips styling"]:
-			ini_TTTySize := 10
-			V1_GuiControl("ChooseString", IdTTstyling_DDL4, ini_TTTySize)
+			V1_GuiControl("ChooseString", IdTTstyling_DDL4, 10)
 
 		Case TransA["Hotstring menu styling"]:
-			ini_HMTySize := 10
-			V1_GuiControl("ChooseString", IdHMstyling_DDL4, ini_HMTySize)
+			V1_GuiControl("ChooseString", IdHMstyling_DDL4, 10)
 		Case TransA["Active triggerstring tips styling"]:
-			ini_ATTySize := 10
-			V1_GuiControl("ChooseString", IdATstyling_DDL4, ini_ATTySize)
+			V1_GuiControl("ChooseString", IdATstyling_DDL4, 10)
 		Case TransA["Tooltip: `"Hotstring was triggered`""]:
-			ini_HTTySize := 10
-			V1_GuiControl("ChooseString", IdHTstyling_DDL4, ini_HTTySize)
+			V1_GuiControl("ChooseString", IdHTstyling_DDL4, 10)
 		
 		Case TransA["Tooltip: `"Undid the last hotstring`""]:
-			ini_UHTySize := 10
-			V1_GuiControl("ChooseString", IdUHstyling_DDL4, ini_UHTySize)
+			V1_GuiControl("ChooseString", IdUHstyling_DDL4, 10)
 	}
+	F_StShowApply(F_StTabOf(EventsStylingTab3))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
@@ -4217,7 +3547,7 @@ F_EventsStyling_B5()	;button: Test styling
 	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EventsStyling_Apply(WhichTab)
+F_EventsStyling_Apply(WhichTab)	;returns false if a color is wrong
 {
 	global ;assume-global mode of operation
 	local	DynVarRef1 := "", DynVarRef2 := ""		;dynamic variable: https://www.autohotkey.com/docs/Language.htm#dynamic-variables
@@ -4237,7 +3567,7 @@ F_EventsStyling_Apply(WhichTab)
 			{
 				V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 				V1_Gui(WhichTab . "Demo: Destroy")
-				return
+				return false
 			}
 		else
 		{
@@ -4255,7 +3585,7 @@ F_EventsStyling_Apply(WhichTab)
 			{
 				V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
 				V1_Gui(WhichTab . "Demo: Destroy")
-				return
+				return false
 			}
 		else
 		{
@@ -4302,168 +3632,13 @@ F_EventsStyling_Apply(WhichTab)
 	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "TypefaceSize")
 
 	V1_Gui(WhichTab . "Demo: Destroy")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EventsStyling_B6(Parameter*)	;button: Apply
-{
-	global ;assume-global mode of operation
-	local 	Decision := "", IsInteger := false, var := Parameter[1]	;unfortunately this var is necessary
-
-	if isNumber(var)
-		IsInteger := true
-	
-	if (IsInteger)
-		Decision := EventsStylingTab3
-	else
-		Decision := Parameter[1]
-
-	V1_Gui("EventsStyling: 	Submit", "NoHide")
-	Switch Decision, false
+	Switch WhichTab, false	;these two tooltips are prepared before they are displayed
 	{
-		Case TransA["Triggerstring tips styling"]:				F_EventsStyling_Apply("TT")
-		Case TransA["Hotstring menu styling"]:				F_EventsStyling_Apply("HM")
-		Case TransA["Active triggerstring tips styling"]:		F_EventsStyling_Apply("AT")
-		Case TransA["Tooltip: `"Hotstring was triggered`""]:		
-			F_EventsStyling_Apply("HT")
-			V1_Gui("Tt_HWT: Destroy")
-			F_Tt_HWT()	;prepare Gui → Tt_HWT = Tooltip_Hostring Was Triggered
-		Case TransA["Tooltip: `"Undid the last hotstring`""]:	
-			F_EventsStyling_Apply("UH")
-			V1_Gui("Tt_ULH: Destroy")
-			F_Tt_ULH()	;prepare Gui → Tooltip (ULH = Undid the Last Hotstring)
+		Case "HT":	V1_Gui("Tt_HWT: Destroy"), F_Tt_HWT()
+		Case "UH":	V1_Gui("Tt_ULH: Destroy"), F_Tt_ULH()
 	}
-	F_EventsStylingTab3(true)	;something was changed
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EventsStyling_Close(WhichTab)
-{
-	global ;assume-global mode of operation
-	local 	DynVarRef1 := "", DynVarRef2 := ""		;dynamic variable: https://www.autohotkey.com/docs/Language.htm#dynamic-variables
-,			OutputVarTemp := ""
-,			TTS_TTBgrColCus := "", TTS_TTTyFaceColCus := "" 
-,			HMS_TTBgrColCus := "", HMS_TTTyFaceColCus := ""  
-,			ATS_TTBgrColCus := "", ATS_TTTyFaceColCus := ""  
-,			HTS_TTBgrColCus := "", HTS_TTTyFaceColCus := ""  
-,			UHS_TTBgrColCus := "", UHS_TTTyFaceColCus := ""  
-
-	DynVarRef1 := WhichTab . "S_DDL1"
-	if (%DynVarRef1% = "custom")
-	{
-		DynVarRef1 := "Id" . WhichTab . "styling_E1"
-		OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
-		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
-		{
-			V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
-			V1_Gui(WhichTab . "Demo: Destroy")
-			return
-		}
-		else
-		{
-			DynVarRef1 	:= WhichTab . "S_TTBgrColCus"
-,			%DynVarRef1% 	:= OutputVarTemp
-		}
-	}
-
-	DynVarRef1 := WhichTab . "S_DDL2"
-	if (%DynVarRef1% = "custom")
-	{
-		DynVarRef1 := "Id" . WhichTab . "styling_E2"
-		OutputVarTemp := V1_GuiControlGet("", %DynVarRef1%)
-		if (!RegExMatch(OutputVarTemp, "^[[:xdigit:]]{6}$"))
-		{
-			V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["Incorrect value. Select custom RGB hex value. Please try again."] . A_Space . "`n")
-			V1_Gui(WhichTab . "Demo: Destroy")
-			return
-		}
-		else
-		{
-			DynVarRef1 	:= WhichTab . "S_TTTyFaceColCus"
-,			%DynVarRef1% 	:= OutputVarTemp
-		}
-	}
-
-	DynVarRef1 	:= "ini_" . WhichTab . "BgrCol"
-,	DynVarRef2 	:= WhichTab . "S_DDL1"
-,	%DynVarRef1%	:= %DynVarRef2%
-
-,	DynVarRef1	:= "ini_" . WhichTab . "BgrColCus"
-,	DynVarRef2	:= WhichTab . "S_TTBgrColCus"
-,	%DynVarRef1%	:= %DynVarRef2%
-
-,	DynVarRef1	:= "ini_" . WhichTab . "TyFaceCol"
-,	DynVarRef2	:= WhichTab . "S_DDL2"
-,	%DynVarRef1%	:= %DynVarRef2%
-
-,	DynVarRef1	:= "ini_" . WhichTab . "TyFaceColCus"
-,	DynVarRef2	:= WhichTab . "S_TTTyFaceColCus"
-,	%DynVarRef1%	:= %DynVarRef2%
-
-,	DynVarRef1	:= "ini_" . WhichTab . "TyFaceFont"
-,	DynVarRef2	:= WhichTab . "S_DDL3"
-,	%DynVarRef1%	:= %DynVarRef2%
-
-,	DynVarRef1	:= "ini_" . WhichTab . "TySize"
-,	DynVarRef2	:= WhichTab . "S_DDL4"
-,	%DynVarRef1%	:= %DynVarRef2%
-
-	DynVarRef1 	:= "ini_" . WhichTab . "BgrCol"
-	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "BackgroundColor")
-	DynVarRef1 	:= "ini_" . WhichTab . "BgrColCus"
-	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "BackgroundColorCustom")
-	DynVarRef1 	:= "ini_" . WhichTab . "TyFaceCol"
-	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "TypefaceColor")
-	DynVarRef1 	:= "ini_" . WhichTab . "TyFaceColCus"
-	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "TypefaceColorCustom")
-	DynVarRef1 	:= "ini_" . WhichTab . "TyFaceFont"
-	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "TypefaceFont")
-	DynVarRef1 	:= "ini_" . WhichTab . "TySize"
-	V1_IniWrite(%DynVarRef1%, ini_HADConfig, "EvStyle_" . WhichTab, WhichTab . "TypefaceSize")
-	V1_Gui("EventsStyling: Hide")
-	F_DestroySubGui(WhatGuiToDestroy := WhichTab . "Demo")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EventsStyling_B7()	;button: Close
-{
-	global ;assume-global mode of operation
-
-	V1_Gui("EventsStyling: 	Submit", "NoHide")	;it is hidden by F_EventsStyling_Close, if values are right
-	Switch EventsStylingTab3, false
-	{
-		Case TransA["Triggerstring tips styling"]:				F_EventsStyling_Close("TT")
-		Case TransA["Hotstring menu styling"]:				F_EventsStyling_Close("HM")
-		Case TransA["Active triggerstring tips styling"]:		F_EventsStyling_Close("AT")
-		Case TransA["Tooltip: `"Hotstring was triggered`""]:		
-			F_EventsStyling_Close("HT")
-			V1_Gui("Tt_HWT: Destroy")
-			F_Tt_HWT()	;prepare Gui → Tt_HWT = Tooltip_Hostring Was Triggered
-		Case TransA["Tooltip: `"Undid the last hotstring`""]:	
-			F_EventsStyling_Close("UH")
-			V1_Gui("Tt_ULH: Destroy")
-			F_Tt_ULH()	;prepare Gui → Tooltip (ULH = Undid the Last Hotstring)
- 	}
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EventsStyling_B8()	;button: Cancel
-{
-	global ;assume-global mode of operation
-	Switch EventsStylingTab3, false
-	{
-		Case TransA["Triggerstring tips styling"]:				
-			F_DestroySubGui(WhatGuiToDestroy := "TTDemo")
-			F_DestroySubGui(WhatGuiToDestroy := "EventsStyling")
-		Case TransA["Hotstring menu styling"]:				
-			F_DestroySubGui(WhatGuiToDestroy := "HMDemo")
-			F_DestroySubGui(WhatGuiToDestroy := "EventsStyling")
-		Case TransA["Active triggerstring tips styling"]:		
-			F_DestroySubGui(WhatGuiToDestroy := "ATDemo")
-			F_DestroySubGui(WhatGuiToDestroy := "EventsStyling")
-		Case TransA["Tooltip: `"Hotstring was triggered`""]:		
-			F_DestroySubGui(WhatGuiToDestroy := "HTDemo")
-			F_DestroySubGui(WhatGuiToDestroy := "EventsStyling")
-		Case TransA["Tooltip: `"Undid the last hotstring`""]:	
-			F_DestroySubGui(WhatGuiToDestroy := "UHDemo")
-			F_DestroySubGui(WhatGuiToDestroy := "EventsStyling")
-	}
+	F_StApplied(WhichTab)
+	return true
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GuiEventsStyling_CreateObjects()
@@ -4488,145 +3663,7 @@ F_GuiEventsStyling_CreateObjects()
  	F_GuiStyling_Section(TabId := "UH")
  }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EventsStylingTab3_Update(WhichItem, OneTime*)
-{
-	global ;assume-global mode of operation
-	local 	DynVarRef1 := "", DynVarRef2 := "", DynVarRef3 := "", DynVarRef4 := "", DynVarRef5 := "", DynVarRef6 := "", DynVarRef7 := "", DynVarRef8 := ""		;dynamic variable: https://www.autohotkey.com/docs/Language.htm#dynamic-variables
-	static PreviousTTS_DDL1 := "", PreviousTTS_DDL2 := "", PreviousTTS_DDL3 := "", PreviousTTS_DDL4 := ""
-		, PreviousHMS_DDL1 := "", PreviousHMS_DDL2 := "", PreviousHMS_DDL3 := "", PreviousHMS_DDL4 := ""
-		, PreviousATS_DDL1 := "", PreviousATS_DDL2 := "", PreviousATS_DDL3 := "", PreviousATS_DDL4 := ""
-		, PreviousHTS_DDL1 := "", PreviousHTS_DDL2 := "", PreviousHTS_DDL3 := "", PreviousHTS_DDL4 := ""
-		, PreviousUHS_DDL1 := "", PreviousUHS_DDL2 := "", PreviousUHS_DDL3 := "", PreviousUHS_DDL4 := ""
 
-	if (OneTime[1] = true)
-	{
-		  PreviousTTS_DDL1 := TTS_DDL1, PreviousTTS_DDL2 := TTS_DDL2, PreviousTTS_DDL3 := TTS_DDL3, PreviousTTS_DDL4 := TTS_DDL4
-		, PreviousHMS_DDL1 := HMS_DDL1, PreviousHMS_DDL2 := HMS_DDL2, PreviousHMS_DDL3 := HMS_DDL3, PreviousHMS_DDL4 := HMS_DDL4
-		, PreviousATS_DDL1 := ATS_DDL1, PreviousATS_DDL2 := ATS_DDL2, PreviousATS_DDL3 := ATS_DDL3, PreviousATS_DDL4 := ATS_DDL4
-		, PreviousHTS_DDL1 := HTS_DDL1, PreviousHTS_DDL2 := HTS_DDL2, PreviousHTS_DDL3 := HTS_DDL3, PreviousHTS_DDL4 := HTS_DDL4
-		, PreviousUHS_DDL1 := UHS_DDL1, PreviousUHS_DDL2 := UHS_DDL2, PreviousUHS_DDL3 := UHS_DDL3, PreviousUHS_DDL4 := UHS_DDL4
-		return
-	}
-
-	DynVarRef1 := WhichItem . "S_DDL1"
-,	DynVarRef2 := "Previous"	. WhichItem . "S_DDL1"
-,	DynVarRef3 := WhichItem . "S_DDL2"
-,	DynVarRef4 := "Previous"	. WhichItem . "S_DDL2"
-,	DynVarRef5 := WhichItem . "S_DDL3"
-,	DynVarRef6 := "Previous"	. WhichItem . "S_DDL3"
-,	DynVarRef7 := WhichItem . "S_DDL4"
-,	DynVarRef8 := "Previous"	. WhichItem . "S_DDL4"
-
-	if (%DynVarRef1% != %DynVarRef2%) or (%DynVarRef3% != %DynVarRef4%) or (%DynVarRef5% != %DynVarRef6%) or (%DynVarRef7% != %DynVarRef8%)
-	or (%DynVarRef2% = "custom" and V1_GuiControlGet("", Id%WhichItem%styling_E1) != ini_%WhichItem%BgrColCus) or (%DynVarRef4% = "custom" and V1_GuiControlGet("", Id%WhichItem%styling_E2) != ini_%WhichItem%TyFaceColCus)
-	{
-		V1_MsgBox("68", SubStr(A_ScriptName, 1, -4) .  ":" . A_Space . TransA["warning"], TransA["You've changed at least one configuration parameter, but didn't yet apply it."] . A_Space . TransA["If you don't apply it, previous changes will be lost."] . "`n`n" . TransA["Do you wish to apply your changes?"])
-		if (V1_MsgResult = "Yes")	;here MsgBox threadis over
-			F_EventsStyling_Apply(WhichItem), F_EventsStylingTab3_Update(WhichItem, true)	;button: Apply
-		if (V1_MsgResult = "No")	;restore previous values to each GuiControl
-		{
-			if (%DynVarRef1% != %DynVarRef2% or %DynVarRef2% = "custom")	;if (TTS_DDL1 != PreviousTTS_DDL1)
-			{
-				DynVarRef1 := "Id" . WhichItem . "styling_DDL1"
-				V1_GuiControl("ChooseString", %DynVarRef1%, %DynVarRef2%)
-				F_EventsStyling_DDL_BackgCol(WhichItem)
-				if (%DynVarRef2% = "custom")
-				{
-					DynVarRef1 := "Id" . WhichItem . "styling_E1", DynVarRef2 := "ini_" . WhichItem . "BgrColCus"
-					V1_GuiControl("", %DynVarRef1%, %DynVarRef2%)
-				}
-			}
-			if (%DynVarRef3% != %DynVarRef4% or %DynVarRef4% = "custom")	;if (TTS_DDL2 != PreviousTTS_DDL2)
-			{
-				DynVarRef3 := "Id" . WhichItem . "styling_DDL2"
-				V1_GuiControl("ChooseString", %DynVarRef3%, %DynVarRef4%)
-				F_EventsStyling_DDL_TypefaceCol(WhichItem)
-				if (%DynVarRef4% = "custom")
-				{
-					DynVarRef3 := "Id" . WhichItem . "styling_E2", DynVarRef4 := "ini_" . WhichItem . "TyFaceColCus"
-					V1_GuiControl("", %DynVarRef3%, %DynVarRef4%)
-				}
-			}
-			if (%DynVarRef5% != %DynVarRef6%) ;if (TTS_DDL3 != PreviousTTS_DDL3)
-			{
-				DynVarRef5 := "Id" . WhichItem . "styling_DDL3"
-				V1_GuiControl("ChooseString", %DynVarRef5%, %DynVarRef6%)
-			}
-			if (%DynVarRef7% != %DynVarRef8%) ;if (TTS_DDL4 != PreviousTTS_DDL4)
-			{
-				DynVarRef7 := "Id" . WhichItem . "styling_DDL4" 
-				V1_GuiControl("ChooseString", %DynVarRef7%, %DynVarRef8%)	;GuiControl, ChooseString, % IdTTstyling_DDL4, % PreviousTTS_DDL4
-			}
-		}
-	}
-	else
-	{
-		F_GS_LV_Dynamic("TT")
-		F_GS_LV_Dynamic("HM")
-		F_GS_LV_Dynamic("AT")	
-		F_GS_LV_Dynamic("HT")
-		F_GS_LV_Dynamic("UH")
-	}
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_EventsStylingTab3(OneTime*)
-{
-	global ;assume-global mode
-	static PreviousTab3 := "", OneTimeTTS := true
-	if (OneTime[1] = true)
-	{
-		PreviousTab3 := EventsStylingTab3
-		F_EventsStylingTab3_Update("TT", true)
-		OneTimeTTS := false
-		return
-	}
-	if (WinExist("ahk_id" TDemoHwnd))
-		V1_Gui("TTDemo: 		Destroy")
-	if (WinExist("ahk_id" HDemoHwnd))
-		V1_Gui("HMDemo: 		Destroy")
-	if (WinExist("ahk_id" ATDemoHwnd))
-		V1_Gui("ATDemo: 		Destroy")
-	if (WinExist("ahk_id" HTDemoHwnd))
-		V1_Gui("HTDemo: 		Destroy")
-	if (WinExist("ahk_id" UHDemoHwnd))
-		V1_Gui("UHDemo: 		Destroy")
-	
-	V1_Gui("EventsStyling: Submit", "NoHide")
-	if (EventsStylingTab3 != PreviousTab3)
-	{
-		Switch PreviousTab3, false
-		{
-			Case TransA["Triggerstring tips styling"]:				F_EventsStylingTab3_Update("TT")
-			Case TransA["Hotstring menu styling"]:				F_EventsStylingTab3_Update("HM")
-			Case TransA["Active triggerstring tips styling"]:		F_EventsStylingTab3_Update("AT")
-			Case TransA["Tooltip: `"Hotstring was triggered`""]:		F_EventsStylingTab3_Update("HT")
-			Case TransA["Tooltip: `"Undid the last hotstring`""]:	F_EventsStylingTab3_Update("UH")
-		}
-		PreviousTab3 := EventsStylingTab3
-	}
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-EventsStylingGuiClose()
-{
-	global	;assume-global mode of operation
-	if (WinExist("ahk_id" HS3GuiHwnd))
-		V1_Gui("HS3: -Disabled")
-	if (WinExist("ahk_id" HS4GuiHwnd))
-		V1_Gui("HS4: -Disabled")
-	V1_Gui("EventsStyling: 	Destroy")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-EventsStylingGuiEscape()
-{
-	global	;assume-global mode of operation
-	if (WinExist("ahk_id" HS3GuiHwnd))
-		V1_Gui("HS3: -Disabled")
-	if (WinExist("ahk_id" HS4GuiHwnd))
-		V1_Gui("HS4: -Disabled")
-	V1_Gui("EventsStyling: 	Destroy")
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GuiEventsStyling_DetermineConstants(Which)
 {
 	global ;assume-global mode of operation
@@ -4661,7 +3698,7 @@ F_GuiEventsStyling_DetermineConstants(Which)
 	v_xNext += v_OutVarTempW + 2 * c_xmarg
 ,	DynVarRef := "Id" . Which . "styling_E1"
 	V1_GuiControl("Move", %DynVarRef%, "x+" . v_xNext . A_Space . "y+" . v_yNext)
-	V1_GuiControl("Move", Id%Which%styling_T11, "x+" . v_xNext . A_Space . "y+" . v_yNext - c_HofText)	;label over the field
+	V1_GuiControl("Move", Id%Which%styling_T11, "x+" . v_xNext . A_Space . "y+" . v_yNext - c_HofText - 2)	;label over the field; 2: it must not touch its edge
 	V1_P := V1_ControlPos("Pos", %DynVarRef%), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
 	v_xNext := v_OutVarTempX + v_OutVarTempW + 2 * c_xmarg
 ,	DynVarRef := "Id" . Which . "styling_B1"	
@@ -4684,7 +3721,7 @@ F_GuiEventsStyling_DetermineConstants(Which)
 	v_xNext += v_OutVarTempW + 2 * c_xmarg
 ,	DynVarRef := "Id" . Which . "styling_E2"
 	V1_GuiControl("Move", %DynVarRef%, "x+" . v_xNext . A_Space . "y+" . v_yNext)
-	V1_GuiControl("Move", Id%Which%styling_T12, "x+" . v_xNext . A_Space . "y+" . v_yNext - c_HofText)	;label over the field
+	V1_GuiControl("Move", Id%Which%styling_T12, "x+" . v_xNext . A_Space . "y+" . v_yNext - c_HofText - 2)	;label over the field; 2: it must not touch its edge
 	V1_P := V1_ControlPos("Pos", %DynVarRef%), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
 	v_xNext := v_OutVarTempX + v_OutVarTempW + 2 * c_xmarg
 ,	DynVarRef := "Id" . Which . "styling_B2"
@@ -4818,7 +3855,7 @@ F_EventsStyling(OneTime*)
 	F_GS_LV_Dynamic("UH")
 
 	V1_Gui("EventsStyling: Submit")	;this line is necessary to correctly initialize some global variables
-	F_EventsStylingTab3(OneTime[1])			;OneTime is used now
+	F_StPrepare()
 	
 	if (WinExist("ahk_id" . HS3GuiHwnd) or WinExist("ahk_id" . HS4GuiHwnd))
 		V1_P := V1_WinGetPos("A"), Window1X := V1_P.X, Window1Y := V1_P.Y, Window1W := V1_P.W, Window1H := V1_P.H

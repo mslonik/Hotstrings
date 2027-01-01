@@ -53,11 +53,22 @@ Labels()	;words of the user: 'Preview' -> 'Test styling preview'; over the field
 		for n in [1, 2]
 		{
 			Label := Id%P%styling_T%10 + n%, Field := Id%P%styling_E%n%, WinGetPos(&x1, &y1, &w1, &h1, Label), WinGetPos(&x2, &y2, &w2, &h2, Field)
-			Expect(ControlGetText(Label), "HTML RGB hex values:", P n), Expect(IsShown(Label), 1, P n " visible"), Expect(x1, x2, P n " the same left side"), Expect(y1 + h1 <= y2 and y2 - y1 - h1 < 12, 1, P n " just over the field: " y1 "+" h1 " " y2)
+			Expect(ControlGetText(Label), "HTML RGB hex values:", P n), Expect(IsShown(Label), 1, P n " visible"), Expect(x1, x2, P n " the same left side"), Expect(y1 + h1 < y2 and y2 - y1 - h1 < 12, 1, P n " just over the field, without touching it: " y1 "+" h1 " " y2)
 		}
 	}
 	EventsStylingGuiClose()
 }
 Step("labels", Labels)
+LabelsInConsolas()	;font from the screenshot of the user: a label is higher, and it must not cover the edge of its field
+{
+	global
+	local Before := c_FontType, Height := c_HofText
+	c_FontType := "Consolas", c_HofText := 15	;height of a text in this font
+	try
+		Labels()
+	finally
+		c_FontType := Before, c_HofText := Height
+}
+Step("labels, Consolas", LabelsInConsolas)
 for T_Item in [["tips", 1, "TT"], ["menu", 2, "HM"], ["active tips", 3, "AT"], ["hotstring was triggered", 4, "HT"], ["undid the last hotstring", 5, "UH"]]
 	Step("colors as a user sees them: " T_Item[1], ((a, b) => AsUser(a, b)).Bind(T_Item[2], T_Item[3]))

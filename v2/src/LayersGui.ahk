@@ -13,7 +13,7 @@ F_GuiLayers()
 ,	W.Gui := Gui("-Resize -MaximizeBox -MinimizeBox +Owner" . %ini_WhichGui%GuiHwnd, A_ScriptName . ":" . A_Space . F_Text("Layers configuration"))
 ,	W.Gui.MarginX := c_xmarg, W.Gui.MarginY := c_ymarg, W.Gui.BackColor := c_WindowColor
 	W.Gui.SetFont("s" . c_FontSize . " norm c" . c_FontColor, c_FontType)
-	W.Gui.OnEvent("Close", (*) => F_GuiLayersClose()), W.Gui.OnEvent("Escape", (*) => F_GuiLayersClose())
+	W.Gui.OnEvent("Close", (*) => F_GuiLayersAskAndClose()), W.Gui.OnEvent("Escape", (*) => F_GuiLayersAskAndClose())
 	for Library, value in ini_LoadLib
 		W.LayerOf[Library] := F_LayerOf(Library)
 
@@ -41,7 +41,7 @@ F_GuiLayers()
 	}
 	W.Tab.UseTab()
 	W.Apply := W.Gui.AddButton("Default Disabled w" . c_FontSize * 9, TransA["Apply"]), W.Apply.OnEvent("Click", (*) => F_GuiLayersSave())
-	W.Close := W.Gui.AddButton("x+m yp wp", TransA["Close"]), W.Close.OnEvent("Click", (*) => (F_GuiLayersSave(), F_GuiLayersClose()))
+	W.Close := W.Gui.AddButton("x+m yp wp", TransA["Close"]), W.Close.OnEvent("Click", (*) => F_GuiLayersAskAndClose())
 	W.Cancel := W.Gui.AddButton("x+m yp wp", TransA["Cancel"]), W.Cancel.OnEvent("Click", (*) => F_GuiLayersClose())
 	F_GuiLayersShow(W)
 }
@@ -98,10 +98,21 @@ F_GuiLayersChanged(*)	;the button Apply is available only if there is something 
 		IsChanged := IsChanged or Control.Value != (a_LayerTips[i] ? 1 : 0)
 	for Library, i in W.LayerOf
 		IsChanged := IsChanged or F_LayerOf(Library) != i
+	if (!IsChanged) and (DllCall("GetFocus", "Ptr") = W.Apply.Hwnd)
+		W.Close.Focus()
 	W.Apply.Enabled := IsChanged
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_GuiLayersSave()	;buttons Apply and Close
+F_GuiLayersAskAndClose()	;the same rules as in both windows "Events", see ApplyClose.ahk
+{
+	global	o_LayersWindow
+	o_LayersWindow.Gui.Opt("+OwnDialogs")
+	if (o_LayersWindow.Apply.Enabled) and (F_AskToSave())
+		F_GuiLayersSave()
+	F_GuiLayersClose()
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_GuiLayersSave()
 {
 	global	;assume-global mode of operation
 	local	W := o_LayersWindow, i := 0, Control := "", Library := "", Moved := Map()

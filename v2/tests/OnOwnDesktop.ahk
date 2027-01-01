@@ -9,11 +9,11 @@ ExitApp(Main())
 
 Main()
 {
-	local Name := "HotstringsTest", Desktop, Info := Buffer(104, 0), Process := Buffer(24, 0), Line := '"' A_AhkPath '" /ErrorStdOut=utf-8', i, P, Code := 0
+	local Name := "HotstringsTest" DllCall("GetCurrentProcessId"), Desktop, Info := Buffer(104, 0), Process := Buffer(24, 0), Line := '"' A_AhkPath '" /ErrorStdOut=utf-8', i, P, Code := 0
 	for i, P in A_Args
 		if (i > 1)
 			Line .= ' "' P '"'
-	if (!Desktop := DllCall("CreateDesktopW", "Str", Name, "Ptr", 0, "Ptr", 0, "UInt", 0, "UInt", 0x10000000, "Ptr", 0, "Ptr"))	;GENERIC_ALL; the existing one is used if another test is running
+	if (!Desktop := DllCall("CreateDesktopW", "Str", Name, "Ptr", 0, "Ptr", 0, "UInt", 0, "UInt", 0x10000000, "Ptr", 0, "Ptr"))	;GENERIC_ALL. Each test has its own one: windows of tests which run at the same time would slow each other down
 		return Problem("CreateDesktop")
 	NumPut("UInt", 104, Info), NumPut("Ptr", StrPtr(Name), Info, 16), NumPut("UInt", 0x100, Info, 60)	;STARTUPINFOW: lpDesktop, STARTF_USESTDHANDLES
 	loop 3

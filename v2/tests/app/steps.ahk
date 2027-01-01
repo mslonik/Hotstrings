@@ -30,14 +30,23 @@ Expect(Actual, Expected, What := "")
 	if (!(String(Actual) == String(Expected)))
 		throw Error((What = "" ? "" : What ": ") "expected [" Expected "], got [" Actual "]", -1)
 }
-Press(Hwnd) => (SendMessage(0xF5, 0, 0, Hwnd), Sleep(20))	;BM_CLICK
-Choose(Hwnd, Position) => (ControlChooseIndex(Position, Hwnd), Sleep(20))
+T_Settle()	;waits until the program has handled everything what came before: a fixed pause is too short if the computer is busy
+{
+	static	Marks := 0, IsReady := OnMessage(0x8123, (*) => (Marks++, 0))
+	local	Before := Marks, End := A_TickCount + 2000
+	PostMessage(0x8123, 0, 0, A_ScriptHwnd)
+	while (Marks = Before and A_TickCount < End)
+		Sleep(5)
+	Sleep(15)
+}
+Press(Hwnd) => (SendMessage(0xF5, 0, 0, Hwnd), T_Settle())	;BM_CLICK
+Choose(Hwnd, Position) => (ControlChooseIndex(Position, Hwnd), T_Settle())
 UserKey(Hwnd, Code, Times := 1)	;e.g. 0x22: PgDn, as a user moves a slider
 {
 	loop Times
-		SendMessage(0x100, Code, 0, Hwnd), SendMessage(0x101, Code, 0, Hwnd), Sleep(20)
+		SendMessage(0x100, Code, 0, Hwnd), SendMessage(0x101, Code, 0, Hwnd), T_Settle()
 }
-ChooseTab(Window, Variable, Position) => (SendMessage(0x1330, Position - 1, 0, T_V1.Guis[Window].Vars[Variable]), Sleep(20))	;TCM_SETCURFOCUS
+ChooseTab(Window, Variable, Position) => (SendMessage(0x1330, Position - 1, 0, T_V1.Guis[Window].Vars[Variable]), T_Settle())	;TCM_SETCURFOCUS
 IsShown(Hwnd) => DllCall("IsWindowVisible", "Ptr", Hwnd)
 Set(Pairs*)
 {

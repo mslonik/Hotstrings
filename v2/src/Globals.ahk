@@ -828,6 +828,7 @@ global  A_StringCaseSense := false
 , o_Layers := ""
 , o_Sounds := ""
 , a_EvApplied := Map()	;values in the window "Events: signaling" which are in use
+, a_StApplied := Map()	;the same for "Events: styling"
 , IdTTstyling_T11 := ""
 , IdTTstyling_T12 := ""
 , IdHMstyling_T11 := ""

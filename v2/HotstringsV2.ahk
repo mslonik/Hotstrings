@@ -497,5 +497,6 @@ f_IsLoaded := true
 #Include src\Engine.ahk
 #Include src\Manager.ahk
 #Include src\LayersGui.ahk
+#Include src\ApplyClose.ahk
 #Include src\Data.ahk
 #Include src\Gui.ahk
