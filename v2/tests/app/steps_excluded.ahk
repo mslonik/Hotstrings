@@ -45,7 +45,7 @@ RealWindow()	;Windows itself tells about the change: two real windows of other p
 	for Name in ["Hwnd", "Exe", "Title", "IsOwn"]
 		T_ActiveWindow.DeleteProp(Name)
 	T_ActiveWindow.DefineProp("Hwnd", {Call: (*) => Front}), T_ActiveWindow.DefineProp("Exe", {Call: (This, Hwnd) => WinGetProcessName(Hwnd)}), T_ActiveWindow.DefineProp("Title", {Call: (This, Hwnd) => WinGetTitle(Hwnd)}), T_ActiveWindow.DefineProp("IsOwn", {Call: (This, Hwnd) => WinGetPID(Hwnd) = ProcessExist()})
-	OnExit((*) => (ProcessClose(Pid1), ProcessClose(Pid2), 0)), Run('notepad.exe', , , &Pid1), Run('charmap.exe', , , &Pid2), H1 := WinWait("ahk_pid " Pid1, , 5), H2 := WinWait("ahk_pid " Pid2, , 5), Expect(H1 and H2 ? 1 : 0, 1, "two programs")
+	OnExit((*) => (ProcessClose(Pid1), ProcessClose(Pid2), 0)), Run('notepad.exe', , , &Pid1), Run('charmap.exe', , , &Pid2), H1 := WinWait("ahk_pid " Pid1, , 20), H2 := WinWait("ahk_pid " Pid2, , 20), Expect(H1 and H2 ? 1 : 0, 1, "two programs")
 	Rules(T_ExcludedPrograms.Rule("charmap.exe")), Front := H1, F_CheckActiveWindow(), Expect(Paused(), 0, "Notepad"), Front := H2, F_CheckActiveWindow(), Expect(Paused(), 1, "charmap"), Front := H1, F_CheckActiveWindow(), Expect(Paused(), 0, "Notepad again")
 	Expect(InStr("|" Join(T_ActiveWindow.Programs()) "|", "|charmap.exe|") > 0, 1, "list of running programs: " Join(T_ActiveWindow.Programs())), ProcessClose(Pid1), ProcessClose(Pid2), Rules()
 }

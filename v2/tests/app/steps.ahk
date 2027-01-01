@@ -114,6 +114,52 @@ Build(Font, Size)	;both windows from the beginning, as after a start with anothe
 	c_FontType := Font, c_FontSize := Size, F_GuiHS3_Create(), F_HS3_DefineConstants(), F_GuiHS3_DetermineConstraints(), F_GuiHS4_Create(), F_GuiHS4_DetermineConstraints(), V1_Gui("HS3: Menu", "HSMenu"), V1_Gui("HS4: Menu", "HSMenu")
 	V1_Gui("HS3: +MinSize" HS3MinWidth "x" HS3MinHeight), V1_Gui("HS3: Show", "AutoSize"), Sleep(100), F_KeepOnScreen(HS3GuiHwnd), ini_WhichGui := "HS3", F_UpdateSelHotLibDDL()
 }
+Item(MenuHandle, Text)	;{Pos, Sub, Ticked, Grey} of a position, 0 if there is none
+{
+	local Name := Buffer(1024), State
+	loop DllCall("GetMenuItemCount", "Ptr", MenuHandle)
+	{
+		DllCall("GetMenuStringW", "Ptr", MenuHandle, "UInt", A_Index - 1, "Ptr", Name, "Int", 500, "UInt", 0x400)
+		if (StrGet(Name, "UTF-16") == Text)
+			return (State := DllCall("GetMenuState", "Ptr", MenuHandle, "UInt", A_Index - 1, "UInt", 0x400, "UInt"), {Pos: A_Index, Sub: DllCall("GetSubMenu", "Ptr", MenuHandle, "Int", A_Index - 1, "Ptr"), Ticked: State & 8 ? 1 : 0, Grey: State & 3 ? 1 : 0, Id: DllCall("GetMenuItemID", "Ptr", MenuHandle, "Int", A_Index - 1, "UInt")})
+	}
+	return 0
+}
+Tip()	;visible tooltips of this program: number|text
+{
+	local h, n := 0, Text := ""
+	for h in WinGetList("ahk_class tooltips_class32 ahk_pid " DllCall("GetCurrentProcessId"))
+		if (IsShown(h))
+			n++, Text .= WinGetTitle(h) WinGetText(h)
+	return n "|" Text
+}
+TipWindow() => WinExist("ahk_class tooltips_class32 ahk_pid " DllCall("GetCurrentProcessId"))
+Click(Sign, IsSecond := false) => (PostMessage(IsSecond ? 0x203 : 0x201, 1, 3 | 3 << 16, Sign), PostMessage(0x202, 0, 3 | 3 << 16, Sign), T_Settle())	;the second click of a quick pair is another message for a program
+Signs(Hwnd)
+{
+	local c, Out := []
+	for c in WinGetControlsHwnd(Hwnd)
+		if (WinGetClass(c) = "Static" and IsShown(c) and Trim(ControlGetText(c)) = "ⓘ")
+			Out.Push(c)
+	return Out
+}
+AllSigns(Hwnd, Number, What)
+{
+	local List := Signs(Hwnd), i, Sign, Text, Previous := "", T, B, L, Top, R, Bottom, c, Texts := Map()
+	WinMove(300, 100, , , Hwnd), Sleep(60), MonitorGetWorkArea(MonitorGetPrimary(), &L, &Top, &R, &Bottom), Expect(List.Length, Number, What ": number of signs")
+	for i, Sign in List
+	{
+		c := What ", sign " i
+		Click(Sign), Text := Tip(), Expect(SubStr(Text, 1, 2), "1|", c ": first click"), Expect(StrLen(Text) > 12, 1, c ": [" Text "]"), Texts[Text] := 1
+		T := Box(TipWindow()), B := Box(Sign), Expect(T.L < B.R and T.R > B.L and T.T < B.B and T.B > B.T, 0, c ": the sign is covered, it could not be clicked again"), Expect(T.L >= L and T.T >= Top and T.R <= R and T.B <= Bottom, 1, c ": outside of the screen " T.L "," T.T " - " T.R "," T.B)
+		Click(Sign), Expect(Tip(), "0|", c ": second click")
+		Click(Sign), Expect(Tip(), Text, c ": third click"), Click(Sign, true), Expect(Tip(), "0|", c ": two quick clicks")
+		if (Previous)
+			Click(Previous), Click(Sign), Expect(Tip(), Text, c ": after another sign"), Click(Sign), Expect(Tip(), "0|", c ": and again")
+		Previous := Sign
+	}
+	return List.Length " signs, " Texts.Count " texts"
+}
 Saved(Section, Key) => V1_IniRead(ini_HADConfig, Section, Key)
 global T_Steps := 0, T_Always := ""
 T_Log("started, definitions: " v_TotalHotstringCnt)

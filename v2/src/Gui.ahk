@@ -4128,11 +4128,9 @@ F_GuiShortDef_DetermineConstraints()
 	V1_GuiControl("Move", IdShortDefH1, "x" . v_xNext . "y" . v_yNext)	;field for the new shortcut: in its own row, so it does not cover anything
 	V1_P := V1_ControlPos("Pos", IdShortDefH1), v_wNext := V1_P.W, v_yNext += V1_P.H + c_ymarg
 	V1_GuiControl("Move", IdShortDefT3, "w" . v_wNext)	;reserve more space for text string
-	V1_GuiControl("Move", IdShortDefCB1, "x" . v_xNext . "y" . v_yNext)	;Windows key modifier
-	V1_P := V1_ControlPos("Pos", IdShortDefCB1), v_yNext += V1_P.H
-	V1_GuiControl("Move", IdShortDefCB7, "x" . v_xNext . "y" . v_yNext)	;Left Windows key modifier
+	V1_GuiControl("Move", IdShortDefCB7, "x" . v_xNext . "y" . v_yNext)	;Left Win key modifier
 	V1_P := V1_ControlPos("Pos", IdShortDefCB7)
-	V1_GuiControl("Move", IdShortDefCB8, "x" . V1_P.X + V1_P.W + 2 * c_xmarg . "y" . v_yNext)	;Right Windows key modifier
+	V1_GuiControl("Move", IdShortDefCB8, "x" . V1_P.X + V1_P.W + 2 * c_xmarg . "y" . v_yNext)	;Right Win key modifier
 	v_yNext += V1_P.H
 	V1_GuiControl("Move", IdShortDefCB2, "x" . v_xNext . "y" . v_yNext)	;Tilde (~) key modifier
 	V1_P := V1_ControlPos("Pos", IdShortDefCB2)
@@ -4146,8 +4144,6 @@ F_GuiShortDef_DetermineConstraints()
 	V1_P := V1_ControlPos("Pos", IdShortDefCB4), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
 	v_xNext += v_OutVarTempW + 2 * c_xmarg
 	V1_GuiControl("Move", IdShortDefCB5, "x" . v_xNext . "y" . v_yNext)	;NumLock
-	V1_P := V1_ControlPos("Pos", IdShortDefCB5), v_xNext += V1_P.W + 2 * c_xmarg
-	V1_GuiControl("Move", IdShortDefCB6, "x" . v_xNext . "y" . v_yNext)	;right Windows key
 	v_xNext := c_xmarg
 ,	v_yNext += 2 * c_HofText
 
@@ -4161,7 +4157,7 @@ F_GuiShortDef_CreateObjects(ItemName)	;see Shortcuts.ahk
 {
 	global	;assume-global mode of operation
 	local	Which := F_ShortcutOf(ItemName), Item := F_ShortcutList()[Which], Key := ini_HK_%Which%, Name := RegExReplace(Key, "[~#<>]")
-,			IfWinModifier := false, IfTildeModifier := false, HotkeyVar := "", IfScrollLock := false, IfCapsLock := false, IfNumLock := false
+,			IfLeftWin := false, IfRightWin := false, IfTildeModifier := false, HotkeyVar := "", IfScrollLock := false, IfCapsLock := false, IfNumLock := false
 	
 	;1. Prepare Gui
 	V1_Gui("ShortDef: New", "-Resize +HwndShortDefHwnd +Owner -MaximizeBox -MinimizeBox")
@@ -4182,12 +4178,13 @@ F_GuiShortDef_CreateObjects(ItemName)	;see Shortcuts.ahk
 	V1_Gui("ShortDef: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	
 	V1_GuiControl("+g", IdShortDefT4, F_ShowLongTooltip.Bind(TransA[Item.Info]))
-	IfWinModifier 	 := RegExMatch(Key, "(?<![<>])#") > 0	;<# and ># have their own boxes
-, 	IfTildeModifier := InStr(Key, "~") > 0 and Name != "RWin"
+	IfLeftWin		 := InStr(Key, "#") > 0 and !InStr(Key, ">#") or Name = "LWin"	;both boxes: any of both Windows keys
+,	IfRightWin	 := InStr(Key, "#") > 0 and !InStr(Key, "<#") or Name = "RWin"
+, 	IfTildeModifier := InStr(Key, "~") > 0 and Name != "RWin" and Name != "LWin"
 , 	IfCapsLock 	 := Name = "CapsLock"
 , 	IfScrollLock 	 := Name = "ScrollLock"
 ,	IfNumLock		 := Name = "NumLock"
-, 	HotkeyVar 	 := IfCapsLock or IfScrollLock or IfNumLock or Name = "RWin" or Name = "none" ? "" : Name
+, 	HotkeyVar 	 := IfCapsLock or IfScrollLock or IfNumLock or Name = "RWin" or Name = "LWin" or Name = "none" ? "" : Name
 
 	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT5", TransA["New shortcut (hotkey)"] . ":")
 	V1_Gui("ShortDef: Font", "s" . c_FontSize + 2 . A_Space . "cBlue", c_FontType)
@@ -4195,15 +4192,13 @@ F_GuiShortDef_CreateObjects(ItemName)	;see Shortcuts.ahk
 	V1_Gui("ShortDef: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	F_HK_GeneralInfo := F_ShowLongTooltip.bind(TransA["F_HK_GeneralInfo"])
 	V1_GuiControl("+g", IdShortDefT6, F_HK_GeneralInfo)
-	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB1 Checked" . IfWinModifier, TransA["Windows key modifier"])
-	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB7 Checked" . (InStr(Key, "<#") > 0), F_Text("Left Windows key modifier"))
-	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB8 Checked" . (InStr(Key, ">#") > 0), F_Text("Right Windows key modifier"))
+	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB7 Checked" . IfLeftWin, F_Text("Left Windows key modifier"))
+	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB8 Checked" . IfRightWin, F_Text("Right Windows key modifier"))
 	V1_Gui("ShortDef: Add", "Hotkey", "x0 y0 HwndIdShortDefH1", HotkeyVar)
 	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB2 Checked" . IfTildeModifier, TransA["Tilde (~) key modifier"])
 	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB3 Checked" . IfScrollLock, "Scroll Lock")
 	V1_Gui("ShortDef:	Add", "Checkbox", "x0 y0 HwndIdShortDefCB4 Checked" . IfCapsLock, "Caps Lock")
 	V1_Gui("ShortDef:	Add", "Checkbox", "x0 y0 HwndIdShortDefCB5 Checked" . IfNumLock, "Num Lock")
-	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB6 Checked" . (Name = "RWin") . (Which = "TriggerDef" ? "" : " Hidden"), TransA["Right Windows Key"])	;it cannot be entered in the field for hotkeys
 	V1_Gui("ShortDef: Font", "s" . c_FontSize + 2 . A_Space . "cBlue", c_FontType)
 	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT7", "ⓘ")
 	V1_Gui("ShortDef: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)

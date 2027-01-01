@@ -1,6 +1,6 @@
 # Action plan: Hotstrings for AutoHotkey 2.x
 
-State on 2027-01-01, version 4.3.0 (the last release: 4.1.1), branches `master` and `v2-upgrade`.
+State on 2027-01-01, version 4.2.0 (the last release: 4.1.1), branches `master` and `v2-upgrade`.
 
 ## 1. Status
 
@@ -47,9 +47,10 @@ State on 2027-01-01, version 4.3.0 (the last release: 4.1.1), branches `master` 
 | 39 | *KeyboardAndMouseStats* connected with *InputHookManager* 1.3.0 as a program which only watches: codes of released keys, no characters, no questions | done on 2027-01-01, waits for the manual test |
 | 40 | *Convert to executable (.exe)* in the menus of *Hotstrings*, *ShiftFunctions* 2.3.0 and *KeyboardAndMouseStats* (one kind: 64-bit, not compressed) | done, 4.2.0, waits for the manual test |
 | 41 | The first start: one question about the location of files instead of three | done, 4.2.0, waits for the manual test |
-| 42 | Excluded programs (issues 43 and 44): pause in chosen programs, single libraries with *InputHookManager*: *docs/ExcludedPrograms.md* | done, 4.3.0, waits for the manual test |
-| 43 | Automatic update from the last published release: check, *Previous version*, return if something goes wrong (*Updater.ahk*) | done, 4.3.0, waits for the manual test |
-| 44 | *Picture (P)*: copying to the clipboard works again, also in Paint; menu with all keys and mouse; undo after a picture does not erase text any more | done, 4.3.0, waits for the manual test |
+| 42 | Excluded programs (issues 43 and 44): pause in chosen programs, single libraries with *InputHookManager*: *docs/ExcludedPrograms.md* | done, 4.2.0, accepted |
+| 43 | Automatic update from the last published release: check, *Previous version*, return if something goes wrong (*Updater.ahk*) | done, 4.2.0, waits for the manual test |
+| 44 | *Picture (P)*: copying to the clipboard works again, also in Paint; menu with all keys and mouse; undo after a picture does not erase text any more | done, 4.2.0, accepted |
+| 45 | *Shortcut (hotkey) definition*: two boxes, *Left Win key modifier* and *Right Win key modifier*, instead of four; both = any Windows key; one of them with an empty field = this key alone | done, 4.2.0, waits for the manual test |
 
 ## 2. Repositories
 
@@ -235,8 +236,8 @@ Next to the list of libraries: `0 / 7701 / 7706`, that is definitions in the sel
 
 ## 8. Next steps
 
-1. Everyday work with 4.3.0, also after sleep of the computer.
-2. Release 4.3.0.
+1. Everyday work with 4.2.0, also after sleep of the computer.
+2. Release 4.2.0.
 
 Ideas, not decided yet:
 

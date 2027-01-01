@@ -523,7 +523,7 @@ Shortcut(Text, Variable, Default, New, Win, Tilde, Shown)	;change of one shortcu
 		if (InStr(Item, Text) = 1)
 			break
 	V1_SetVar("V1_A_ThisMenuItem", Text "`t" F_ParseHotkey(Default, "space")), V1_SetVar("V1_A_Gui", "HS3"), F_GuiShortDef(V1_A_ThisMenuItem)
-	V1_GuiControl("", IdShortDefH1, New), F_ShortcutChosen(IdShortDefH1), V1_GuiControl("", IdShortDefCB1, Win), V1_GuiControl("", IdShortDefCB2, Tilde), F_ShortDefB1_SaveHotkey()
+	V1_GuiControl("", IdShortDefH1, New), F_ShortcutChosen(IdShortDefH1), V1_GuiControl("", IdShortDefCB7, Win), V1_GuiControl("", IdShortDefCB8, Win), V1_GuiControl("", IdShortDefCB2, Tilde), F_ShortDefB1_SaveHotkey()
 	Expect(%Variable%, Full), Expect(V1_IniRead(ini_HADConfig, "Configuration", Setting), Full), Expect(InMenu(Text "`t" Shown), 1, "menu"), Expect(T_Keys.Get(StrReplace(Full, "~"), 0), 1, "new one is active")
 	if (Default != "none")
 		Expect(T_Keys[StrReplace(Default, "~")], 0, "old one is not active")
@@ -566,14 +566,14 @@ TriggerKeyWindow()
 {
 	global
 	local Name := "Key to trigger definition"
-	Expect(ini_HK_TriggerDef, "~RWin"), OpenShortcut(Name, "ini_HK_TriggerDef"), Expect(V1_GuiControlGet("", IdShortDefCB6), 1, "Right Windows Key is chosen"), Expect(V1_GuiControlGet("Visible", IdShortDefCB6), 1), Expect(InStr(ControlGetText(IdShortDefT3), "Right Windows Key") > 0, 1)
+	Expect(ini_HK_TriggerDef, "~RWin"), OpenShortcut(Name, "ini_HK_TriggerDef"), Expect(V1_GuiControlGet("", IdShortDefCB8), 1, "the right Windows key is chosen"), Expect(InStr(ControlGetText(IdShortDefT3), "Right Win key") > 0, 1)
 	F_ShortDefB1_SaveHotkey(), Expect(ini_HK_TriggerDef, "~RWin", "nothing was changed"), Expect(T_Keys.Get("RWin", 0), 1)
-	OpenShortcut(Name, "ini_HK_TriggerDef"), V1_GuiControl("", IdShortDefCB6, 0), F_ShortDefB1_SaveHotkey(), Expect(ini_HK_TriggerDef, "none", "switched off"), Expect(ini_RWin_EndChar, 0), Expect(T_Keys["RWin"], 0), Expect(Saved("Configuration", "HK_TriggerDef"), "none"), Expect(InMenu(Name "`tNone"), 1)
+	OpenShortcut(Name, "ini_HK_TriggerDef"), V1_GuiControl("", IdShortDefCB8, 0), F_ShortDefB1_SaveHotkey(), Expect(ini_HK_TriggerDef, "none", "switched off"), Expect(ini_RWin_EndChar, 0), Expect(T_Keys["RWin"], 0), Expect(Saved("Configuration", "HK_TriggerDef"), "none"), Expect(InMenu(Name "`tNone"), 1)
 	OpenShortcut(Name, "ini_HK_TriggerDef"), V1_GuiControl("", IdShortDefH1, "^F8"), Told("Ctrl cannot be used here", F_ShortDefB1_SaveHotkey), Expect(ini_HK_TriggerDef, "none", "Ctrl: not accepted"), Expect(IsShown(ShortDefHwnd), 1, "another key can be chosen")
-	V1_GuiControl("", IdShortDefH1, "F8"), Press(IdShortDefCB6), Expect(V1_GuiControlGet("", IdShortDefH1), "", "the box cancels the field"), Press(IdShortDefCB3), Expect(V1_GuiControlGet("", IdShortDefCB6), 0, "the box cancels another box"), V1_GuiControl("", IdShortDefH1, "F8"), F_ShortcutChosen(IdShortDefH1), Expect(V1_GuiControlGet("", IdShortDefCB3), 0, "the field cancels the box")
-	V1_GuiControl("", IdShortDefCB6, 1), Told("cannot be combined", F_ShortDefB1_SaveHotkey), Expect(ini_HK_TriggerDef, "none", "two keys"), V1_GuiControl("", IdShortDefCB6, 0)
-	V1_GuiControl("", IdShortDefH1, "z"), V1_GuiControl("", IdShortDefCB1, 1), Told("already used", F_ShortDefB1_SaveHotkey), Expect(ini_HK_TriggerDef, "none", "Win + Z belongs to undo"), Expect(T_Keys["#z"], 1, "undo still works"), ShortDefGuiEscape()
-	OpenShortcut("Undo the last hotstring", "ini_HK_UndoLH"), Expect(V1_GuiControlGet("Visible", IdShortDefCB6), 0, "only for this function"), Expect(V1_GuiControlGet("", IdShortDefH1), "z", "present key is displayed"), ShortDefGuiEscape()
+	V1_GuiControl("", IdShortDefH1, "F8"), Press(IdShortDefCB3), Expect(V1_GuiControlGet("", IdShortDefH1), "", "the box cancels the field"), V1_GuiControl("", IdShortDefH1, "F8"), F_ShortcutChosen(IdShortDefH1), Expect(V1_GuiControlGet("", IdShortDefCB3), 0, "the field cancels the box")
+	V1_GuiControl("", IdShortDefCB3, 1), Told("cannot be combined", F_ShortDefB1_SaveHotkey), Expect(ini_HK_TriggerDef, "none", "two keys"), V1_GuiControl("", IdShortDefCB3, 0)
+	V1_GuiControl("", IdShortDefH1, "z"), V1_GuiControl("", IdShortDefCB7, 1), Told("already used", F_ShortDefB1_SaveHotkey), Expect(ini_HK_TriggerDef, "none", "Win + Z belongs to undo"), Expect(T_Keys["#z"], 1, "undo still works"), ShortDefGuiEscape()
+	OpenShortcut("Undo the last hotstring", "ini_HK_UndoLH"), Expect(V1_GuiControlGet("", IdShortDefH1), "z", "present key is displayed"), ShortDefGuiEscape()
 	OpenShortcut(Name, "ini_HK_TriggerDef"), F_ShortDefB2_RestoreHotkey(), Expect(ini_HK_TriggerDef, "~RWin", "default"), ShortDefGuiEscape(), F_UseShortcut("TriggerDef", "none")
 }
 Step("key to trigger a definition: window", TriggerKeyWindow)

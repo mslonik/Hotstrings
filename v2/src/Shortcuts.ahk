@@ -98,20 +98,8 @@ F_ShortcutEvents()	;only one key can be used: a new choice cancels the previous 
 	global	;assume-global mode of operation
 	local	Box := 0
 	GuiCtrlFromHwnd(IdShortDefH1).OnEvent("Change", (*) => F_ShortcutChosen(IdShortDefH1))
-	for Box in [IdShortDefCB3, IdShortDefCB4, IdShortDefCB5, IdShortDefCB6]
+	for Box in [IdShortDefCB3, IdShortDefCB4, IdShortDefCB5]
 		GuiCtrlFromHwnd(Box).OnEvent("Click", (Ctrl, *) => F_ShortcutChosen(Ctrl.Hwnd))
-	for Box in [IdShortDefCB1, IdShortDefCB7, IdShortDefCB8]
-		GuiCtrlFromHwnd(Box).OnEvent("Click", (Ctrl, *) => F_WinModifierChosen(Ctrl.Hwnd))
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_WinModifierChosen(Hwnd)	;any Windows key, only the left one or only the right one: a new choice cancels the previous one
-{
-	global	;assume-global mode of operation
-	local	Box := 0
-	if (V1_GuiControlGet("", Hwnd))
-		for Box in [IdShortDefCB1, IdShortDefCB7, IdShortDefCB8]
-			if (Box != Hwnd)
-				V1_GuiControl("", Box, "0")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ShortcutChosen(Hwnd)	;the field for hotkeys or one of the boxes
@@ -120,7 +108,7 @@ F_ShortcutChosen(Hwnd)	;the field for hotkeys or one of the boxes
 	local	Box := 0
 	if (V1_GuiControlGet("", Hwnd) = "") or (V1_GuiControlGet("", Hwnd) = "0")	;it was cleared
 		return
-	for Box in [IdShortDefCB3, IdShortDefCB4, IdShortDefCB5, IdShortDefCB6]
+	for Box in [IdShortDefCB3, IdShortDefCB4, IdShortDefCB5]
 		if (Box != Hwnd)
 			V1_GuiControl("", Box, "0")
 	if (Hwnd != IdShortDefH1)
@@ -131,8 +119,9 @@ F_ReadShortcut(Which)	;from the window. "none" = nothing was entered, "" = it ca
 {
 	global	;assume-global mode of operation
 	local	Key := V1_GuiControlGet("", IdShortDefH1), Boxes := [], Name := "", Hwnd := 0, Other := "", New := ""
+		,	IsLeft := V1_GuiControlGet("", IdShortDefCB7) = 1, IsRight := V1_GuiControlGet("", IdShortDefCB8) = 1, Win := IsLeft and IsRight ? "#" : IsLeft ? "<#" : IsRight ? ">#" : ""	;both boxes: any of both Windows keys
 
-	for Name, Hwnd in Map("CapsLock", IdShortDefCB4, "NumLock", IdShortDefCB5, "RWin", IdShortDefCB6, "ScrollLock", IdShortDefCB3)
+	for Name, Hwnd in Map("CapsLock", IdShortDefCB4, "NumLock", IdShortDefCB5, "ScrollLock", IdShortDefCB3)
 		if (V1_GuiControlGet("", Hwnd))
 			Boxes.Push(Name)
 	if (Key != "") and (Boxes.Length)
@@ -141,11 +130,15 @@ F_ReadShortcut(Which)	;from the window. "none" = nothing was entered, "" = it ca
 		return F_ShortcutProblem(TransA["Sorry, it's not allowed to use combination of Caps Lock, Scroll Lock and Num Lock for the same purpose."])
 	if (Boxes.Length)
 		Key := Boxes[1]
-	if (Key = "")
+	if (Key = "") and (Win = "")
 		return "none"
+	if (Key = "") and (Which != "TriggerDef")
+		return F_ShortcutProblem(F_Text("A Windows key alone cannot be used here. Enter also another key in the field."))
+	if (Key = "") and (Win = "#")
+		return F_ShortcutProblem(F_Text("If no other key is entered, only one of both Windows keys can be used. Leave only one of them ticked."))
 	if (Which = "TriggerDef") and (InStr(Key, "^"))
 		return F_ShortcutProblem(F_Text("Ctrl cannot be used here, because the typed text is forgotten when Ctrl is pressed."))
-	New := Key = "RWin" ? "~RWin" : (V1_GuiControlGet("", IdShortDefCB2) ? "~" : "") . (V1_GuiControlGet("", IdShortDefCB1) ? "#" : V1_GuiControlGet("", IdShortDefCB7) ? "<#" : V1_GuiControlGet("", IdShortDefCB8) ? ">#" : "") . Key	;the right Windows key still opens the menu Start
+	New := Key = "" ? (IsLeft ? "~LWin" : "~RWin") : (V1_GuiControlGet("", IdShortDefCB2) ? "~" : "") . Win . Key	;a Windows key alone still opens the menu Start
 	for Other in F_ShortcutList()
 		if (Other != Which) and (F_SameShortcut(ini_HK_%Other%, New))
 			return F_ShortcutProblem(F_Text("This shortcut is already used:") . A_Space . TransA[F_ShortcutList()[Other].Text] . ".")

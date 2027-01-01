@@ -545,13 +545,13 @@ They can be changed in the menu *Configuration* → *Shortcut (hotkey) definitio
 
 **Key to trigger a definition.** Most definitions wait for a trigger character: space, comma, full stop and so on. If you do not want any character after the hotstring, you can use a separate key instead. Choose it in *Shortcut (hotkey) definitions* → *Key to trigger definition*. It can be nearly any key, e.g. *F8*, *Insert*, *Pause* or *Shift + F8*:
 
-- The right Windows key alone has its own checkbox, because it cannot be typed into the field. Use either the box or the field.
+- A Windows key alone can be used, too: tick *Left Win key modifier* or *Right Win key modifier* and leave the field empty (*None*). The menu *Start* opens as usual. The right one is better, because nearly nobody uses it for other shortcuts.
 - Combinations with *Ctrl* are not possible: *Ctrl* makes the application forget the typed text.
 - A key which already has another function in this list is refused.
 
 The whole list of hotkeys of the application: menu *Application* → *Application hotkeys*.
 
-**Windows keys.** A combination with a Windows key is chosen with one of three checkboxes: *Windows key modifier* (any of both keys), *Left Windows key modifier* or *Right Windows key modifier* (only this one). So *Left Win + Z* and *Right Win + Z* can have different functions.
+**Windows keys.** They cannot be typed into the field, so there are two boxes: *Left Win key modifier* and *Right Win key modifier*. Tick one of them, and only this key works. Tick both, and any of them can be pressed, as in the default shortcuts. So *Left Win + Z* and *Right Win + Z* can have different functions.
 
 ![Shortcut definition](docs/pictures/shortcut.png)
 
@@ -1055,7 +1055,7 @@ What happens then:
 | Downloaded as a .zip file | *Update now* |
 | Made with Git | `git pull`. *Update now* refuses to change it, because your own changes could be lost. |
 | Executable file (.exe) | Update the script, then convert it again: *Application* → *Convert to executable (.exe)*. |
-| Older than 4.3.0 | Once by hand: exit *Hotstrings*, unpack the folder *v2* from the [.zip file](https://github.com/mslonik/Hotstrings/archive/HEAD.zip) and replace the old files. |
+| Older than 4.2.0 | Once by hand: exit *Hotstrings*, unpack the folder *v2* from the [.zip file](https://github.com/mslonik/Hotstrings/archive/HEAD.zip) and replace the old files. |
 
 **Back to the previous version:** exit *Hotstrings*, delete the folders *lib*, *src*, *InputHookManager* and the file *HotstringsV2.ahk*, then move everything from the folder *Previous version* to their place.
 
@@ -1221,7 +1221,7 @@ They do not touch your settings and libraries. The second and third one need Pyt
 
 - `powershell -ExecutionPolicy Bypass -File v2\tests\RunAll.ps1`: unit tests.
 - `powershell -ExecutionPolicy Bypass -File v2\tests\app\RunApp.ps1 -Libraries <folder with .csv files>`: the whole application in an isolated copy, windows are displayed outside of the screen.
-- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 180` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ, shortcut window), `steps_silent.ahk` (silent mode), `steps_start.ahk` and `steps_start_app.ahk` (the first start, both answers), `steps_picture.ahk` (pictures), `steps_excluded.ahk` (excluded programs), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
+- The same with `-Steps steps_layers.ahk` (layers), `steps_windows.ahk` (all buttons and keys), `steps_styling.ahk` (styling of tips), `steps_colors.ahk` (colors), `steps_close.ahk` and `steps_close_styling.ahk` with `-TimeLimit 180` (buttons *Apply*, *Close*, *Cancel*), `steps_apphot.ahk` (menu *Application*, shortcuts), `steps_main.ahk` (layout of the main window), `steps_menus.ahk` with `-TimeLimit 90` (positions *enable* and *disable*, signs ⓘ), `steps_shortcuts.ahk` with `-TimeLimit 90` (window *Shortcut (hotkey) definition*), `steps_silent.ahk` (silent mode), `steps_start.ahk` and `steps_start_app.ahk` (the first start, both answers), `steps_picture.ahk` (pictures), `steps_excluded.ahk` (excluded programs), `steps_speed.ahk` (speed), `steps_pictures.ahk` (pictures for this page) or `steps_net.ahk` (downloads).
 
 </details>
 

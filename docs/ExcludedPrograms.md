@@ -1,6 +1,6 @@
 # Design: excluded programs
 
-State: **approved by the author on 2027-01-01, done in version 4.3.0.** Requests: issues 43 and 44 on GitHub. How to use it: [ReadMe](../README.md#excluded-programs).
+State: **approved by the author on 2027-01-01, done in version 4.2.0.** Requests: issues 43 and 44 on GitHub. How to use it: [ReadMe](../README.md#excluded-programs).
 
 ## 1. What the users want
 
