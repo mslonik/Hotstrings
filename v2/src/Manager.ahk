@@ -78,7 +78,7 @@ F_OnManagerKeyDown(Vk, Sc, IsPhysical)
 		if (IsPhysical)
 			F_PhysicalKeyDown(GetKeyName(Format("vk{:x}sc{:x}", Vk, Sc)))
 	}
-	else	;arrows, Home, End, PgUp, PgDn, Insert, Delete, Esc
+	else if (!F_IsTriggerKey(Vk))	;arrows, Home, End, PgUp, PgDn, Insert, Delete, Esc
 		F_ForgetText()
 	F_CatchKeys()
 	Critical("Off")

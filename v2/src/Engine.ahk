@@ -185,71 +185,7 @@
 	AppsKey::return	;blocks default context menu for Edit fields
 #HotIf
 
-;section of build-in hotstrings (system wide!)
-:*:hshelp/::										;run web browser and enter Hotstrings application help on Github.
-{
-global
-	F_GuiAboutLink1()
-return
-}
-
-:*:hsquit/::
-:*:hsstop/::
-:*:hsexit/::										;exit Hotststrings application
-{
-global
-	F_Exit()
-return
-}
-
-:*:hstoggle/::										;toggle triggerstring tips
-:*:hstrig/::										;toggle triggerstring tips
-{
-global
-	ini_TTTtEn := !ini_TTTtEn, F_ResumeTips()
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Triggerstring tips  are now"] . A_Space . (ini_TTTtEn ? TransA["ENABLED"] : TransA["DISABLED"]) . ".")
-	if (ini_TTTtEn)
-	{
-		v_InputString := ""
-		F_ResetRecognition()
-	}
-return
-}
-
-:*:hsenable/::
-{
-global
-	F_SuspendTipsAndHotkeys("enable")
-return
-}
-
-:*:hsdisable/::
-{
-global
-	F_SuspendTipsAndHotkeys("disable")
-return
-}
-
-:*:hssuspend/::									;toggle suspend hotstrings and triggerstrings
-{
-global
-	F_SuspendTipsAndHotkeys()
-return
-}
-
-:*:hsrestart/::									;reload into default mode of operation
-:*:hsreload/::										;reload into default mode of operation
-{
-global
-	F_ReloadApplication()
-return
-}
-:*:hsstats/::										;show application statistics
-{
-global
-	F_AppStats()
-return
-}
+;hotstrings of the application (hshelp/ etc.): see AppHot.ahk
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 return
 ~*LShift::
@@ -397,12 +333,6 @@ return
 
 ; ------------------------- SECTION OF FUNCTIONS --------------------------------------------------------------------------------------------------------------------------------------------
 
-F_InternalHot()
-{
-	global	;assume-global mode of operation
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Application hotstrings"] . "." . A_Space . TransA["All of them are `"immediate execute`" (*)"] . "`n" . TransA["and active in whole operating system (any window)"] . ":"										. "`n" . "`n`n" . F_Column("hshelp/", 2) . TransA["run web browser, enter Hotstrings webpage"]					 	. "`n" . F_Column("hsstop/", 2) . TransA["exit Hotstrings application"]				 					. "`n" . F_Column("hsquit/", 2) . TransA["exit Hotstrings application"]				 					. "`n" . F_Column("hsexit/", 2) . TransA["exit Hotstrings application"]				 					. "`n" . F_Column("hstoggle/", 2) . TransA["toggle triggerstrings tips and hotstrings"]						. "`n" . F_Column("hssuspend/", 2) . TransA["suspend triggerstrings tips and hotstrings"]						. "`n" . F_Column("hsdisable/", 2) . TransA["disable triggerstring tips and hotstrings"]						. "`n" . F_Column("hsenable/", 2) . TransA["enable triggerstring tips and hotstrings"]						. "`n" . F_Column("hsrestart/", 2) . TransA["reload Hotstrings application"]									. "`n" . F_Column("hsreload/", 2) . TransA["reload Hotstrings application"]									. "`n" . F_Column("hsstats/", 2) . TransA["show application statistics"]									. "`n" . "`n`n" . TransA["Application hotkeys"] . ":"																		. "`n" . F_Column("Ctrl + Win + H", 2) . TransA["show main application GUI"])
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_IsItEdit()
 {
 	global	;assume-global mode of operation
@@ -607,6 +537,8 @@ F_OneCharPressed(ih, Char)
 		; . "f_EC:" . f_EndCharDetected . A_Space 
 		; . "Char:" . Char . "|" 
 		; . "`n"
+	if (f_EndChar) and (Char != A_Space)	;the space made by the trigger key did not trigger anything, so it concerns only the previous word
+		f_EndChar := false
 	if (WinActive("ahk_id" TT_C4Hwnd)) or (WinExist("ahk_id" HMenuCLIHwnd)) or (WinExist("ahk_id" HMenuAHKHwnd))	;to quickly exit default / higher priority part of script processing next pressed character. just after that part the hotkeys are processed.
 		return
 
@@ -2167,7 +2099,7 @@ F_ProcessRWin()
 
 	if (ini_RWin_EndChar) and (v_InputString != "") and (v_InputString != " ")	;if v_InputString is empty or contains only single space, then additional space will not be backfeeded
 	{
-		SendLevel(ini_SendLevel)	;send it back to Hotstrings2.exe
+		SendLevel(Max(1, ini_SendLevel))	;level 0 would not be recognized
 		Send("{Space}")		;backfeed space what triggers definitions.
 		SendLevel(0)
 		f_EndChar := true

@@ -79,15 +79,6 @@ F_Column(Label, Column)	;label and as many tabs as necessary to reach the column
 	return Label
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_AppStats()
-{
-	global	;assume-global mode of operation
-	local	TimeNow := A_Now, HowManyHours := TimeNow, HowManyMinutes := TimeNow
-	HowManyHours := DateDiff((HowManyHours != "" ? HowManyHours : A_Now), (AppStartTime != "" ? AppStartTime : A_Now), "Hours")
-	HowManyMinutes := DateDiff((HowManyMinutes != "" ? HowManyMinutes : A_Now), (AppStartTime != "" ? AppStartTime : A_Now), "Minutes")
-	V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["Application statistics"] . ":" . "`n`n" . F_Column(TransA["Start-up time"], 4) . SubStr(AppStartTime, 1, 4) . "-" . SubStr(AppStartTime, 5, 2) . "-" . SubStr(AppStartTime, 7, 2) . A_Space . SubStr(AppStartTime, 9, 2) . ":" . SubStr(AppStartTime, 11, 2) . "`n" . F_Column(TransA["Current time"], 4) . SubStr(TimeNow, 1, 4) . "-" . SubStr(TimeNow, 5, 2) . "-" . SubStr(TimeNow, 7, 2) . A_Space . SubStr(TimeNow, 9, 2) . ":" . SubStr(TimeNow, 11, 2) . "`n" . F_Column(F_Text("Application has been running for"), 4) . HowManyHours . A_Space . "h" . A_Space . F_Text("and") . A_Space . Mod(HowManyMinutes, 60) . A_Space . "min." . "`n`n" . F_Column(TransA["Number of loaded d(t, o, h)"], 4) . v_TotalHotstringCnt . "`n" . F_Column(TransA["Number of fired hotstrings"], 4) . v_LogCounter . "`n" . F_Column(TransA["Cumulative gain [characters]"], 4) . v_CntCumGain . "`n" . F_Column(TransA["Logging of d(t, o, h)"], 4) . (ini_THLog ? TransA["yes"] : TransA["no"]))
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_ToggleTt()
 {
 	global	;assume-global mode of operation
@@ -376,6 +367,7 @@ F_MenuLogEnDis()
 		}
 		V1_IniWrite(ini_THLog, ini_HADConfig, "Configuration", "THLog")
 	}
+	V1_Menu("AppSubmenu", ini_THLog ? "Check" : "UnCheck", TransA["Log triggered hotstrings"])
 	if (ini_THLog) ;If logging is enabled, prepare new folder and create file named as specified in the following pattern.
 	{	
 		v_LogFileName := v_ScriptDir . "\" . "Log" . "\" . A_YYYY . A_MM . A_DD . "_" . "HotstringsLog" . ".txt"
@@ -900,26 +892,5 @@ HideTrayTip()
         Sleep(200)  ; It may be necessary to adjust this sleep.
         V1_Menu("Tray", "Icon")
     }
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_MenuTriggerRWin()
-{
-	global	;assume-global mode of operation
-
-	if (V1_A_ThisMenuItem) ;if user selected menu, then toggle, so if this function is called from within script, this statement isn't true
-	{
-		ini_RWin_EndChar := !ini_RWin_EndChar
-		V1_IniWrite(ini_RWin_EndChar, ini_HADConfig, "Configuration", "RWin_EndChar")
-	}	
-	if (ini_RWin_EndChar)
-	{
-		V1_Menu("Configuration", "Check", TransA["Key to trigger definition"] . "`t" . TransA["Right Windows Key"])
-		V1_Hotkey("~RWin", "F_ProcessRWin", "On")
-	}	
-	else
-	{
-		V1_Menu("Configuration", "UnCheck", TransA["Key to trigger definition"] . "`t" . TransA["Right Windows Key"])
-		V1_Hotkey("~RWin", "F_ProcessRWin", "Off")
-	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

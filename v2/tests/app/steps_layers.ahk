@@ -130,6 +130,15 @@ CaughtKeys()	;Tab and Enter have to wait only if they would end a triggerstring 
 	F_ModifyHDef("zzt``t", "*Z", "done", "SI", false, "AcademicDegrees"), F_ModifyHDef("zzb``t", "B0*", "text", "SI", false, "AcademicDegrees")
 }
 Step("Tab and Enter wait only if they are needed", CaughtKeys)
+TriggerKeyKeepsText()	;e.g. Insert: usually the program forgets the text after it, because the cursor may be moved
+{
+	global
+	local Old := ini_HK_TriggerDef, Key, n
+	for Key, n in Map("Insert", 2, "#Insert", 2, "none", 0, "~Insert", 0, "F8", 0, "+Home", 0)
+		ini_HK_TriggerDef := Key, F_ForgetText(), o_Client.Key("z"), o_Client.Key("z"), F_OnManagerKeyDown(0x2D, 0x152, 1), Expect(StrLen(o_Layers.Text), n, "key " Key)
+	ini_HK_TriggerDef := Old, F_ForgetText(), Screen := ""
+}
+Step("the trigger key keeps the text", TriggerKeyKeepsText)
 Step("api. cat", () => Types("api. cat", "Application Programming Interface. Cat", "Api. cat", "Application Programming Interface. Cat", "API, cat", "APPLICATION PROGRAMMING INTERFACE, cat", "rapi. cat", "rapi. Cat"))
 Step("exceptions", () => Types("np. cat", "np. cat", "godz. cat", "godz. cat", "end. cat", "end. Cat"))
 Step("order 1, 2, 3 and the common text", () => Types("yes[ cat] dog", "yes! Cat? Dog", "api[ cat", "Application Programming Interface! Cat", "a---b", "a_b", "a; b;; c", "a:b; c"))
@@ -363,5 +372,5 @@ Reimport()	;a changed .csv file stays in its layer
 	FileAppend("*?Z‖[[‖SI‖En‖x‖`r`n", ini_HADL "\Keys.csv", "UTF-8"), F_ImportChangedLibraries("menu"), Expect(o_Store.Layer("Keys"), 3), Expect(o_Layers.List[3].Count(), 6), Types("yes[ cat", "yes! Cat")
 }
 Step("import keeps the layer", Reimport)
-Counting() => (Told("Application statistics", F_AppStats), Expect(v_LogCounter > 50, 1), v_LogCounter " hotstrings")
+Counting() => (InfoWindow("Application statistics", F_AppStats), Expect(v_LogCounter > 50, 1), v_LogCounter " hotstrings")
 Step("statistics", Counting)

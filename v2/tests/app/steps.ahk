@@ -65,6 +65,23 @@ Told(Text, Fn, Phrases*)	;message boxes displayed by the function contain (or wi
 			throw Error("message: [" Phrase "] in [" All "]", -1)
 	return StrReplace(Trim(All, "`n"), "`n", " / ")
 }
+InfoWindow(Title, Fn)	;runs Fn, returns texts of the window "HotstringsV2: Title" as "left: right" lines, and closes it
+{
+	local h, c, X, Y, At := Map(), Text := "", Key, R
+	Fn(), T_Settle()
+	for h in WinGetList("ahk_class AutoHotkeyGUI ahk_pid " DllCall("GetCurrentProcessId"))
+		if (WinGetTitle(h) == "HotstringsV2: " Title and IsShown(h))
+		{
+			for c in WinGetControlsHwnd(h)
+				if (WinGetClass(c) = "Static" and !(WinGetStyle(c) & 3 = 3 or WinGetStyle(c) & 0xE = 0xE))
+					WinGetPos(&X, &Y, , , c), At[Y] := At.Has(Y) ? At[Y] ": " ControlGetText(c) : ControlGetText(c)
+			for Key, R in At
+				Text .= R "`n"
+			WinClose(h), Sleep(30)
+			return Text
+		}
+	throw Error("there is no window " Title, -1)
+}
 Saved(Section, Key) => V1_IniRead(ini_HADConfig, Section, Key)
 global T_Steps := 0, T_Always := ""
 T_Log("started, definitions: " v_TotalHotstringCnt)

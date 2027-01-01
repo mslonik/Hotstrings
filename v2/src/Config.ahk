@@ -114,6 +114,7 @@ F_LoadConfiguration()
 		ini_HotstringUndo 		:= true
 		V1_Iniwrite(ini_HotstringUndo, ini_HADConfig, "Configuration", "HotstringUndo")
 	}
+	F_LoadTriggerKey()
 	ini_ShowIntro				:= true
 	ini_ShowIntro := V1_IniRead(ini_HADConfig, "Configuration", "ShowIntro", A_Space)	;To store a blank value (empty string), specify % A_Space.
 	if (ini_ShowIntro = "")	;thanks to this trick existing Config.ini do not have to be erased if new configuration parameters are added.
@@ -406,70 +407,12 @@ F_ParseHotkey(WhichItem, space*)
 		ShortcutLong := StrReplace(ShortcutLong, "SCROLLLOCK", "ScrollLock", A_StringCaseSense)
 		ShortcutLong := StrReplace(ShortcutLong, "CAPSLOCK", "CapsLock", A_StringCaseSense)
 		ShortcutLong := StrReplace(ShortcutLong, "NUMLOCK", "NumLock", A_StringCaseSense)
+		ShortcutLong := StrReplace(ShortcutLong, "RWIN", TransA["Right Windows Key"], A_StringCaseSense)
 		A_StringCaseSense := false
 	}
 	else
 		ShortcutLong := "None"
 	return ShortcutLong
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_InterpretNewDynHK(WhichHK)
-{
-	global	;assume-global mode of operation
-	local	DynVarRef1 := "", DynVarRef2 := "", WindowKey := false, TildeKey := false, vCapsLock := false , vScrollLock := false, vNumLock := false, WhichHotkey := ""
-
-	DynVarRef1 := "ini_HK_" . WhichHK
-,	DynVarRef2 := "HK_" . WhichHK
-	WindowKey := V1_GuiControlGet("", IdShortDefCB1)
-	TildeKey := V1_GuiControlGet("", IdShortDefCB2)
-	vScrollLock := V1_GuiControlGet("", IdShortDefCB3)	;ScrollLock
-	vCapsLock := V1_GuiControlGet("", IdShortDefCB4)	;CapsLock
-	vNumLock := V1_GuiControlGet("", IdShortDefCB5)	;NumLock
-	WhichHotkey := V1_GuiControlGet("", IdShortDefH1)	;hotkey edit field
-
-	if (WhichHotkey and vCapsLock) or (WhichHotkey and vScrollLock) or (WhichHotkey and vNumLock)
-		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["Sorry, it's not allowed to use ordinary hotkey combined with Caps Lock or Scroll Lock or Num Lock."] . "`n`n"  . TransA["Please try again."])
-	if (WhichHotkey)
-	{
-		%DynVarRef1% := WhichHotkey
-		if (WindowKey)
-			%DynVarRef1% := "#" . %DynVarRef1%
-		if (TildeKey)
-			%DynVarRef1% := "~" . %DynVarRef1%
-	}
-	if (vCapsLock and vScrollLock) or (vCapsLock and vNumLock) or (vScrollLock and vNumLock) or (vCapsLock and vScrollLock and vNumLock) ;impossible to have both settings at the same time
-		V1_MsgBox("48", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["warning"], TransA["Sorry, it's not allowed to use combination of Caps Lock, Scroll Lock and Num Lock for the same purpose."] . "`n`n"  . TransA["Please try again."])
-	if (vCapsLock or vScrollLock or vNumLock)
-	{
-		if (vScrollLock)
-		{
-			%DynVarRef1% := "ScrollLock"
-			V1_GuiControl("", IdShortDefH1, "`"none`"")
-		}
-		if (vCapsLock)
-		{
-			%DynVarRef1% := "CapsLock"
-			V1_GuiControl("", IdShortDefH1, "`"none`"")
-		}
-		if (vNumLock)
-		{
-			%DynVarRef1% := "NumLock"
-			V1_GuiControl("", IdShortDefH1, "`"none`"")
-		}
-		if (WindowKey)
-			%DynVarRef1% := "#" . %DynVarRef1%
-		if (TildeKey)
-			%DynVarRef1% := "~" . %DynVarRef1%
-	}
-	if (!WhichHotkey) and (!vCapsLock) and (!vScrollLock) and (!vNumLock)
-		%DynVarRef1% := "none"
-	if (%DynVarRef1% != "")
-		V1_IniWrite(%DynVarRef1%, ini_HADConfig, "Configuration", DynVarRef2)
-	else
-	{
-		%DynVarRef1% := "none"
-		V1_IniWrite(%DynVarRef1%, ini_HADConfig, "Configuration", DynVarRef2)
-	}
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_UpdateStateOfLockKeys(ini_HK_ToggleTt, ini_TTTtEn)
@@ -827,6 +770,7 @@ F_CheckCreateConfigIni()
 	HADConfig=
 	HADL=
 	RWin_EndChar=0
+	HK_TriggerDef=none
 	SendLevel=1
 	MinSendLevel=1
 	RestartShiftFunctions=0
@@ -1085,7 +1029,60 @@ Application											= A&pplication
 Application has been running for						= Application has been running for
 Application hotkeys										= Application hotkeys
 Application hotstrings									= Application hotstrings
-Application hotstrings && hotkeys							= Application hotstrings && hotkeys
+Application hotstrings and hotkeys were saved to the file:		= Application hotstrings and hotkeys were saved to the file:
+Function		= Function
+Hotkey		= Hotkey
+Number of hotstrings		= Number of hotstrings
+Number of triggerstrings		= Number of triggerstrings
+The file could not be saved:		= The file could not be saved:
+Where it works		= Where it works
+add or change a definition		= add or change a definition
+any window		= any window
+choose a position		= choose a position
+clear all fields		= clear all fields
+clipboard delay		= clipboard delay
+close the menu and leave the triggerstring		= close the menu and leave the triggerstring
+close the window		= close the window
+copy the clipboard into the field Enter hotstring, if the main window is open		= copy the clipboard into the field Enter hotstring, if the main window is open
+delete the selected definition, if the table is active		= delete the selected definition, if the table is active
+erase the next word		= erase the next word
+erase the previous word		= erase the previous word
+fields for text		= fields for text
+go to the sandbox		= go to the sandbox
+go to the table with definitions		= go to the table with definitions
+help: hotstrings of AutoHotkey		= help: hotstrings of AutoHotkey
+help: this application		= help: this application
+hide triggerstring tips		= hide triggerstring tips
+hotstring menu		= hotstring menu
+large or small window		= large or small window
+left or middle mouse button		= left or middle mouse button
+list of these keys		= list of these keys
+main window		= main window
+move the definition		= move the definition
+move to another position or field		= move to another position or field
+next or previous hotstring		= next or previous hotstring
+next or previous triggerstring		= next or previous triggerstring
+next position		= next position
+none		= none
+open the main window		= open the main window
+open the selected definition in the main window		= open the selected definition in the main window
+previous position		= previous position
+restart the application		= restart the application
+save and close		= save and close
+save position and size of the window		= save position and size of the window
+search		= search
+search window		= search window
+show or hide the sandbox		= show or hide the sandbox
+static window with tips		= static window with tips
+suspend or activate all hotstrings		= suspend or activate all hotstrings
+suspend or activate tips		= suspend or activate tips
+switch triggerstring tips on or off		= switch triggerstring tips on or off
+trigger a definition without a trigger character		= trigger a definition without a trigger character
+undo the last triggered hotstring		= undo the last triggered hotstring
+wheel		= wheel
+window Clipboard delay		= window Clipboard delay
+window Move definition		= window Move definition
+write the selected position		= write the selected position
 Application language changed to:						= The language of the application has been changed to:
 Application mode										= Application mode
 Application statistics									= Application statistics
@@ -1291,7 +1288,9 @@ is empty at the moment.									= is empty at the moment.
 Introduction											= Introduction
 It means other script threads are still running. Triggerstring tips are off for your convenience.	= The application keeps running. Triggerstring tips are switched off as well.
 It means triggerstring tips state is restored and hotstring definitions will be triggered as usual.	= They are triggered as usual, and triggerstring tips are restored to their previous state.
+Ctrl cannot be used here, because the typed text is forgotten when Ctrl is pressed.		= Ctrl cannot be used here, because the typed text is forgotten when Ctrl is pressed.
 Key to trigger definition								= Key to trigger definition
+This shortcut is already used:		= This shortcut is already used:
 Layer	= Layer
 Layer {1}	= Layer {1}
 Layer is active	= Layer is active
@@ -1343,7 +1342,6 @@ No libraries have been found!								= No libraries have been found!
 Non-existing or corrupted file.							= The file does not exist or is corrupted.
 Not Case-Conforming (C1)									= Not Case-Conforming (C1)
 Number of fired hotstrings								= Number of triggered hotstrings
-Number of loaded d(t, o, h)								= Number of loaded definitions
 of													= of
 OK													= &OK
 olive												= olive
@@ -1430,7 +1428,6 @@ show application statistics								= show the statistics
 Show intro											= Show intro
 Show Introduction window after application is restarted?	= Show the Introduction window at startup
 Show library header										= Show library header
-show main application GUI								= open the main window
 Show Sandbox											= Show Sandbox
 Events: signalling										= Events: signaling
 silent													= silent
@@ -1521,7 +1518,6 @@ to the file											= to the file
 toggle triggerstrings tips and hotstrings				= switch triggerstring tips on or off
 Toggle main GUI										= Toggle main GUI
 Toggle trigger characters (↓ or EndChars)					= &Toggle trigger characters (↓ or EndChars)
-Toggle triggerstring tips								= Toggle triggerstring tips
 Tooltip: "Hotstring was triggered"						= Tooltip: "Hotstring was triggered"
 Tooltip: "Undid the last hotstring"						= Tooltip: "Undid the last hotstring"
 Tooltip enable											= Enable tooltip
@@ -1607,9 +1603,9 @@ TI_LibStats												= Three numbers: `n`n1) definitions in the selected libra
 F_HK_CallGUIInfo										= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one.`n`nIt opens the main window of Hotstrings, even if the window is minimized or hidden.
 F_HK_GeneralInfo										= You can enter any combination of Shift, Ctrl and Alt with another key. `nTo add the Windows key, use the separate checkbox.
 F_HK_ClipCopyInfo										= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one. `n`nIf the main window of Hotstrings exists (it may be minimized), this shortcut copies the content of the clipboard to the field "Enter hotstring". `nIn this way you can prepare a new definition much faster.
+F_HK_TriggerDefInfo										= If you press this key after a triggerstring, the definition is triggered, as if you had typed a trigger character, e.g. a space. The character itself is not written.`n`nExample: definition btw → by the way. Type btw and press this key: you get by the way, without a space after it.`n`nTo switch it off, clear the field (Backspace), leave all boxes empty and press "Apply new hotkey".
 F_HK_UndoInfo											= Note: this shortcut works in the whole operating system. Before you change it, make sure that no other application uses the new one.`n`nIt undoes the last hotstring. The result depends on the position of the caret.
 F_HK_TildeModInfo										= If this option is selected, the key also keeps its original function: it is not hidden from the operating system.
-F_HK_ToggleTtInfo										= Switches triggerstring tips on and off. Tip: use Scroll Lock or Caps Lock for this purpose.
 T_HMenuPosition											= Choose where the hotstring menu is displayed.`n`nWarning: some applications do not report the position of the caret. `nIn such a case the menu is displayed at the cursor.
 T_SBackgroundColorInfo									= Select one of the 16 predefined HTML colors from the drop-down list, `nor type an RGB value in hexadecimal form (e.g. FF0000 for red) in the field next to it. `nThe field always shows the value of the selected color. If you change it, the list shows "custom". `nThe selected color is used as the background of the on-screen menu.
 T_STypefaceColor										= Select one of the 16 predefined HTML colors from the drop-down list, `nor type an RGB value in hexadecimal form (e.g. FF0000 for red) in the field next to it. `nThe field always shows the value of the selected color. If you change it, the list shows "custom". `nThe selected color is used as the font color of the on-screen menu.

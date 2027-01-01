@@ -309,7 +309,7 @@ Statistics()
 	global	AppStartTime, T_Messages
 	local	Old := AppStartTime, Before := v_LogCounter
 	Expect(ini_THLog, 0), Fire(":*Z:akpia/", "tekst", "SI", "akpia/"), Expect(v_LogCounter, Before + 1), MenuKeys("<0>one {+}", "MSI", "1"), Expect(v_LogCounter, Before + 2), F_RunApplication("x.exe", false, "R"), Expect(v_LogCounter, Before + 3)
-	AppStartTime := DateAdd(A_Now, -65, "Minutes"), Told("Application statistics", F_AppStats), T_Messages := RegExReplace(T_Messages, "`t+", ": "), Expect(InStr(T_Messages, "Number of triggered hotstrings: " Before + 3) > 0, 1, T_Messages), Expect(InStr(T_Messages, "running for: 1 h and 5 min.") > 0, 1, T_Messages), AppStartTime := Old
+	AppStartTime := DateAdd(A_Now, -65, "Minutes"), T_Messages := InfoWindow("Application statistics", F_AppStats), Expect(InStr(T_Messages, "Number of triggered hotstrings: " Before + 3) > 0, 1, T_Messages), Expect(InStr(T_Messages, "running for: 1 h and 5 min.") > 0, 1, T_Messages), AppStartTime := Old
 }
 Step("statistics", Statistics)
 Step("built-in list", F_InternalHot)
@@ -523,7 +523,7 @@ Shortcut(Text, Variable, Default, New, Win, Tilde, Shown)	;change of one shortcu
 		if (InStr(Item, Text) = 1)
 			break
 	V1_SetVar("V1_A_ThisMenuItem", Text "`t" F_ParseHotkey(Default, "space")), V1_SetVar("V1_A_Gui", "HS3"), F_GuiShortDef(V1_A_ThisMenuItem)
-	V1_GuiControl("", IdShortDefH1, New), V1_GuiControl("", IdShortDefCB1, Win), V1_GuiControl("", IdShortDefCB2, Tilde), F_ShortDefB1_SaveHotkey()
+	V1_GuiControl("", IdShortDefH1, New), F_ShortcutChosen(IdShortDefH1), V1_GuiControl("", IdShortDefCB1, Win), V1_GuiControl("", IdShortDefCB2, Tilde), F_ShortDefB1_SaveHotkey()
 	Expect(%Variable%, Full), Expect(V1_IniRead(ini_HADConfig, "Configuration", Setting), Full), Expect(InMenu(Text "`t" Shown), 1, "menu"), Expect(T_Keys.Get(StrReplace(Full, "~"), 0), 1, "new one is active")
 	if (Default != "none")
 		Expect(T_Keys[StrReplace(Default, "~")], 0, "old one is not active")
@@ -543,7 +543,48 @@ InMenu(Item)
 Step("shortcut: main window", () => Shortcut(TransA["Call Graphical User Interface"], "ini_HK_Main", c_dHK_CallGUI, "+^!F7", 0, 0, "Shift+Ctrl+Alt+F7"))
 Step("shortcut: clipboard", () => Shortcut(TransA["Copy clipboard content into `"Enter hotstring`""], "ini_HK_IntoEdit", c_dHK_CopyClip, "^!F7", 1, 1, "Win+Ctrl+Alt+F7"))
 Step("shortcut: undo", () => Shortcut(TransA["Undo the last hotstring"], "ini_HK_UndoLH", c_dHK_UndoLH, "^!F8", 0, 1, "Ctrl+Alt+F8"))
-Step("shortcut: tips", () => Shortcut(TransA["Toggle triggerstring tips"], "ini_HK_ToggleTt", c_dHK_ToggleTt, "+^F9", 0, 0, "Shift+Ctrl+F9"))
+ShortcutMenu()	;words of the user: 'Toggle triggerstring tips' should be removed, 'Key to trigger definition' should be moved here
+{
+	local Item, Names := "", All := ""
+	for Item in MenuItems(T_V1.Menus["Submenu1Shortcuts"])
+		Names .= "|" RegExReplace(Item, "`t.*")
+	Expect(Names, "|Call Graphical User Interface|Copy the content of the clipboard into `"Enter hotstring`"|Undo the last hotstring|Key to trigger definition", "shortcuts")
+	for Item in MenuItems(T_V1.Menus["Configuration"])
+		All .= "|" Item
+	Expect(InStr(All, "Key to trigger definition"), 0, "it is not in the menu Configuration any more")
+}
+Step("shortcuts: menu", ShortcutMenu)
+TriggerKey(New, Shown, Win := 0, Tilde := 0)	;any key of the keyboard
+{
+	global
+	ini_RWin_EndChar := false, ini_HK_TriggerDef := "none", F_UseShortcut("TriggerDef", "~RWin")
+	Shortcut("Key to trigger definition", "ini_HK_TriggerDef", c_dHK_TriggerDef, New, Win, Tilde, Shown), Expect(ini_RWin_EndChar, 1, "default one again")
+}
+Step("key to trigger a definition: F8", () => TriggerKey("F8", "F8")), Step("key to trigger a definition: Pause", () => TriggerKey("Pause", "PAUSE", 0, 1)), Step("key to trigger a definition: Win + Alt + D", () => TriggerKey("!d", "Win+Alt+D", 1))
+OpenShortcut(Text, Variable) => (V1_SetVar("V1_A_ThisMenuItem", Text "`t" F_ParseHotkey(%Variable%, "space")), V1_SetVar("V1_A_Gui", "HS3"), F_GuiShortDef(V1_A_ThisMenuItem))
+TriggerKeyWindow()
+{
+	global
+	local Name := "Key to trigger definition"
+	Expect(ini_HK_TriggerDef, "~RWin"), OpenShortcut(Name, "ini_HK_TriggerDef"), Expect(V1_GuiControlGet("", IdShortDefCB6), 1, "Right Windows Key is chosen"), Expect(V1_GuiControlGet("Visible", IdShortDefCB6), 1), Expect(InStr(ControlGetText(IdShortDefT3), "Right Windows Key") > 0, 1)
+	F_ShortDefB1_SaveHotkey(), Expect(ini_HK_TriggerDef, "~RWin", "nothing was changed"), Expect(T_Keys.Get("RWin", 0), 1)
+	OpenShortcut(Name, "ini_HK_TriggerDef"), V1_GuiControl("", IdShortDefCB6, 0), F_ShortDefB1_SaveHotkey(), Expect(ini_HK_TriggerDef, "none", "switched off"), Expect(ini_RWin_EndChar, 0), Expect(T_Keys["RWin"], 0), Expect(Saved("Configuration", "HK_TriggerDef"), "none"), Expect(InMenu(Name "`tNone"), 1)
+	OpenShortcut(Name, "ini_HK_TriggerDef"), V1_GuiControl("", IdShortDefH1, "^F8"), Told("Ctrl cannot be used here", F_ShortDefB1_SaveHotkey), Expect(ini_HK_TriggerDef, "none", "Ctrl: not accepted"), Expect(IsShown(ShortDefHwnd), 1, "another key can be chosen")
+	V1_GuiControl("", IdShortDefH1, "F8"), Press(IdShortDefCB6), Expect(V1_GuiControlGet("", IdShortDefH1), "", "the box cancels the field"), Press(IdShortDefCB3), Expect(V1_GuiControlGet("", IdShortDefCB6), 0, "the box cancels another box"), V1_GuiControl("", IdShortDefH1, "F8"), F_ShortcutChosen(IdShortDefH1), Expect(V1_GuiControlGet("", IdShortDefCB3), 0, "the field cancels the box")
+	V1_GuiControl("", IdShortDefCB6, 1), Told("cannot be combined", F_ShortDefB1_SaveHotkey), Expect(ini_HK_TriggerDef, "none", "two keys"), V1_GuiControl("", IdShortDefCB6, 0)
+	V1_GuiControl("", IdShortDefH1, "z"), V1_GuiControl("", IdShortDefCB1, 1), Told("already used", F_ShortDefB1_SaveHotkey), Expect(ini_HK_TriggerDef, "none", "Win + Z belongs to undo"), Expect(T_Keys["#z"], 1, "undo still works"), ShortDefGuiEscape()
+	OpenShortcut("Undo the last hotstring", "ini_HK_UndoLH"), Expect(V1_GuiControlGet("Visible", IdShortDefCB6), 0, "only for this function"), Expect(V1_GuiControlGet("", IdShortDefH1), "z", "present key is displayed"), ShortDefGuiEscape()
+	OpenShortcut(Name, "ini_HK_TriggerDef"), F_ShortDefB2_RestoreHotkey(), Expect(ini_HK_TriggerDef, "~RWin", "default"), ShortDefGuiEscape(), F_UseShortcut("TriggerDef", "none")
+}
+Step("key to trigger a definition: window", TriggerKeyWindow)
+OldSetting()	;Config.ini of version 4.1.0 and older: only yes or no
+{
+	global
+	local Value, Expected
+	for Value, Expected in Map("1", "~RWin", "0", "none")
+		V1_IniDelete(ini_HADConfig, "Configuration", "HK_TriggerDef"), ini_RWin_EndChar := Value, F_LoadTriggerKey(), Expect(ini_HK_TriggerDef, Expected, "RWin_EndChar=" Value), Expect(Saved("Configuration", "HK_TriggerDef"), Expected), Expect(ini_RWin_EndChar + 0, Value + 0)
+}
+Step("key to trigger a definition: setting of an older version", OldSetting)
 PublicLibraries()	;answer of GitHub
 {
 	local L := F_PublicLibrariesFrom('[{"name": "Forms\u0026Frameworks.csv","path": "x","size": 12,"_links": 1,"download_url": "https://x/Forms%26Frameworks.csv","type": "file"},{"name": "README.md","size": 5,"download_url": "https://x/README.md"},{"name": "..\\\\a.csv","size": 1,"download_url": "https://x/a.csv"},{"name":"B.csv","size":3,"download_url":"https://x/B.csv"}]')

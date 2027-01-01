@@ -140,6 +140,7 @@ global	v_SilentMode 			:= ""	 	; the only one parameter of Hotstrings app availa
 ,		c_dHK_CopyClip			:= "~^#c"				;global constant: default (d) hotkey (HK) for Copy to clipboard future hotstring content
 ,		c_dHK_CallGUI 			:= "#^h"				;global constant: default (d) hotkey (HK) for calling main application GUI
 ,		c_dHK_ToggleTt			:= "none"				;global constant: default (d) hotkey (HK) for toggling the triggestring tips
+,		c_dHK_TriggerDef		:= "~RWin"				;global constant: default key which triggers a definition (after the first start it is switched off)
 ,		c_AppDataLocal			:= SubStr(A_Desktop, 1, -7) . "AppData\Local"	;default location for folders of Hotstrings application: ;C:\Users\<User>\AppData\Local\. The same location is used in the NSIS installer.
 ,		IdTT_C4_LB1			:= 0					;in order to get rid of warnings in specific situation: file BOM is incorrect and user clicked somethint
 ,		IdTT_C4_LB2			:= 0					;in order to get rid of warnings in specific situation: file BOM is incorrect and user clicked somethint
@@ -216,6 +217,7 @@ F_LoadHTStyling()
 F_LoadUHStyling()
 F_LoadConfiguration()
 F_LoadLayers()					;InputHookManager
+F_CreateAppHotstrings()			;hshelp/ etc.
 F_LoadEndChars() ; Read from Config.ini values of EndChars. Modifies the set of characters used as ending characters by the hotstring recognizer.
 
 F_InitiateTrayMenus(v_SilentMode)
@@ -304,10 +306,7 @@ V1_Menu("FontTypeMenu", "Add", "Verdana", "F_FontType")
 V1_Menu("FontTypeMenu", "Check", c_FontType)
 V1_Menu("ConfGUI", "Add", TransA["Font type"], ":FontTypeMenu")
 
-V1_Menu("Submenu1Shortcuts", "Add", TransA["Call Graphical User Interface"] 				. "`t" . F_ParseHotkey(ini_HK_Main, 	"space"), "F_GuiShortDef")
-V1_Menu("Submenu1Shortcuts", "Add", TransA["Copy clipboard content into `"Enter hotstring`""] . "`t" . F_ParseHotkey(ini_HK_IntoEdit, "space"), "F_GuiShortDef")
-V1_Menu("Submenu1Shortcuts", "Add", TransA["Undo the last hotstring"] 					. "`t" . F_ParseHotkey(ini_HK_UndoLH, 	"space"), "F_GuiShortDef")
-V1_Menu("Submenu1Shortcuts", "Add", TransA["Toggle triggerstring tips"] 					. "`t" . F_ParseHotkey(ini_HK_ToggleTt, "space"), "F_GuiShortDef")
+F_ShortcutMenu()
 V1_Menu("Configuration", "Add", TransA["Shortcut (hotkey) definitions"], ":Submenu1Shortcuts")
 
 ;Warning: order of SubmenuEndChars have to be alphabetical. Keep an eye on it. This is because after change of language specific menu items are related with associative array which also keeps to alphabetical order.
@@ -358,8 +357,6 @@ V1_Menu("MinSendLevelSubm", "Add", "2", "F_SetMinSendLevel")
 V1_Menu("MinSendLevelSubm", "Add", "3", "F_SetMinSendLevel")
 V1_Menu("Configuration", "Add", TransA["Input (MinSendLevel) value"], ":MinSendLevelSubm")
 V1_Menu("MinSendLevelSubm", "Check", ini_MinSendLevel)
-V1_Menu("Configuration", "Add")
-V1_Menu("Configuration", "Add", TransA["Key to trigger definition"] . "`t" . TransA["Right Windows Key"], "F_MenuTriggerRWin")
 V1_Menu("Configuration", "Add")	;line separator
 V1_Menu("Configuration", "Add", F_Text("Use InputHookManager and layers"), "F_ToggleManager")
 V1_Menu("Configuration", "Add", F_Text("Layers configuration"), "F_GuiLayers")
@@ -403,7 +400,9 @@ V1_Menu("AppSubmenu", "Add", TransA["Triggerstring tips active"] . "`tF11", "F_S
 F_ShowTicks()
 V1_Menu("AppSubmenu", "Add", TransA["Exit"], "F_Exit")
 V1_Menu("AppSubmenu", "Add")	;To add a menu separator line, omit all three parameters.
-V1_Menu("AppSubmenu", "Add", TransA["Application hotstrings && hotkeys"], "F_InternalHot")
+V1_Menu("AppSubmenu", "Add", TransA["Application hotstrings"], "F_InternalHot")
+V1_Menu("AppSubmenu", "Add", TransA["Application hotkeys"], "F_ShowAppHotkeys")
+V1_Menu("AppSubmenu", "Add", F_Text("Save hotstrings and hotkeys to .txt"), "F_SaveAppHot")
 V1_Menu("AppSubmenu", "Add")	;To add a menu separator line, omit all three parameters.
 V1_Menu("AutoStartSub", "Add", TransA["Default mode"], "F_AddToAutostart")
 V1_Menu("AutoStartSub", "Add", TransA["Silent mode"], "F_AddToAutostart")
@@ -440,9 +439,8 @@ V1_Menu("ListView1_ContextMenu", "Add", TransA["Move definition to another libra
 V1_Menu("ListView1_ContextMenu", "Add", TransA["Delete selected definition"] . A_Space . "(F8 / Del)", "F_DeleteHotstring")
 V1_Menu("ListView1_ContextMenu", "Add", TransA["Enable/disable selected definition"], "F_LV1_EnDisDefinition")
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - Menu / Context menus - - - - - - - - - - - - - - - - - -
-F_MenuTriggerRWin()
 if (ini_RWin_EndChar)
-	V1_Hotkey("~RWin", "F_ProcessRWin", "On")
+	F_SwitchShortcut("TriggerDef", ini_HK_TriggerDef, true)
 
 F_MenuLogEnDis()	;Position in Menu about loging
 F_GuiAbout_CreateObjects()
@@ -498,5 +496,7 @@ f_IsLoaded := true
 #Include src\Manager.ahk
 #Include src\LayersGui.ahk
 #Include src\ApplyClose.ahk
+#Include src\AppHot.ahk
+#Include src\Shortcuts.ahk
 #Include src\Data.ahk
 #Include src\Gui.ahk

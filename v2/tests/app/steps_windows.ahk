@@ -241,7 +241,7 @@ Compositions()	;1: tips, 2: tips + triggers, 3: tips + triggers + hotstrings, 4:
 Step("events: compositions of tips", Compositions)
 
 ;- - - - - - - - - - - - - - keys of the main window and of the other windows - - - - - - - - - - - - - -
-Step("built-in help", () => (Told("hstoggle/", F_InternalHot), Expect(RegExMatch(T_Messages, "hstoggle/`t+switch triggerstring tips on or off") > 0, 1)))
+Step("built-in help", () => Expect(InStr(InfoWindow("Application hotstrings", F_InternalHot), "hstoggle/: switch triggerstring tips on or off") > 0, 1))
 Columns(Expected, Fn, Scale := 1)	;texts after tabs begin in the same column, in the font of message boxes
 {
 	global T_Messages := ""
@@ -253,9 +253,9 @@ Columns(Expected, Fn, Scale := 1)	;texts after tabs begin in the same column, in
 			Left := RegExReplace(A_LoopField, "[^`t]*$"), X := DllCall("GetTabbedTextExtentW", "Ptr", DC, "Str", Left, "Int", StrLen(Left), "Int", 0, "Ptr", 0, "UInt") & 0xFFFF, Expect(X // Tab, Expected, Left), n++
 	Expect(n > 6, 1)
 }
-Step("columns in message boxes", () => (Columns(4, F_AppStats), Columns(2, F_InternalHot), Columns(3, HK18_)))
+Step("columns in message boxes", () => Columns(3, HK18_))	;the other ones: steps_apphot.ahk
 Step("F1, Ctrl+F1", () => (Told("RUN https://github.com/mslonik/Hotstrings", HK28_F1), Told("RUN https://www.autohotkey.com/docs/v2/Hotstrings.htm", HK29_F1)))
-Step("Ctrl+S, Shift+Ctrl+S", () => (HK31_s(), Told("Application statistics", HK43_s)))
+Step("Ctrl+S, Shift+Ctrl+S", () => (HK31_s(), InfoWindow("Application statistics", HK43_s)))
 SearchWindow()
 {
 	global
@@ -314,6 +314,12 @@ Step("clipboard into the field", FromClipboard)
 Step("question about characters with a special meaning", () => (Expect(F_MessageAboutEscapedCharacter("{"), 0), Set("T_Answer", "No"), Expect(F_MessageAboutEscapedCharacter("{"), 1)))
 Step("undo: braces", () => (Expect(F_PrepareUndo("a{Backspace 2}b"), "ab"), Expect(F_PrepareUndo("a{!}b"), "a!b")))
 Step("question mark option", () => (F_PTTTQ("xmsc"), a_Tips.Length))
-Step("right Windows key", () => (Set("v_InputString", "abc", "ini_RWin_EndChar", true, "T_Sent", ""), F_ProcessRWin(), Expect(T_Sent, "<0>{Space}"), F_RWinEndChar(), Expect(T_Sent, "<0>{Space}<0>{BS}"), Set("v_InputString", "", "ini_RWin_EndChar", false)))
+Step("right Windows key", () => (Set("v_InputString", "abc", "ini_RWin_EndChar", true, "T_Sent", ""), F_ProcessRWin(), Expect(RegExMatch(T_Sent, "^<[123]>\{Space\}$") > 0, 1, "level 0 would not be recognized: " T_Sent), Set("T_Sent", ""), F_RWinEndChar(), Expect(T_Sent, "<0>{BS}"), Set("v_InputString", "", "ini_RWin_EndChar", false)))
+UnknownWord()	;the key was pressed after a word which is not a triggerstring: the next hotstring must not lose its space
+{
+	global
+	Set("v_InputString", "abc", "ini_RWin_EndChar", true, "f_EndChar", false), F_ProcessRWin(), F_OneCharPressed(v_InputH, " "), Expect(f_EndChar, 1, "the space made by the key"), F_OneCharPressed(v_InputH, "b"), Expect(f_EndChar, 0, "the next word"), Set("v_InputString", "", "ini_RWin_EndChar", false)
+}
+Step("key to trigger a definition: unknown word", UnknownWord)
 Step("silent mode from the menu", () => (FromMenu(TransA["Reload in silent mode"], F_ReloadApplication), FromMenu(TransA["Reload in default mode"], F_ReloadApplication)))
 Step("default configuration", () => (F_RestoreDefaultConfig(), Expect(FileExist(ini_HADConfig) != "", 1)))

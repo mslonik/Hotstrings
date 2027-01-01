@@ -4111,6 +4111,8 @@ F_GuiShortDef_DetermineConstraints()
 	V1_P := V1_ControlPos("Pos", IdShortDefCB4), v_OutVarTempX := V1_P.X, v_OutVarTempY := V1_P.Y, v_OutVarTempW := V1_P.W, v_OutVarTempH := V1_P.H
 	v_xNext += v_OutVarTempW + 2 * c_xmarg
 	V1_GuiControl("Move", IdShortDefCB5, "x" . v_xNext . "y" . v_yNext)	;NumLock
+	V1_P := V1_ControlPos("Pos", IdShortDefCB5), v_xNext += V1_P.W + 2 * c_xmarg
+	V1_GuiControl("Move", IdShortDefCB6, "x" . v_xNext . "y" . v_yNext)	;right Windows key
 	v_xNext := c_xmarg
 ,	v_yNext += 2 * c_HofText
 
@@ -4120,61 +4122,11 @@ F_GuiShortDef_DetermineConstraints()
 	V1_GuiControl("Move", IdShortDefB2, "x" . v_xNext . "y" . v_yNext)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_GuiShortDef_WhichModifier(WhichItem)
+F_GuiShortDef_CreateObjects(ItemName)	;see Shortcuts.ahk
 {
 	global	;assume-global mode of operation
-	local	IfWinModifier := false, IfTildeModifier := false, HotkeyVar := ""
-,			IfScrollLock := false, IfCapsLock := false, IfNumLock := false
-,			DynVarRef1 := "", a_ReturnVector := []
-
-	DynVarRef1 := "ini_HK_" . WhichItem
-	if (%DynVarRef1% != "")
-	{
-		if (InStr(%DynVarRef1%, "#"))
-		{
-			IfWinModifier 		:= true
-,			HotkeyVar 		:= StrReplace(%DynVarRef1%, "#")
-		}
-		else
-			HotkeyVar 		:= %DynVarRef1%
-		if (InStr(%DynVarRef1%, "~"))
-		{
-			IfTildeModifier 	:= true
-,			HotkeyVar 		:= StrReplace(%DynVarRef1%, "~")
-		}
-		else
-			HotkeyVar 		:= %DynVarRef1%
-		if (InStr(%DynVarRef1%, "CapsLock"))
-		{
-			IfCapsLock 		:= true
-,			HotkeyVar			:= "none"				
-		}
-		if (InStr(%DynVarRef1%, "ScrollLock"))
-		{
-			IfScrollLock		:= true
-,			HotkeyVar			:= "none"				
-		}
-		if (InStr(%DynVarRef1%, "NumLock"))
-		{
-			IfNumLock			:= true
-,			HotkeyVar			:= "none"			
-		}
-	}
-	a_ReturnVector[1] := IfWinModifier
-,	a_ReturnVector[2] := IfTildeModifier
-, 	a_ReturnVector[3] := IfCapsLock 
-,	a_ReturnVector[4] := IfScrollLock
-,	a_ReturnVector[5] := IfNumLock
-,	a_ReturnVector[6] := HotkeyVar
-	return a_ReturnVector
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_GuiShortDef_CreateObjects(ItemName)
-{
-	global	;assume-global mode of operation
-	local	IfWinModifier := false, IfTildeModifier := false, Mini := false, HotkeyVar := ""
-,			IfScrollLock := false, IfCapsLock := false, IfNumLock := false
-,			a_WhichKeys := []	;a_WhichKeys[1] := IfWinModifier, a_WhichKeys[2] := IfTildeModifer, a_WhichKeys[3] := IfCapsLock, a_WhichKeys[4] := IfScrollLock, a_WhichKeys[5] := HotkeyVar
+	local	Which := F_ShortcutOf(ItemName), Item := F_ShortcutList()[Which], Key := ini_HK_%Which%, Name := RegExReplace(Key, "[~#]")
+,			IfWinModifier := false, IfTildeModifier := false, HotkeyVar := "", IfScrollLock := false, IfCapsLock := false, IfNumLock := false
 	
 	;1. Prepare Gui
 	V1_Gui("ShortDef: New", "-Resize +HwndShortDefHwnd +Owner -MaximizeBox -MinimizeBox")
@@ -4184,75 +4136,24 @@ F_GuiShortDef_CreateObjects(ItemName)
 	;2. Prepare all text objects according to mock-up.
 	V1_Gui("ShortDef: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	
-	if (InStr(ItemName, TransA["Call Graphical User Interface"]))
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT1", TransA["Call Graphical User Interface"])
-	if (InStr(ItemName, TransA["Copy clipboard content into `"Enter hotstring`""]))
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT1", TransA["Copy clipboard content into `"Enter hotstring`""])
-	if (InStr(ItemName, TransA["Undo the last hotstring"]))
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT1", TransA["Undo the last hotstring"])
-	if (InStr(ItemName, TransA["Toggle triggerstring tips"]))
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT1", TransA["Toggle triggerstring tips"])
-	
+	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT1", TransA[Item.Text])
 	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT2", TransA["Current shortcut (hotkey):"])
 	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT9", TransA["Default shortcut (hotkey):"])
-	
-	if (InStr(ItemName, TransA["Call Graphical User Interface"]))
-	{
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT3", F_ParseHotkey(ini_HK_Main, 		"space"))
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT10", F_ParseHotkey(c_dHK_CallGUI, 	"space"))
-	}	
-	if (InStr(ItemName, TransA["Copy clipboard content into `"Enter hotstring`""]))
-	{
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT3", F_ParseHotkey(ini_HK_IntoEdit, 	"space"))
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT10", F_ParseHotkey(c_dHK_CopyClip, 	"space"))
-	}	
-	if (InStr(ItemName, TransA["Undo the last hotstring"]))
-	{
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT3", F_ParseHotkey(ini_HK_UndoLH, 	"space"))
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT10", F_ParseHotkey(c_dHK_UndoLH, 	"space"))
-	}	
-	if (InStr(ItemName, TransA["Toggle triggerstring tips"]))
-	{
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT3", F_ParseHotkey(ini_HK_ToggleTt, 	"space"))
-		V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT10", F_ParseHotkey(c_dHK_ToggleTt, 	"space"))
-	}	
+	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT3", F_ParseHotkey(Key, "space"))
+	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT10", F_ParseHotkey(Item.Default, "space"))
 
 	V1_Gui("ShortDef: Font", "s" . c_FontSize + 2 . A_Space . "cBlue", c_FontType)
 	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT4", "ⓘ")
 	V1_Gui("ShortDef: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	
-	if (InStr(ItemName, TransA["Call Graphical User Interface"]))
-	{
-		F_HK_CallGUIInfo := F_ShowLongTooltip.bind(TransA["F_HK_CallGUIInfo"])
-		V1_GuiControl("+g", IdShortDefT4, F_HK_CallGUIInfo)
-		a_WhichKeys := F_GuiShortDef_WhichModifier("Main")
-	}
-	if (InStr(ItemName, TransA["Copy clipboard content into `"Enter hotstring`""]))
-	{
-		F_HK_ClipCopyInfo := F_ShowLongTooltip.bind(TransA["F_HK_ClipCopyInfo"])
-		V1_GuiControl("+g", IdShortDefT4, F_HK_ClipCopyInfo)
-		a_WhichKeys := F_GuiShortDef_WhichModifier("IntoEdit")
-	}
-	if (InStr(ItemName, TransA["Undo the last hotstring"]))
-	{
-		F_HK_UndoInfo := F_ShowLongTooltip.bind(TransA["F_HK_UndoInfo"])
-		V1_GuiControl("+g", IdShortDefT4, F_HK_UndoInfo)
-		a_WhichKeys := F_GuiShortDef_WhichModifier("UndoLH")
-	}
-	if (InStr(ItemName, TransA["Toggle triggerstring tips"]))
-	{
-		F_HK_UndoInfo := F_ShowLongTooltip.bind(TransA["F_HK_ToggleTtInfo"])
-		V1_GuiControl("+g", IdShortDefT4, F_HK_UndoInfo)
-		a_WhichKeys := F_GuiShortDef_WhichModifier("ToggleTt")	
-	}
-	
-	IfWinModifier 	 := a_WhichKeys[1]
-, 	IfTildeModifier := a_WhichKeys[2]
-, 	IfCapsLock 	 := a_WhichKeys[3]
-, 	IfScrollLock 	 := a_WhichKeys[4]
-,	IfNumLock		 := a_WhichKeys[5]
-, 	HotkeyVar 	 := a_WhichKeys[6]
-	
+	V1_GuiControl("+g", IdShortDefT4, F_ShowLongTooltip.Bind(TransA[Item.Info]))
+	IfWinModifier 	 := InStr(Key, "#") > 0
+, 	IfTildeModifier := InStr(Key, "~") > 0 and Name != "RWin"
+, 	IfCapsLock 	 := Name = "CapsLock"
+, 	IfScrollLock 	 := Name = "ScrollLock"
+,	IfNumLock		 := Name = "NumLock"
+, 	HotkeyVar 	 := IfCapsLock or IfScrollLock or IfNumLock or Name = "RWin" or Name = "none" ? "" : Name
+
 	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT5", TransA["New shortcut (hotkey)"] . ":")
 	V1_Gui("ShortDef: Font", "s" . c_FontSize + 2 . A_Space . "cBlue", c_FontType)
 	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT6", "ⓘ")
@@ -4265,11 +4166,13 @@ F_GuiShortDef_CreateObjects(ItemName)
 	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB3 Checked" . IfScrollLock, "Scroll Lock")
 	V1_Gui("ShortDef:	Add", "Checkbox", "x0 y0 HwndIdShortDefCB4 Checked" . IfCapsLock, "Caps Lock")
 	V1_Gui("ShortDef:	Add", "Checkbox", "x0 y0 HwndIdShortDefCB5 Checked" . IfNumLock, "Num Lock")
+	V1_Gui("ShortDef: Add", "Checkbox", "x0 y0 HwndIdShortDefCB6 Checked" . (Name = "RWin") . (Which = "TriggerDef" ? "" : " Hidden"), TransA["Right Windows Key"])	;it cannot be entered in the field for hotkeys
 	V1_Gui("ShortDef: Font", "s" . c_FontSize + 2 . A_Space . "cBlue", c_FontType)
 	V1_Gui("ShortDef: Add", "Text", "x0 y0 HwndIdShortDefT7", "ⓘ")
 	V1_Gui("ShortDef: Font", "s" . c_FontSize . A_Space . "norm" . A_Space . "c" . c_FontColor, c_FontType)
 	F_HK_TildeModInfo := F_ShowLongTooltip.bind(TransA["F_HK_TildeModInfo"])
 	V1_GuiControl("+g", IdShortDefT7, F_HK_TildeModInfo)
+	F_ShortcutEvents()
 	V1_Gui("ShortDef: Add", "Button", "x0 y0 HwndIdShortDefB1 gF_ShortDefB1_SaveHotkey", TransA["Apply new hotkey"])
 	V1_Gui("ShortDef: Add", "Button", "x0 y0 HwndIdShortDefB2 gF_ShortDefB2_RestoreHotkey", TransA["Restore default hotkey"])
 }
@@ -4290,220 +4193,6 @@ F_ChangeMainWindowTitle()
 			V1_Gui("HS4: Show")
 			V1_Gui("HS3: Show", "Hide", A_ScriptName . A_Space . A_Space . A_Space . A_Space . A_Space . "(" . F_ParseHotkey(ini_HK_Main, "space") . ")")
 	}
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_PresentShortcut()	;of the function chosen in the menu, as in Config.ini. It was calculated from the displayed text, which does not contain all details (Shift, ~)
-{
-	global	;assume-global mode of operation
-	if (InStr(V1_A_ThisMenuItem, TransA["Call Graphical User Interface"]))
-		return ini_HK_Main
-	if (InStr(V1_A_ThisMenuItem, TransA["Copy clipboard content into `"Enter hotstring`""]))
-		return ini_HK_IntoEdit
-	return InStr(V1_A_ThisMenuItem, TransA["Undo the last hotstring"]) ? ini_HK_UndoLH : ini_HK_ToggleTt
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ShortDefB2_RestoreHotkey()
-{
-	global	;assume-global mode of operation
-	local	OldHotkey := "", WindowKey := false
-	
-	OldHotkey := F_PresentShortcut()
-
-	if (InStr(V1_A_ThisMenuItem, TransA["Call Graphical User Interface"]))
-	{
-		if (OldHotkey != "none")	
-			V1_Hotkey(OldHotkey, "F_GUIInit", "Off")
-		ini_HK_Main := c_dHK_CallGUI
-		V1_GuiControl("", IdShortDefCB3, "0")
-		V1_GuiControl("", IdShortDefCB4, "0")
-		V1_GuiControl("", IdShortDefCB5, "0")
-		V1_HotkeyIf(V1_NotSilent)
-		V1_Hotkey(ini_HK_Main, "F_GUIInit", "On")
-		V1_HotkeyIf()	;To turn off context sensitivity (that is, to make subsequently-created hotkeys work in all windows)
-		V1_GuiControl("", IdShortDefT3, F_ParseHotkey(ini_HK_Main, "space"))
-		V1_IniWrite(ini_HK_Main, ini_HADConfig, "Configuration", "HK_Main")
-		V1_Menu("Submenu1Shortcuts", "Rename", V1_A_ThisMenuItem, TransA["Call Graphical User Interface"] . "`t" . F_ParseHotkey(ini_HK_Main, 	"space"))
-		F_ChangeMainWindowTitle()
-	}
-
-	if (InStr(V1_A_ThisMenuItem, TransA["Copy clipboard content into `"Enter hotstring`""]))
-	{
-		if (OldHotkey != "none")
-		{
-			V1_Hotkey("IfWinExist", "ahk_id" HS3GuiHwnd)
-			V1_Hotkey(OldHotkey, "F_PasteFromClipboard", "Off")
-			V1_Hotkey("IfWinExist", "ahk_id" HS4GuiHwnd)
-			V1_Hotkey(OldHotkey, "F_PasteFromClipboard", "Off")
-			V1_Hotkey("IfWinExist")	;To turn off context sensitivity (that is, to make subsequently-created hotkeys work in all windows)
-		}
-		ini_HK_IntoEdit := c_dHK_CopyClip
-		V1_GuiControl("", IdShortDefCB3, "0")
-		V1_GuiControl("", IdShortDefCB4, "0")
-		V1_GuiControl("", IdShortDefCB5, "0")
-		V1_Hotkey("IfWinExist", "ahk_id" HS3GuiHwnd)
-		V1_Hotkey(ini_HK_IntoEdit, "F_PasteFromClipboard", "On")
-		V1_Hotkey("IfWinExist", "ahk_id" HS4GuiHwnd)
-		V1_Hotkey(ini_HK_IntoEdit, "F_PasteFromClipboard", "On")
-		V1_Hotkey("IfWinExist")	;To turn off context sensitivity (that is, to make subsequently-created hotkeys work in all windows)
-		V1_GuiControl("", IdShortDefT3, F_ParseHotkey(ini_HK_IntoEdit, "space"))
-		V1_IniWrite(ini_HK_IntoEdit, ini_HADConfig, "Configuration", "HK_IntoEdit")
-		V1_Menu("Submenu1Shortcuts", "Rename", V1_A_ThisMenuItem, TransA["Copy clipboard content into `"Enter hotstring`""] . "`t" . F_ParseHotkey(ini_HK_IntoEdit, "space"))
-	}
-
-	if (InStr(V1_A_ThisMenuItem, TransA["Undo the last hotstring"]))
-	{
-		if (ini_HotstringUndo)
-		{
-			; OutputDebug, % "OldHotkey:" . A_Space . OldHotkey . "`n"
-			if (OldHotkey != "none")
-				V1_Hotkey(OldHotkey, "F_Undo", "Off")
-			ini_HK_UndoLH := c_dHK_UndoLH	;set default (d) hotkey (HK)
-			V1_Hotkey(ini_HK_UndoLH, "F_Undo", "On")
-		}
-		else
-		{
-			if (OldHotkey != "none")
-				V1_Hotkey(OldHotkey, "F_Undo", "Off")
-			ini_HK_UndoLH := c_dHK_UndoLH	;set default (d) hotkey (HK)
-			V1_Hotkey(ini_HK_UndoLH, "F_Undo", "Off")
-		}
-		V1_GuiControl("", IdShortDefCB3, "0")
-		V1_GuiControl("", IdShortDefCB4, "0")
-		V1_GuiControl("", IdShortDefCB5, "0")
-		V1_GuiControl("", IdShortDefT3, F_ParseHotkey(ini_HK_UndoLH, "space"))
-		V1_IniWrite(ini_HK_UndoLH, ini_HADConfig, "Configuration", "HK_UndoLH")
-		; OutputDebug, % "V1_A_ThisMenuItem:" . A_Space . V1_A_ThisMenuItem . "ini_HK_UndoLH:" . A_Space . ini_HK_UndoLH . "`n"
-		V1_Menu("Submenu1Shortcuts", "Rename", V1_A_ThisMenuItem, TransA["Undo the last hotstring"] . "`t" . F_ParseHotkey(ini_HK_UndoLH, "space"))
-	}
-
-	if (InStr(V1_A_ThisMenuItem, TransA["Toggle triggerstring tips"]))
-	{
-		if (OldHotkey != "none")	
-			V1_Hotkey(OldHotkey, "F_ToggleTt", "Off")
-		ini_HK_ToggleTt := "none"
-		V1_GuiControl("", IdShortDefT3, F_ParseHotkey(ini_HK_ToggleTt, "space"))
-		V1_GuiControl("", IdShortDefCB1, "0")
-		V1_GuiControl("", IdShortDefCB2, "0")
-		V1_GuiControl("", IdShortDefCB3, "0")
-		V1_GuiControl("", IdShortDefCB4, "0")
-		V1_GuiControl("", IdShortDefCB5, "0")
-		V1_IniWrite(ini_HK_ToggleTt, ini_HADConfig, "Configuration", "HK_ToggleTt")
-		V1_Menu("Submenu1Shortcuts", "Rename", V1_A_ThisMenuItem, TransA["Toggle triggerstring tips"] . "`t" . F_ParseHotkey(ini_HK_ToggleTt, "space"))
-	}
-	ShortDefGuiEscape()
-}
-; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ShortDefB1_SaveHotkey()
-{
-	global	;assume-global mode of operation
-	local	OldHotkey := "", WindowKey := false, TildeKey := false
-	
-	OldHotkey := F_PresentShortcut()	;before it is changed
-	if (InStr(V1_A_ThisMenuItem, TransA["Call Graphical User Interface"]))
-		F_InterpretNewDynHK(WhichHK := "Main")
-	if (InStr(V1_A_ThisMenuItem, TransA["Copy clipboard content into `"Enter hotstring`""]))
-		F_InterpretNewDynHK(WhichHK := "IntoEdit")
-	if (InStr(V1_A_ThisMenuItem, TransA["Undo the last hotstring"]))
-		F_InterpretNewDynHK(WhichHK := "UndoLH")
-	if (InStr(V1_A_ThisMenuItem, TransA["Toggle triggerstring tips"]))
-		F_InterpretNewDynHK(WhichHK := "ToggleTt")
-
-
-	if (InStr(V1_A_ThisMenuItem, TransA["Call Graphical User Interface"]))
-	{
-		V1_GuiControl("", IdShortDefT3, F_ParseHotkey(ini_HK_Main, "space"))
-		if (ini_HK_Main != "none")
-		{
-			V1_HotkeyIf(V1_NotSilent)
-			if (OldHotkey != "None")
-				V1_Hotkey(OldHotkey, "F_GUIInit", "Off")
-			V1_Hotkey(ini_HK_Main, "F_GUIInit", "On")
-			V1_HotkeyIf()	;To turn off context sensitivity (that is, to make subsequently-created hotkeys work in all windows)
-		}
-		else
-		{
-			V1_HotkeyIf(V1_NotSilent)
-			V1_Hotkey(OldHotkey, "F_GUIInit", "Off")
-			V1_HotkeyIf()	;To turn off context sensitivity (that is, to make subsequently-created hotkeys work in all windows)
-		}	
-		V1_Menu("Submenu1Shortcuts", "Rename", V1_A_ThisMenuItem, TransA["Call Graphical User Interface"] . "`t" . F_ParseHotkey(ini_HK_Main, "space"))
-		F_ChangeMainWindowTitle()
-	}
-
-	if (InStr(V1_A_ThisMenuItem, TransA["Copy clipboard content into `"Enter hotstring`""]))
-	{
-		V1_GuiControl("", IdShortDefT3, F_ParseHotkey(ini_HK_IntoEdit, "space"))
-		if (ini_HK_IntoEdit != "none")
-		{
-			V1_Hotkey("IfWinExist", "ahk_id" HS3GuiHwnd)
-			if (OldHotkey != "None")
-				V1_Hotkey(OldHotkey, "F_PasteFromClipboard", "Off")
-			V1_Hotkey(ini_HK_IntoEdit, "F_PasteFromClipboard", "On")
-			V1_Hotkey("IfWinExist", "ahk_id" HS4GuiHwnd)
-			if (OldHotkey != "None")
-				V1_Hotkey(OldHotkey, "F_PasteFromClipboard", "Off")
-			V1_Hotkey(ini_HK_IntoEdit, "F_PasteFromClipboard", "On")
-			V1_Hotkey("IfWinExist")	;To turn off context sensitivity (that is, to make subsequently-created hotkeys work in all windows)
-		}
-		else
-		{
-			V1_Hotkey("IfWinExist", "ahk_id" HS3GuiHwnd)
-			if (OldHotkey != "None")
-				V1_Hotkey(OldHotkey, "F_PasteFromClipboard", "Off")
-			V1_Hotkey("IfWinExist", "ahk_id" HS4GuiHwnd)
-			if (OldHotkey != "None")
-				V1_Hotkey(OldHotkey, "F_PasteFromClipboard", "Off")
-			V1_Hotkey("IfWinExist")	;To turn off context sensitivity (that is, to make subsequently-created hotkeys work in all windows)
-		}
-		V1_Menu("Submenu1Shortcuts", "Rename", V1_A_ThisMenuItem, TransA["Copy clipboard content into `"Enter hotstring`""] . "`t" . F_ParseHotkey(ini_HK_IntoEdit, "space"))
-	}
-
-	if (InStr(V1_A_ThisMenuItem, TransA["Undo the last hotstring"]))
-	{
-		V1_GuiControl("", IdShortDefT3, F_ParseHotkey(ini_HK_UndoLH, "space"))
-		; OutputDebug, % "ini_HK_UndoLH:" . ini_HK_UndoLH . "`n"
-		if (ini_HK_UndoLH != "none")
-		{
-			if (OldHotkey != "None")
-				V1_Hotkey(OldHotkey, "F_Undo", "Off")
-			V1_Hotkey(ini_HK_UndoLH, "F_Undo", "On")
-		}
-		else
-		{
-			if (OldHotkey != "None")
-				V1_Hotkey(OldHotkey, "F_Undo", "Off")
-		}	
-		V1_Menu("Submenu1Shortcuts", "Rename", V1_A_ThisMenuItem, TransA["Undo the last hotstring"] . "`t" . F_ParseHotkey(ini_HK_UndoLH, "space"))
-	}
-
-	if (InStr(V1_A_ThisMenuItem, TransA["Toggle triggerstring tips"]))
-	{
-		V1_GuiControl("", IdShortDefT3, F_ParseHotkey(ini_HK_ToggleTt, "space"))
-		if (ini_HK_ToggleTt != "none")
-		{
-			V1_Hotkey(OldHotkey, "F_ToggleTt", "Off")
-			V1_Hotkey(ini_HK_ToggleTt, "F_ToggleTt", "On")
-			F_UpdateStateOfLockKeys(ini_HK_ToggleTt, ini_TTTtEn)
-			Switch ini_HK_ToggleTt, false
-			{
-				Case "ScrollLock":	SetScrollLockState("AlwaysOff")
-				Case "CapsLock":	SetCapsLockState("AlwaysOff")
-				Case "NumLock":	SetNumLockState("AlwaysOff")
-			}
-		}
-		else
-		{
-			V1_Hotkey(OldHotkey, "F_ToggleTt", "Off")
-			Switch OldHotkey, false
-			{
-				Case "ScrollLock":	SetScrollLockState()	;If last parameter is omitted, the AlwaysOn/Off attribute of the key is removed (if present). 
-				Case "CapsLock":	SetCapsLockState()	;If last parameter is omitted, the AlwaysOn/Off attribute of the key is removed (if present). 
-				Case "NumLock":	SetNumLockState()	;If last parameter is omitted, the AlwaysOn/Off attribute of the key is removed (if present). 
-			}	
-		}
-		V1_Menu("Submenu1Shortcuts", "Rename", V1_A_ThisMenuItem, TransA["Toggle triggerstring tips"] . "`t" . F_ParseHotkey(ini_HK_ToggleTt, "space"))
-	}
-	ShortDefGuiEscape()
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_GuiShortDef(ItemName)
