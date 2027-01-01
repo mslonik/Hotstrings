@@ -26,7 +26,7 @@ CoordMode("Mouse", "Screen")		; Only Screen makes sense for functions prepared i
 global AppIcon			:= "hotstrings.ico" ; Imagemagick: convert hotstrings.svg -alpha off -resize 96x96 -define icon:auto-resize="96,64,48,32,16" hotstrings.ico
 ;@Ahk2Exe-Let 			U_AppIcon=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% 	; Keep this line and the previous one together
 ;@Ahk2Exe-SetMainIcon  	%U_AppIcon%
-global AppVersion		:= "4.2.0"	;AutoHotkey 2, definitions in a database
+global AppVersion		:= "4.3.0"	;AutoHotkey 2, definitions in a database
 ;@Ahk2Exe-Let 			U_AppVersion=%A_PriorLine~U)^(.+"){1}(.+)".*$~$2% ; Keep this line and the previous one together
 
 ;The compiler will be run at least once for each Base directive line. Only for .exe  Base it is possible to encrypt content!
@@ -84,6 +84,7 @@ global AppVersion		:= "4.2.0"	;AutoHotkey 2, definitions in a database
 #Include lib\Sounds.ahk
 #Include lib\ConvertToExe.ahk
 #Include lib\ClipboardPicture.ahk
+#Include lib\Updater.ahk
 #Include InputHookManager\InputHookClient.ahk
 ;@Ahk2Exe-AddResource InputHookManager\InputHookManager.ahk, INPUTHOOKMANAGER.AHK
 #Include src\Globals.ahk
@@ -177,15 +178,14 @@ F_Validate_IniParam(&ini_GuiReload, ini_HADConfig, "GraphicalUserInterface", "Gu
 F_Validate_IniParam(&ini_CheckRepo, ini_HADConfig, "Configuration", "CheckRepo")
 F_Validate_IniParam(&ini_DownloadRepo, ini_HADConfig, "Configuration", "DownloadRepo")
 
-if (ini_CheckRepo)					;if user selected tick "Check if update is availabe on startup" then information about version is displayed.
-	F_VerUpdCheckServ("OnStartUp")	;param[1] := {"OnStartUp", "ReturnResult" or by default just show server version}
-if (ini_DownloadRepo) 				;if user selected tick "Download if update is available on startup" then application is restarted (.ahk or .exe)
-	and (F_VerUpdCheckServ("ReturnResult"))	;param[1] := {"OnStartUp", "ReturnResult" or by default just show server version}
+F_TellAfterUpdate()
+if (ini_DownloadRepo)				;option "Offer the update at startup": question, then the application is updated and started again
 {
-	ini_GuiReload := true
-	F_Validate_IniParam(&ini_GuiReload, ini_HADConfig, "GraphicalUserInterface", "GuiReload")
-	F_VerUpdDownload()				;-> F_ReloadApplication. Downloads, overwrites with new version and restarts script or executable.
+	if (F_VerUpdCheckServ("ReturnResult"))
+		F_VerUpdDownload()
 }
+else if (ini_CheckRepo)				;option "Check for a new version at startup": only information
+	F_VerUpdCheckServ("OnStartUp")
 if (ini_GuiReload) and (FileExist(A_ScriptDir . "\" . "temp.exe"))	;flag ini_GuiReload is set also if Update function is run with Hostrings.exe. So after restart temp.exe is removed.
 {
 	try

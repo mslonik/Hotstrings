@@ -61,9 +61,9 @@ Levels()	;"the same menu section ... but below", "grayed out" if InputHookManage
 Step("menu: SendLevel and MinSendLevel", Levels)
 AboutVersion()
 {
-	F_GuiAbout(), Expect(InStr(WinGetText(MyAboutGuiHwnd), "4.2.0") > 0, 1, WinGetText(MyAboutGuiHwnd)), MyAboutGuiClose()
+	F_GuiAbout(), Expect(InStr(WinGetText(MyAboutGuiHwnd), "4.3.0") > 0, 1, WinGetText(MyAboutGuiHwnd)), MyAboutGuiClose()
 }
-Step("About: version 4.2.0", AboutVersion)
+Step("About: version 4.3.0", AboutVersion)
 Convert()	;'Bring back Convert to executable (.exe) in the menu of Hotstrings'. The conversion itself: Test_ConvertToExe.ahk
 {
 	global

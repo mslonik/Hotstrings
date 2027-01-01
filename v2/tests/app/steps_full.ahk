@@ -591,12 +591,29 @@ PublicLibraries()	;answer of GitHub
 	Expect(L.Length, 2), Expect(L[1].Name "|" L[1].Size "|" L[1].Url, "Forms&Frameworks.csv|12|https://x/Forms%26Frameworks.csv"), Expect(L[2].Name, "B.csv"), Expect(F_PublicLibrariesFrom("<html>404</html>").Length, 0)
 }
 Step("public libraries: list of files", PublicLibraries)
-Update()	;the script must not be overwritten: address in v1 does not exist any more, so it contained only "404: Not Found" afterwards
+; - - - - automatic update. Words of the user: "Automatic update. Please proceed with it", described as: one click, the new version is downloaded, checked, the old one is kept, the application starts again. Replacement of files: Test_Updater.ahk
+T_Server := "9.9.9", T_Updates := "", T_UpdateResult := "", T_IsGitCopy := false
+T_Updater.DefineProp("Latest", {Call: (*) => T_Server}), T_Updater.DefineProp("IsGit", {Call: (*) => T_IsGitCopy}), T_Updater.DefineProp("Update", {Call: (This, Version, Target, Name) => (Set("T_Updates", T_Updates Version "|" Target "|" Name), T_UpdateResult)})
+TryUpdate(Server, Answer, Result := "", IsGitCopy := false)	;button "Update now"; returns messages
 {
-	local Before := FileRead(A_ScriptFullPath, "UTF-8")
-	Told("RUN https://github.com/mslonik/Hotstrings/archive/HEAD.zip", F_VerUpdDownload, A_ScriptDir), Expect(FileRead(A_ScriptFullPath, "UTF-8") == Before, 1)
+	global
+	T_Server := Server, T_Answer := Answer, T_UpdateResult := Result, T_IsGitCopy := IsGitCopy, T_Updates := "", T_Messages := "", F_GuiVersionUpdate(), Press(IdVerUpdDownload), T_Answer := "Yes", VersionUpdateGuiClose()
+	return T_Messages
 }
-Step("download of a new version", Update)
+UpdateNow()
+{
+	global
+	local Text := TryUpdate("9.9.9", "Yes")
+	Expect(T_Updates, "9.9.9|" A_ScriptDir "|HotstringsV2.ahk"), Expect(InStr(Text, "9.9.9") > 0 and InStr(Text, AppVersion) > 0 and InStr(Text, "Previous version") > 0 and InStr(Text, "stay unchanged") > 0, 1, Text), Expect(Saved("Configuration", "UpdatedFrom"), AppVersion)
+	T_Messages := "", F_TellAfterUpdate(), Expect(InStr(T_Messages, "from version " AppVersion) > 0, 1, "the first start of the new version: " T_Messages), T_Messages := "", F_TellAfterUpdate(), Expect(T_Messages, "", "only once")
+}
+Step("update: Yes", UpdateNow)
+Step("update: No", () => (TryUpdate("9.9.9", "No"), Expect(T_Updates, ""), Expect(V1_IniRead(ini_HADConfig, "Configuration", "UpdatedFrom", A_Space), "")))
+Step("update: this is the newest version", () => (Expect(InStr(TryUpdate(AppVersion, "Yes"), "newest") > 0, 1), Expect(T_Updates, ""), Expect(InStr(TryUpdate("1.0.0", "Yes"), "newest") > 0, 1, "older one on the server"), Expect(T_Updates, "")))
+Step("update: no Internet", () => (Expect(InStr(TryUpdate("", "Yes"), "could not be checked") > 0, 1), Expect(T_Updates, "")))
+Step("update: copy made with Git", () => (Expect(InStr(TryUpdate("9.9.9", "Yes", , true), "Git") > 0, 1), Expect(T_Updates, "")))
+Step("update: problem", () => (Expect(InStr(TryUpdate("9.9.9", "Yes", "reason of the problem"), "was not updated") > 0, 1), Expect(InStr(T_Messages, "reason of the problem") > 0, 1), Expect(V1_IniRead(ini_HADConfig, "Configuration", "UpdatedFrom", A_Space), "")))
+Step("update: information at startup", () => (Set("T_Server", "9.9.9", "T_Messages", ""), F_VerUpdCheckServ("OnStartUp"), Expect(InStr(T_Messages, "9.9.9") > 0, 1), Set("T_Server", "1.0.0", "T_Messages", ""), F_VerUpdCheckServ("OnStartUp"), Expect(T_Messages, "", "older version on the server")))
 Language()	;translated copy of English.txt
 {
 	global	ini_Language, TransA

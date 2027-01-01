@@ -1,5 +1,6 @@
 ﻿;Downloads from the Internet. Start: RunApp.ps1 -Steps steps_net.ahk
-Step("version on the server", () => (F_GuiVersionUpdate(), F_VerUpdCheckServ(), V1_GuiControlGet("", IdVerUpd4)))
+Step("version on the server", () => (F_GuiVersionUpdate(), F_VerUpdCheckServ(), Expect(RegExMatch(V1_GuiControlGet("", IdVerUpd4), "^\d+\.\d+\.\d+$") > 0, 1), V1_GuiControlGet("", IdVerUpd4)))
+Step("published release can be downloaded", () => (File := A_ScriptDir "\release.zip", Expect(T_Updater.Download(T_Updater.ZipAddress(F_ServerVersion()), File), ""), Expect(T_Updater.Unpack(File, A_ScriptDir "\release"), ""), Expect(T_Updater.Check(A_ScriptDir "\release\Hotstrings-" F_ServerVersion() "\v2", F_ServerVersion()), "")))
 Addresses()	;files on the server which are used by the application: they must not be moved without a change here
 {
 	local Pos := 1, M, n := 0, whr := ComObject("WinHttp.WinHttpRequest.5.1"), Text := ""

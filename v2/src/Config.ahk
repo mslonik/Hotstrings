@@ -319,15 +319,49 @@ F_CheckUpdOnStart()
 	V1_Iniwrite(ini_CheckRepo, ini_HADConfig, "Configuration", "CheckRepo")
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_VerUpdDownload()	;HotstringsV2 consists of several files, so they are replaced by the user; overwriting of this script with one downloaded file would destroy the application
+F_VerUpdDownload()	;button "Update now"; also at startup, if this option is switched on. The work itself: lib\Updater.ahk
 {
 	global	;assume-global mode
-	
-	V1_MsgBox("65", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], F_Text("The web browser will download the current version as a .zip file.") . "`n`n"
-		. "1. " . F_Text("Exit Hotstrings.") . "`n" . "2. " . F_Text("Unpack the folder v2 from the .zip file and replace the old files in the folder:") . "`n    " . A_ScriptDir . "`n" . "3. " . F_Text("Run Hotstrings again.") . "`n`n"
-		. F_Text("Your settings, libraries and database are not a part of the .zip file, so they stay unchanged."))
-	if (V1_MsgResult = "OK")
-		V1_Run("https://github.com/mslonik/Hotstrings/archive/HEAD.zip")	;HEAD: main branch, whatever its name is
+	static	IsRunning := false
+	local	ServerVer := "", Problem := ""
+
+	if (IsRunning)
+		return
+	if (A_IsCompiled)
+		return F_TellAboutUpdate(F_Text("An executable file cannot be updated automatically. Update the script and convert it again: menu Application → Convert to executable (.exe)."), 48)
+	if (T_Updater.IsGit(A_ScriptDir))
+		return F_TellAboutUpdate(F_Text("This copy was made with Git. Please update it with Git, otherwise your changes could be lost:") . "`n`n" . A_ScriptDir, 48)
+	ServerVer := F_ServerVersion()
+	if (ServerVer = "")
+		return F_TellAboutUpdate(F_Text("The last version could not be checked. Is there a connection to the Internet?"), 48)
+	if (VerCompare(ServerVer, AppVersion) <= 0)
+		return F_TellAboutUpdate(F_Text("You have the newest version.") . "`n`n" . TransA["Local version"] . ": " . AppVersion . "`n" . TransA["Repository version"] . ": " . ServerVer, 64)
+	V1_MsgBox(c_MB_I_Question + c_MB_B_YesNo, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["question"], TransA["Local version"] . ": " . AppVersion . "`n" . TransA["Repository version"] . ": " . ServerVer . "`n`n" . F_Text("Do you want to update the application now? It takes several seconds, then the application starts again.") . "`n`n" . F_Text("Your settings, libraries and database stay unchanged.") . A_Space . F_Text("The present version is kept in the folder:") . "`n" . A_ScriptDir . "\" . T_Updater.Old)
+	if (V1_MsgResult != "Yes")
+		return
+	IsRunning := true, V1_TrayTip(SubStr(A_ScriptName, 1, -4), F_Text("The new version is being downloaded and checked…"), "", "1")
+	Problem := T_Updater.Update(ServerVer, A_ScriptDir, A_ScriptName), IsRunning := false
+	if (Problem != "")
+		return F_TellAboutUpdate(F_Text("The application was not updated.") . "`n`n" . Problem, 48)
+	V1_IniWrite(AppVersion, ini_HADConfig, "Configuration", "UpdatedFrom")	;see F_TellAfterUpdate
+	V1_IniWrite(true, ini_HADConfig, "GraphicalUserInterface", "GuiReload")
+	Reload()
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_TellAboutUpdate(Text, Icon)
+{
+	global	TransA
+	V1_MsgBox(Icon, SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA[Icon = 48 ? "warning" : "information"], Text)
+}
+; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+F_TellAfterUpdate()	;the first start of the new version
+{
+	global	ini_HADConfig, AppVersion
+	local	Before := V1_IniRead(ini_HADConfig, "Configuration", "UpdatedFrom", A_Space)
+	if (Before = "")
+		return
+	V1_IniDelete(ini_HADConfig, "Configuration", "UpdatedFrom")
+	F_TellAboutUpdate(Format(F_Text("The application was updated from version {1} to {2}."), Before, AppVersion) . "`n`n" . F_Text("If something does not work, exit it and move the files of the previous version back from the folder:") . "`n" . A_ScriptDir . "\" . T_Updater.Old, 64)
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_WebText(Address)	;text from the Internet, "" if it is not available
@@ -346,10 +380,9 @@ F_WebText(Address)	;text from the Internet, "" if it is not available
 	return ""
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-F_ServerVersion()	;version from the main branch of the repository, "" if it is not available
+F_ServerVersion()	;the last published release, "" if it is not available. The main branch may contain a version which is still being tested
 {
-	local	M := ""
-	return RegExMatch(F_WebText("https://raw.githubusercontent.com/mslonik/Hotstrings/HEAD/v2/HotstringsV2.ahk"), 'AppVersion\s*:=\s*"(\d+\.\d+\.\d+)"', &M) ? M[1] : ""
+	return T_Updater.Latest(F_WebText(T_Updater.LatestAddress))
 }
 ; - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 F_VerUpdCheckServ(param*)	;param[1] := {"OnStartUp", "ReturnResult" or by default just show server version}
@@ -360,7 +393,7 @@ F_VerUpdCheckServ(param*)	;param[1] := {"OnStartUp", "ReturnResult" or by defaul
 	Switch param[1], false
 	{
 		Case "OnStartUp":
-			if (ServerVer != "") and (ServerVer != AppVersion)
+			if (ServerVer != "") and (VerCompare(ServerVer, AppVersion) > 0)
 				V1_MsgBox("64", SubStr(A_ScriptName, 1, -4) . ":" . A_Space . TransA["information"], TransA["On start-up the local version of application was compared with repository version and difference was discovered:"] . "`n`n" . TransA["Local version"] . ":"	 . A_Tab . A_Tab . AppVersion . "`n" .   TransA["Repository version"] . ":" . A_Tab . A_Tab . ServerVer)
 		Case "ReturnResult":
 			return ServerVer != "" and VerCompare(ServerVer, AppVersion) > 0
@@ -999,6 +1032,7 @@ All of them are "immediate execute" (*)					= All of them are executed immediate
 All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now ACTIVE.	= All tips (triggerstring tips and tooltips displayed after a hotstring is triggered or undone) are now ACTIVE.
 All tips (e.g. triggerstring tips, tips displayed after definition is completed, udno) are now SUSPENDED.	= All tips (triggerstring tips and tooltips displayed after a hotstring is triggered or undone) are now SUSPENDED.
 Alphabetically 										= Alphabetically
+An executable file cannot be updated automatically. Update the script and convert it again: menu Application → Convert to executable (.exe).	= An executable file cannot be updated automatically. Update the script and convert it again: menu Application → Convert to executable (.exe).
 An executable file will be created (64-bit). It works also on computers without AutoHotkey.	= An executable file will be created (64-bit). It works also on computers without AutoHotkey.
 already exists in another library							= already exists in another library
 and active in whole operating system (any window)		= and they work in the whole operating system (in any window)
@@ -1088,8 +1122,8 @@ caret												= caret
 Case Sensitive (C) 										= Case Sensitive (C)
 Case-Conforming										= Case-Conforming
 Change language 										= Change language
-Check if update is available on startup?				= Check for updates at startup
-Check repository version									= Check repository version
+Check if update is available on startup?				= Check for a new version at startup
+Check repository version									= Check for a new version
 Choose existing hotstring library file before saving new (triggerstring, hotstring) definition!	= Select an existing library file before you save a new definition.
 Choose (.ahk) file containing (triggerstring, hotstring) definitions for import	= Choose an .ahk file with definitions to import
 Choose library file (.csv) for export					= Choose a library file (.csv) to export
@@ -1144,16 +1178,17 @@ DISABLED												= DISABLED
 Do you want to load them? Definitions of these libraries will be replaced by content of the files.	= Do you want to load them? The definitions in these libraries will be replaced with the content of the files.
 Do you want to overwrite them with definitions from Hotstrings?	= Do you want to overwrite them with the definitions from Hotstrings?
 Do you want to restart {1} now?							= Do you want to restart {1} now?
-Download if update is available on startup?				= Download available updates at startup
+Download if update is available on startup?				= Offer the update at startup
 Download public libraries								= Download public libraries
 Do you want to save the changed values?					= Do you want to save the changed values?
+Do you want to update the application now? It takes several seconds, then the application starts again.	= Do you want to update the application now? It takes several seconds, then the application starts again.
 Do you want to overwrite it?								= Do you want to overwrite it?
 Do you want to proceed? 									= Do you want to proceed?
 Dot . 												= Dot .
 Do you want to reload application now?					= Do you want to reload the application now?
 Do you want to continue?									= Do you want to continue?
 down													= down
-Download repository version								= Download repository version
+Download repository version								= Update now
 Downloading public library files						= Downloading public libraries
 Dynamic hotstrings 										= &Dynamic hotstrings
 Edit library header										= Edit library header
@@ -1183,7 +1218,6 @@ exists in the currently selected library					= exists in the currently selected 
 Exit													= Exit
 Exit application										= Exit application
 exit Hotstrings application								= exit the application
-Exit Hotstrings.										= Exit Hotstrings.
 Exiting													= The application will be closed
 Exiting.												= The application will be closed.
 Export from .csv to .ahk 								= &Export from .csv to .ahk
@@ -1229,6 +1263,7 @@ HTML color RGB value, e.g. 00FF00							= HTML color RGB value, e.g. 00FF00
 HTML RGB hex values										= HTML RGB hex values
 I wish you good work with Hotstrings and DFTBA (Don't Forget to be Awsome)!	= Enjoy working with Hotstrings, and DFTBA (Don't Forget To Be Awesome)!
 If not finite, define tooltip timeout					= If yes, set the tooltip timeout
+If something does not work, exit it and move the files of the previous version back from the folder:	= If something does not work, exit it and move the files of the previous version back from the folder:
 If sound is enabled, define it							= If the sound is enabled, set it up
 If you answer "Yes" definition existing in another library will not be changed.	= If you answer "Yes", the definition in the other library will not be changed.
 If you answer "Yes" it will be overwritten with chosen settings.	= If you answer "Yes", it will be overwritten with the chosen settings.
@@ -1293,7 +1328,7 @@ Link file (.lnk) was created in AutoStart folder		= A shortcut has been created 
 List of public libraries could not be downloaded. Check your Internet connection or download the files manually:	= The list of public libraries could not be downloaded. Check your Internet connection or download the files manually:
 Load new and changed .csv files							= Load new and changed .csv files
 Loading hotstrings from libraries... 						= Loading hotstrings from libraries...
-Local version											= Local version
+Local version											= Your version
 Logging of d(t, o, h)									= Log of triggered hotstrings
 Log triggered hotstrings									= Log triggered hotstrings
 maroon												= maroon
@@ -1323,7 +1358,7 @@ Number of fired hotstrings								= Number of triggered hotstrings
 of													= of
 OK													= &OK
 olive												= olive
-On start-up the local version of application was compared with repository version and difference was discovered:	= The version of your application is different from the version in the repository:
+On start-up the local version of application was compared with repository version and difference was discovered:	= A new version is available. To install it: menu Application → Version / Update → Update now.
 Open AutoHotkey Dash from the Start menu, choose Compile and agree to download it. Then try again.	= Open AutoHotkey Dash from the Start menu, choose Compile and agree to download it. Then try again.
 Open current log (view only)								= Open current log (view only)
 Open Config.ini in your default editor						= Open Config.ini in your default editor
@@ -1368,7 +1403,7 @@ Rename selected library filename						= Rename the selected library file
 Right Windows Key										= Right Windows Key
 Right Windows key modifier								= Right Windows key modifier
 Hotstring text is blank. Do you want to proceed?		= The hotstring is empty. Do you want to proceed?
-Repository version										= Repository version
+Repository version										= Last released version
 Required content is copied to the Clipboard				= The path has been copied to the clipboard.
 Required encoding: UTF-8 with BOM.	= Required encoding: UTF-8 with BOM.
 Reset Recognizer (Z)									= Reset Recognizer (Z)
@@ -1377,7 +1412,6 @@ Restore default configuration								= Restore default configuration
 Restore default hotkey									= Restore default hotkey
 Row													= Row
 Run (R)												= Run (R)
-Run Hotstrings again.									= Run Hotstrings again.
 run web browser, enter Hotstrings webpage				= open the web page of Hotstrings
 Sandbox												= Sandbox
 Save && Close											= Save && Close
@@ -1453,6 +1487,8 @@ The application will be reloaded with the new language file. 	= The application 
 The clipboard is used by another program. Please try again.	= The clipboard is used by another program. Please try again.
 The compiler Ahk2Exe is not installed.	= The compiler Ahk2Exe is not installed.
 The application has to be reloaded to apply the change.	= The application has to be reloaded to apply the change.
+The application was not updated.	= The application was not updated.
+The application was updated from version {1} to {2}.	= The application was updated from version {1} to {2}.
 The current log file									= The current log file
 The database with definitions cannot be opened.			= The database with definitions cannot be opened.
 The definition was moved to another library.			= The definition has been moved to another library.
@@ -1465,8 +1501,10 @@ The following application was not found or could not be run	= The following appl
 The following default value								= The following default value
 The following file(s) haven't been downloaded as they are already present in the location	= The following files were not downloaded, because they already exist in this location
 The library has been deleted, its content have been removed from memory.	= The library has been deleted, and its definitions have been removed from memory.
+The new version is being downloaded and checked…	= The new version is being downloaded and checked…
 The picture file was not found:	= The picture file was not found:
 The present file will be replaced.	= The present file will be replaced.
+The present version is kept in the folder:	= The present version is kept in the folder:
 The following definition has been deleted				= The following definition has been deleted
 The following files could not be downloaded				= The following files could not be downloaded
 The following hotstrings were not imported, because they run code or contain characters reserved by Hotstrings	= The following hotstrings were not imported, because they run code or contain characters reserved by Hotstrings
@@ -1476,7 +1514,9 @@ The following library files could not be saved			= The following library files c
 The following library files were changed outside of Hotstrings	= The following library files were changed outside of Hotstrings
 The following library files were not loaded, because they contain errors	= The following library files were not loaded, because they contain errors
 The following library files were saved					= The following library files were saved
+The last version could not be checked. Is there a connection to the Internet?	= The last version could not be checked. Is there a connection to the Internet?
 There is the only one library, so you can't move definition to another library.	= There is only one library, so the definition cannot be moved to another one.
+This copy was made with Git. Please update it with Git, otherwise your changes could be lost:	= This copy was made with Git. Please update it with Git, otherwise your changes could be lost:
 This is the first start of the application. Where would you like to keep its files: settings, definitions, languages and log?	= This is the first start of the application. Where would you like to keep its files: settings, definitions, languages and log?
 This file is not a picture which can be copied:	= This file is not a picture which can be copied:
 This language file does not exist. English will be used.	= This language file does not exist. English will be used.
@@ -1489,7 +1529,6 @@ The (triggerstring, hotstring) definitions have been uploaded from library file	
 The (triggerstring, hotstring) definitions stored in the following library file have been unloaded from memory	= The definitions from the following library file have been removed from memory
 The selected file is empty. Process of export will be interrupted.	= The selected library is empty, so nothing was exported.
 The selected library file will be permanently deleted.	= The selected library file will be permanently deleted.
-The web browser will download the current version as a .zip file.	= Your web browser will download the current version as a .zip file.
 There are no new or changed library files.				= There are no new or changed library files.
 There is no Libraries subfolder and no library (*.csv) file exists!	= There is no Libraries folder and no library file (*.csv).
 This library was changed also in Hotstrings. These changes would be lost.	= This library was also changed in Hotstrings. These changes would be lost.
@@ -1535,7 +1574,6 @@ Underscore _											= Underscore _
 Undo the last hotstring									= Undo the last hotstring
 up													= up
 Undid the last hotstring 								= Undid the last hotstring
-Unpack the folder v2 from the .zip file and replace the old files in the folder:	= Unpack the folder v2 from the .zip file and replace the old files in this folder:
 Use InputHookManager and layers	= Use InputHookManager and layers
 Version / Update										= Version / Update
 Version												= Version
@@ -1554,13 +1592,14 @@ yes														= Yes
 You can switch it off: menu Configuration, Use InputHookManager and layers.	= You can switch it off: menu Configuration, Use InputHookManager and layers.
 You can download free libraries later: menu Libraries → Download public libraries.	= You can download free libraries later: menu Libraries → Download public libraries.
 You have pressed Esc, which cancels editing of the header, but the edit field is not empty. Would you like to save it?	= You have pressed Esc, which cancels editing of the header, but the edit field is not empty. Would you like to save it?
+You have the newest version.	= You have the newest version.
 No: reject them.											= No: reject them.
 Yes: save them.											= Yes: save them.
 You've changed at least one configuration parameter, but didn't yet apply it.	= You have changed at least one setting, but you have not applied the change yet.
 You've left no triggerstring option selected. It is strongly recommended to mark at least "Z". Unless you know what you're doing.	= You have not selected any triggerstring option. Unless you know what you are doing, it is strongly recommended to select at least "Reset Recognizer (Z)".
 Your hotstring definition contain one of the following characters:	= The last hotstring contains one of the following keys:
+Your settings, libraries and database stay unchanged.	= Your settings, libraries and database stay unchanged.
 Your current screen coordinates have changed. For example you've unplugged your laptop from docking station. Your settings in .ini file will be adjusted accordingly.	= The layout of your screens has changed, for example because you have disconnected your laptop from a docking station. The settings in Config.ini will be adjusted accordingly.
-Your settings, libraries and database are not a part of the .zip file, so they stay unchanged.	= Your settings, libraries and database are not part of the .zip file, so they will not be changed.
 ↓ Click here to select hotstring library ↓					= ↓ Click here to select hotstring library ↓
 {1} was started before {2}. In this order hotstrings do not work, because each character is recognized twice.	= {1} was started before {2}. In this order hotstrings do not work, because each character is recognized twice.
 {1} could not be restarted. Please exit it and start it again, otherwise hotstrings will not work.	= {1} could not be restarted. Please exit it and start it again, otherwise hotstrings will not work.
